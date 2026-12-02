@@ -1,8 +1,10 @@
 name: Publish DocC site
 
 # Builds the PetrelBluemoji DocC site and serves it with GitHub Pages at
-# https://joshlacal.github.io/PetrelBluemoji/. Pull requests only build (no deploy).
-# Needs Settings > Pages > Source set to "GitHub Actions".
+# https://joshlacal.github.io/PetrelBluemoji/. Pull requests build and verify
+# the site without deploying; only pushes or manual runs on `main` deploy.
+#
+# Needs Settings > Pages > Build and deployment > Source set to "GitHub Actions".
 
 'on':
   push:
@@ -17,10 +19,17 @@ concurrency:
   group: docs-pages-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+env:
+  PETREL_LOCAL_INTEGRATION: '0'
+
 jobs:
   build-site:
     name: Build DocC site
     runs-on: macos-26
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
@@ -28,11 +37,17 @@ jobs:
       # macos-26 default Xcode 26: Xcode 16.4 DocC crashes (DocumentationContext.swift:1236)
       # on a CryptoKit extension symbol from the jose-swift dependency.
       - name: Show toolchain
-        run: xcodebuild -version && swift --version
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          xcrun swift --version
       - name: Build the DocC site
         run: Scripts/build-docs-site.sh
       - name: Package the site for GitHub Pages
-        run: COPYFILE_DISABLE=1 tar -cf "$RUNNER_TEMP/artifact.tar" -C _site .
+        run: |
+          set -euo pipefail
+          test -f _site/documentation/petrelbluemoji/index.html
+          COPYFILE_DISABLE=1 tar -cf "$RUNNER_TEMP/artifact.tar" -C _site .
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: github-pages
@@ -42,7 +57,7 @@ jobs:
 
   deploy:
     name: Deploy to GitHub Pages
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: build-site
     runs-on: ubuntu-24.04
     permissions:
