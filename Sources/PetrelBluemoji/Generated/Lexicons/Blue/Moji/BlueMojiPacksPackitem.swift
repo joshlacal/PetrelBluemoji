@@ -4,68 +4,226 @@ import Petrel
 
 // lexicon: 1, id: blue.moji.packs.packitem
 
-public struct BlueMojiPacksPackitem: ATProtocolCodable, ATProtocolValue {
+/// Record representing a Bluemoji's inclusion in a specific pack. The AppView will ignore duplicate item records.
+public struct BlueMojiPacksPackitem: ATProtocolCodable, ATProtocolValue, _LexiconObjectCodable {
     public static let typeIdentifier = "blue.moji.packs.packitem"
+
+    /// The record key type this collection declares (`key` in the Lexicon).
+    public static let recordKeyType = LexiconRecordKeyType(lexiconValue: "tid")
+
+    /// Reference (AT-URI) to the Bluemoji item record (blue.moji.collection.item).
     public let subject: ATProtocolURI
+    /// Reference (AT-URI) to the pack record (blue.moji.packs.pack).
     public let pack: ATProtocolURI
     public let createdAt: ATProtocolDate
+    /// Wire fields this Lexicon revision does not declare. They are kept on decode and
+    /// written back on encode, so re-serializing data never drops them.
+    public let extraFields: [String: ATProtoData]
 
-    public init(subject: ATProtocolURI, pack: ATProtocolURI, createdAt: ATProtocolDate) {
+    public init(
+        subject: ATProtocolURI,
+        pack: ATProtocolURI,
+        createdAt: ATProtocolDate,
+        extraFields: [String: ATProtoData] = [:]
+    ) {
         self.subject = subject
         self.pack = pack
         self.createdAt = createdAt
+        self.extraFields = extraFields
     }
 
     public init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        subject = try container.decode(ATProtocolURI.self, forKey: .subject)
-        pack = try container.decode(ATProtocolURI.self, forKey: .pack)
-        createdAt = try container.decode(ATProtocolDate.self, forKey: .createdAt)
+        let strict = decoder.isATProtoStrictDecoding
+        if let unionDecoder = decoder as? ATProtoUnionMemberDecoder {
+            self = try .init(
+                _lexiconContainer: unionDecoder._baseContainer(keyedBy: LexiconCodingKey.self),
+                strict: strict,
+                hidingTypeTag: true
+            )
+        } else {
+            self = try .init(
+                _lexiconContainer: decoder.container(keyedBy: LexiconCodingKey.self),
+                strict: strict,
+                hidingTypeTag: false
+            )
+        }
+    }
+
+    public init(
+        _lexiconContainer container: KeyedDecodingContainer<LexiconCodingKey>,
+        strict _: Bool,
+        hidingTypeTag _: Bool
+    ) throws {
+        subject = try container.decode(ATProtocolURI.self, forKey: "subject")
+        pack = try container.decode(ATProtocolURI.self, forKey: "pack")
+        createdAt = try container.decode(ATProtocolDate.self, forKey: "createdAt")
+        extraFields = try ATProtoData._decodeExtraFields(from: container, knownKeys: Self.knownFieldKeys)
     }
 
     public func encode(to encoder: Encoder) throws {
+        try _encode(to: encoder, withTypeTag: nil)
+    }
+
+    public func _encode(to encoder: Encoder, withTypeTag _: String?) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(Self.typeIdentifier, forKey: .typeIdentifier)
         try container.encode(subject, forKey: .subject)
         try container.encode(pack, forKey: .pack)
         try container.encode(createdAt, forKey: .createdAt)
+        if !extraFields.isEmpty {
+            try ATProtoData.encodeExtraFields(extraFields, to: encoder)
+        }
     }
 
-    public static func == (lhs: Self, rhs: Self) -> Bool {
-        return lhs.isEqual(to: rhs)
+    @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+    @usableFromInline
+    enum _NewCodableFields: JSONOptimizedCodingField {
+        case subject
+        case pack
+        case createdAt
+        case _petrelDollarType
+        case _petrelUnknown(String)
+
+        @_transparent
+        @usableFromInline
+        var staticString: StaticString {
+            switch self {
+            case .subject: "subject"
+            case .pack: "pack"
+            case .createdAt: "createdAt"
+            case ._petrelDollarType: "$type"
+            case ._petrelUnknown: fatalError()
+            }
+        }
+
+        @inlinable
+        static func field(for key: UTF8Span) throws(CodingError.Decoding) -> _NewCodableFields {
+            switch UTF8SpanComparator(key) {
+            case "subject": .subject
+            case "pack": .pack
+            case "createdAt": .createdAt
+            case "$type": ._petrelDollarType
+            default: ._petrelUnknown(String(copying: key))
+            }
+        }
     }
 
-    public func isEqual(to other: any ATProtocolValue) -> Bool {
-        guard let other = other as? Self else { return false }
-        if subject != other.subject {
-            return false
+    @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+    @inlinable
+    public static func _decodeNewCodable<D: JSONDecoderProtocol & ~Escapable>(
+        from decoder: inout D,
+        hidingTypeTag _: Bool
+    ) throws(CodingError.Decoding) -> Self {
+        return try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            var _nc_subject: ATProtocolURI?
+            var _nc_pack: ATProtocolURI?
+            var _nc_createdAt: ATProtocolDate?
+            var _ncExtraFields: [String: ATProtoData] = [:]
+            var _field: _NewCodableFields?
+            try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
+                _field = try fieldDecoder.decode(_NewCodableFields.self)
+            } andValue: { valueDecoder throws(CodingError.Decoding) in
+                switch _field! {
+                case .subject:
+                    _nc_subject = try valueDecoder.decode(ATProtocolURI.self)
+                case .pack:
+                    _nc_pack = try valueDecoder.decode(ATProtocolURI.self)
+                case .createdAt:
+                    _nc_createdAt = try valueDecoder.decode(ATProtocolDate.self)
+                case ._petrelDollarType:
+                    break
+                case let ._petrelUnknown(key):
+                    _ncExtraFields[key] = try ATProtoData.decode(from: &valueDecoder)
+                    _PetrelPureDecodeScope.markImpure()
+                }
+            }
+            guard let _nc_subject else {
+                throw CodingError.keyNotFound(
+                    "subject",
+                    at: structDecoder.codingPath
+                )
+            }
+            guard let _nc_pack else {
+                throw CodingError.keyNotFound(
+                    "pack",
+                    at: structDecoder.codingPath
+                )
+            }
+            guard let _nc_createdAt else {
+                throw CodingError.keyNotFound(
+                    "createdAt",
+                    at: structDecoder.codingPath
+                )
+            }
+            return Self(
+                subject: _nc_subject,
+                pack: _nc_pack,
+                createdAt: _nc_createdAt,
+                extraFields: _ncExtraFields
+            )
         }
-        if pack != other.pack {
-            return false
+    }
+
+    @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+    @inlinable
+    public func _encodeNewCodable(
+        to encoder: inout JSONDirectEncoder,
+        withTypeTag _: String?
+    ) throws(CodingError.Encoding) {
+        try encoder.encodeDictionary { d throws(CodingError.Encoding) in
+            try d.encode(field: _NewCodableFields._petrelDollarType, value: Self.typeIdentifier)
+            try d.encode(field: _NewCodableFields.subject, value: self.subject)
+            try d.encode(field: _NewCodableFields.pack, value: self.pack)
+            try d.encode(field: _NewCodableFields.createdAt, value: self.createdAt)
+            if !extraFields.isEmpty {
+                for (key, value) in extraFields {
+                    try d.encode(key: key, value: value)
+                }
+            }
         }
-        if createdAt != other.createdAt {
-            return false
-        }
-        return true
     }
 
     public func hash(into hasher: inout Hasher) {
         hasher.combine(subject)
         hasher.combine(pack)
         hasher.combine(createdAt)
+        hasher.combine(extraFields)
+    }
+
+    public func isEqual(to other: any ATProtocolValue) -> Bool {
+        guard let other = other as? Self else { return false }
+        return self == other
+    }
+
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        if lhs.subject != rhs.subject {
+            return false
+        }
+        if lhs.pack != rhs.pack {
+            return false
+        }
+        if lhs.createdAt != rhs.createdAt {
+            return false
+        }
+        return lhs.extraFields == rhs.extraFields
     }
 
     public func toCBORValue() throws -> Any {
-        var map = OrderedCBORMap()
-        map = map.adding(key: "$type", value: Self.typeIdentifier)
+        var map = OrderedCBORMap(minimumCapacity: 4)
+        map.append(key: "$type", value: Self.typeIdentifier)
         let subjectValue = try subject.toCBORValue()
-        map = map.adding(key: "subject", value: subjectValue)
+        map.append(key: "subject", value: subjectValue)
         let packValue = try pack.toCBORValue()
-        map = map.adding(key: "pack", value: packValue)
+        map.append(key: "pack", value: packValue)
         let createdAtValue = try createdAt.toCBORValue()
-        map = map.adding(key: "createdAt", value: createdAtValue)
-        return map
+        map.append(key: "createdAt", value: createdAtValue)
+        if extraFields.isEmpty {
+            return map
+        }
+        return try ATProtoData.addingExtraFields(extraFields, to: map)
     }
+
+    private static let knownFieldKeys: Swift.Set<String> = ["$type", "subject", "pack", "createdAt"]
 
     private enum CodingKeys: String, CodingKey {
         case typeIdentifier = "$type"
@@ -74,3 +232,6 @@ public struct BlueMojiPacksPackitem: ATProtocolCodable, ATProtocolValue {
         case createdAt
     }
 }
+
+@available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+extension BlueMojiPacksPackitem: _LexiconObjectNewCodable {}

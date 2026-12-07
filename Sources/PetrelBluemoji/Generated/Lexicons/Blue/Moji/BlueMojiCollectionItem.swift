@@ -4,19 +4,42 @@ import Petrel
 
 // lexicon: 1, id: blue.moji.collection.item
 
-public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue {
+/// A custom emoji. The record key is the canonical alias for ASCII aliases, or its RFC 3492 Punycode encoding (xn-- prefixed) for internationalised aliases; see Bluemoji RFC 0005.
+public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue, _LexiconObjectCodable {
     public static let typeIdentifier = "blue.moji.collection.item"
+
+    /// The record key type this collection declares (`key` in the Lexicon).
+    public static let recordKeyType = LexiconRecordKeyType(lexiconValue: "any")
+
+    /// Should be in the format :emoji:
     public let name: String
     public let alt: String?
     public let createdAt: ATProtocolDate
+    /// Open union to allow for future formats. #formats_v0 is deprecated: writers MUST write #formats_v1 (see RFC 0001 Adoption strategy / RFC 0005). Readers SHOULD continue to accept #formats_v0 for historical records.
     public let formats: BlueMojiCollectionItemFormatsUnion
+    /// Optional full-size renditions for use as a sticker (post attachment via blue.moji.embed.sticker). Presence of this field marks the item as sticker-capable; items with only 'formats' are inline emoji.
     public let stickerFormats: BlueMojiCollectionItemStickerFormatsUnion?
     public let adultOnly: Bool?
+    /// Self-label values for this emoji. Effectively content warnings.
     public let labels: BlueMojiCollectionItemLabelsUnion?
     public let copyOf: ATProtocolURI?
     public let fallbackText: String?
+    /// Wire fields this Lexicon revision does not declare. They are kept on decode and
+    /// written back on encode, so re-serializing data never drops them.
+    public let extraFields: [String: ATProtoData]
 
-    public init(name: String, alt: String?, createdAt: ATProtocolDate, formats: BlueMojiCollectionItemFormatsUnion, stickerFormats: BlueMojiCollectionItemStickerFormatsUnion?, adultOnly: Bool?, labels: BlueMojiCollectionItemLabelsUnion?, copyOf: ATProtocolURI?, fallbackText: String?) {
+    public init(
+        name: String,
+        alt: String? = nil,
+        createdAt: ATProtocolDate,
+        formats: BlueMojiCollectionItemFormatsUnion,
+        stickerFormats: BlueMojiCollectionItemStickerFormatsUnion? = nil,
+        adultOnly: Bool? = nil,
+        labels: BlueMojiCollectionItemLabelsUnion? = nil,
+        copyOf: ATProtocolURI? = nil,
+        fallbackText: String? = nil,
+        extraFields: [String: ATProtoData] = [:]
+    ) {
         self.name = name
         self.alt = alt
         self.createdAt = createdAt
@@ -26,105 +49,463 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue {
         self.labels = labels
         self.copyOf = copyOf
         self.fallbackText = fallbackText
+        self.extraFields = extraFields
     }
 
     public init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        name = try container.decode(String.self, forKey: .name)
+        let strict = decoder.isATProtoStrictDecoding
+        if let unionDecoder = decoder as? ATProtoUnionMemberDecoder {
+            self = try .init(
+                _lexiconContainer: unionDecoder._baseContainer(keyedBy: LexiconCodingKey.self),
+                strict: strict,
+                hidingTypeTag: true
+            )
+        } else {
+            self = try .init(
+                _lexiconContainer: decoder.container(keyedBy: LexiconCodingKey.self),
+                strict: strict,
+                hidingTypeTag: false
+            )
+        }
+    }
+
+    public init(
+        _lexiconContainer container: KeyedDecodingContainer<LexiconCodingKey>,
+        strict: Bool,
+        hidingTypeTag _: Bool
+    ) throws {
+        var malformedFields: Swift.Set<String> = []
+        name = try container.decode(String.self, forKey: "name")
         do {
-            alt = try container.decodeIfPresent(String.self, forKey: .alt)
+            alt = try container.decodeIfPresent(String.self, forKey: "alt", rejectingNull: strict)
         } catch {
-            // Forward compatibility: a malformed optional field must not fail the whole record.
-            LogManager.logWarning("Decoding error for optional property 'alt' — degrading to nil: \(error)")
+            guard !strict else { throw error }
+            _LexiconDecodeDiagnostics.optionalPropertyDegraded("alt", error)
             alt = nil
+            malformedFields.insert("alt")
         }
-        createdAt = try container.decode(ATProtocolDate.self, forKey: .createdAt)
-        formats = try container.decode(BlueMojiCollectionItemFormatsUnion.self, forKey: .formats)
+        createdAt = try container.decode(ATProtocolDate.self, forKey: "createdAt")
+        formats = try container.decode(BlueMojiCollectionItemFormatsUnion.self, forKey: "formats")
         do {
-            stickerFormats = try container.decodeIfPresent(BlueMojiCollectionItemStickerFormatsUnion.self, forKey: .stickerFormats)
+            stickerFormats = try container.decodeIfPresent(BlueMojiCollectionItemStickerFormatsUnion.self, forKey: "stickerFormats", rejectingNull: strict)
         } catch {
-            // Forward compatibility: a malformed optional field must not fail the whole record.
-            LogManager.logWarning("Decoding error for optional property 'stickerFormats' — degrading to nil: \(error)")
+            guard !strict else { throw error }
+            _LexiconDecodeDiagnostics.optionalPropertyDegraded("stickerFormats", error)
             stickerFormats = nil
+            malformedFields.insert("stickerFormats")
         }
         do {
-            adultOnly = try container.decodeIfPresent(Bool.self, forKey: .adultOnly)
+            adultOnly = try container.decodeIfPresent(Bool.self, forKey: "adultOnly", rejectingNull: strict)
         } catch {
-            // Forward compatibility: a malformed optional field must not fail the whole record.
-            LogManager.logWarning("Decoding error for optional property 'adultOnly' — degrading to nil: \(error)")
+            guard !strict else { throw error }
+            _LexiconDecodeDiagnostics.optionalPropertyDegraded("adultOnly", error)
             adultOnly = nil
+            malformedFields.insert("adultOnly")
         }
         do {
-            labels = try container.decodeIfPresent(BlueMojiCollectionItemLabelsUnion.self, forKey: .labels)
+            labels = try container.decodeIfPresent(BlueMojiCollectionItemLabelsUnion.self, forKey: "labels", rejectingNull: strict)
         } catch {
-            // Forward compatibility: a malformed optional field must not fail the whole record.
-            LogManager.logWarning("Decoding error for optional property 'labels' — degrading to nil: \(error)")
+            guard !strict else { throw error }
+            _LexiconDecodeDiagnostics.optionalPropertyDegraded("labels", error)
             labels = nil
+            malformedFields.insert("labels")
         }
         do {
-            copyOf = try container.decodeIfPresent(ATProtocolURI.self, forKey: .copyOf)
+            copyOf = try container.decodeIfPresent(ATProtocolURI.self, forKey: "copyOf", rejectingNull: strict)
         } catch {
-            // Forward compatibility: a malformed optional field must not fail the whole record.
-            LogManager.logWarning("Decoding error for optional property 'copyOf' — degrading to nil: \(error)")
+            guard !strict else { throw error }
+            _LexiconDecodeDiagnostics.optionalPropertyDegraded("copyOf", error)
             copyOf = nil
+            malformedFields.insert("copyOf")
         }
         do {
-            fallbackText = try container.decodeIfPresent(String.self, forKey: .fallbackText)
+            fallbackText = try container.decodeIfPresent(String.self, forKey: "fallbackText", rejectingNull: strict)
         } catch {
-            // Forward compatibility: a malformed optional field must not fail the whole record.
-            LogManager.logWarning("Decoding error for optional property 'fallbackText' — degrading to nil: \(error)")
+            guard !strict else { throw error }
+            _LexiconDecodeDiagnostics.optionalPropertyDegraded("fallbackText", error)
             fallbackText = nil
+            malformedFields.insert("fallbackText")
         }
+        extraFields = try ATProtoData._decodeExtraFields(from: container, knownKeys: Self.knownFieldKeys, keepingMalformed: malformedFields)
     }
 
     public func encode(to encoder: Encoder) throws {
+        try _encode(to: encoder, withTypeTag: nil)
+    }
+
+    public func _encode(to encoder: Encoder, withTypeTag _: String?) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(Self.typeIdentifier, forKey: .typeIdentifier)
         try container.encode(name, forKey: .name)
-        try container.encodeIfPresent(alt, forKey: .alt)
+        if let value = alt {
+            try container.encode(value, forKey: .alt)
+        }
         try container.encode(createdAt, forKey: .createdAt)
         try container.encode(formats, forKey: .formats)
-        try container.encodeIfPresent(stickerFormats, forKey: .stickerFormats)
-        try container.encodeIfPresent(adultOnly, forKey: .adultOnly)
-        try container.encodeIfPresent(labels, forKey: .labels)
-        try container.encodeIfPresent(copyOf, forKey: .copyOf)
-        try container.encodeIfPresent(fallbackText, forKey: .fallbackText)
+        if let value = stickerFormats {
+            try container.encode(value, forKey: .stickerFormats)
+        }
+        if let value = adultOnly {
+            try container.encode(value, forKey: .adultOnly)
+        }
+        if let value = labels {
+            try container.encode(value, forKey: .labels)
+        }
+        if let value = copyOf {
+            try container.encode(value, forKey: .copyOf)
+        }
+        if let value = fallbackText {
+            try container.encode(value, forKey: .fallbackText)
+        }
+        if !extraFields.isEmpty {
+            try ATProtoData.encodeExtraFields(extraFields, to: encoder, unlessSet: hasValue(forField:))
+        }
     }
 
-    public static func == (lhs: Self, rhs: Self) -> Bool {
-        return lhs.isEqual(to: rhs)
+    @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+    @usableFromInline
+    enum _NewCodableFields: JSONOptimizedCodingField {
+        case name
+        case alt
+        case createdAt
+        case formats
+        case stickerFormats
+        case adultOnly
+        case labels
+        case copyOf
+        case fallbackText
+        case _petrelDollarType
+        case _petrelUnknown(String)
+
+        @_transparent
+        @usableFromInline
+        var staticString: StaticString {
+            switch self {
+            case .name: "name"
+            case .alt: "alt"
+            case .createdAt: "createdAt"
+            case .formats: "formats"
+            case .stickerFormats: "stickerFormats"
+            case .adultOnly: "adultOnly"
+            case .labels: "labels"
+            case .copyOf: "copyOf"
+            case .fallbackText: "fallbackText"
+            case ._petrelDollarType: "$type"
+            case ._petrelUnknown: fatalError()
+            }
+        }
+
+        @inlinable
+        static func field(for key: UTF8Span) throws(CodingError.Decoding) -> _NewCodableFields {
+            switch UTF8SpanComparator(key) {
+            case "name": .name
+            case "alt": .alt
+            case "createdAt": .createdAt
+            case "formats": .formats
+            case "stickerFormats": .stickerFormats
+            case "adultOnly": .adultOnly
+            case "labels": .labels
+            case "copyOf": .copyOf
+            case "fallbackText": .fallbackText
+            case "$type": ._petrelDollarType
+            default: ._petrelUnknown(String(copying: key))
+            }
+        }
     }
 
-    public func isEqual(to other: any ATProtocolValue) -> Bool {
-        guard let other = other as? Self else { return false }
-        if name != other.name {
-            return false
+    @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+    @inlinable
+    public static func _decodeNewCodable<D: JSONDecoderProtocol & ~Escapable>(
+        from decoder: inout D,
+        hidingTypeTag _: Bool
+    ) throws(CodingError.Decoding) -> Self {
+        let strict = _PetrelNewCodableStrictScope.isStrict
+        return try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            var _nc_name: String?
+            var _nc_alt: String?
+            var _nc_createdAt: ATProtocolDate?
+            var _nc_formats: BlueMojiCollectionItemFormatsUnion?
+            var _nc_stickerFormats: BlueMojiCollectionItemStickerFormatsUnion?
+            var _nc_adultOnly: Bool?
+            var _nc_labels: BlueMojiCollectionItemLabelsUnion?
+            var _nc_copyOf: ATProtocolURI?
+            var _nc_fallbackText: String?
+            var _ncExtraFields: [String: ATProtoData] = [:]
+            var _field: _NewCodableFields?
+            try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
+                _field = try fieldDecoder.decode(_NewCodableFields.self)
+            } andValue: { valueDecoder throws(CodingError.Decoding) in
+                switch _field! {
+                case .name:
+                    _nc_name = try valueDecoder.decode(String.self)
+                case .alt:
+                    if try valueDecoder.decodeNil() {
+                        if strict {
+                            throw CodingError.dataCorrupted(
+                                at: valueDecoder.codingPath,
+                                debugDescription: "Property 'alt' must not be null"
+                            )
+                        }
+                        _nc_alt = nil
+                    } else {
+                        switch valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                            try d.decode(String.self)
+                        }) {
+                        case let .success(val):
+                            _nc_alt = val
+                            _ncExtraFields.removeValue(forKey: "alt")
+                        case let .failure(err):
+                            if strict {
+                                throw err
+                            }
+                            _LexiconDecodeDiagnostics.optionalPropertyDegraded("alt", err)
+                            _nc_alt = nil
+                            if case let .success(raw) = valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                try ATProtoData.decode(from: &d)
+                            }) {
+                                _ncExtraFields["alt"] = raw
+                            } else {
+                                _ = try? valueDecoder.decodeJSONPrimitive()
+                            }
+                        }
+                    }
+                case .createdAt:
+                    _nc_createdAt = try valueDecoder.decode(ATProtocolDate.self)
+                case .formats:
+                    _nc_formats = try valueDecoder.decode(BlueMojiCollectionItemFormatsUnion.self)
+                case .stickerFormats:
+                    if try valueDecoder.decodeNil() {
+                        if strict {
+                            throw CodingError.dataCorrupted(
+                                at: valueDecoder.codingPath,
+                                debugDescription: "Property 'stickerFormats' must not be null"
+                            )
+                        }
+                        _nc_stickerFormats = nil
+                    } else {
+                        switch valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                            try d.decode(BlueMojiCollectionItemStickerFormatsUnion.self)
+                        }) {
+                        case let .success(val):
+                            _nc_stickerFormats = val
+                            _ncExtraFields.removeValue(forKey: "stickerFormats")
+                        case let .failure(err):
+                            if strict {
+                                throw err
+                            }
+                            _LexiconDecodeDiagnostics.optionalPropertyDegraded("stickerFormats", err)
+                            _nc_stickerFormats = nil
+                            if case let .success(raw) = valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                try ATProtoData.decode(from: &d)
+                            }) {
+                                _ncExtraFields["stickerFormats"] = raw
+                            } else {
+                                _ = try? valueDecoder.decodeJSONPrimitive()
+                            }
+                        }
+                    }
+                case .adultOnly:
+                    if try valueDecoder.decodeNil() {
+                        if strict {
+                            throw CodingError.dataCorrupted(
+                                at: valueDecoder.codingPath,
+                                debugDescription: "Property 'adultOnly' must not be null"
+                            )
+                        }
+                        _nc_adultOnly = nil
+                    } else {
+                        switch valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                            try d.decode(Bool.self)
+                        }) {
+                        case let .success(val):
+                            _nc_adultOnly = val
+                            _ncExtraFields.removeValue(forKey: "adultOnly")
+                        case let .failure(err):
+                            if strict {
+                                throw err
+                            }
+                            _LexiconDecodeDiagnostics.optionalPropertyDegraded("adultOnly", err)
+                            _nc_adultOnly = nil
+                            if case let .success(raw) = valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                try ATProtoData.decode(from: &d)
+                            }) {
+                                _ncExtraFields["adultOnly"] = raw
+                            } else {
+                                _ = try? valueDecoder.decodeJSONPrimitive()
+                            }
+                        }
+                    }
+                case .labels:
+                    if try valueDecoder.decodeNil() {
+                        if strict {
+                            throw CodingError.dataCorrupted(
+                                at: valueDecoder.codingPath,
+                                debugDescription: "Property 'labels' must not be null"
+                            )
+                        }
+                        _nc_labels = nil
+                    } else {
+                        switch valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                            try d.decode(BlueMojiCollectionItemLabelsUnion.self)
+                        }) {
+                        case let .success(val):
+                            _nc_labels = val
+                            _ncExtraFields.removeValue(forKey: "labels")
+                        case let .failure(err):
+                            if strict {
+                                throw err
+                            }
+                            _LexiconDecodeDiagnostics.optionalPropertyDegraded("labels", err)
+                            _nc_labels = nil
+                            if case let .success(raw) = valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                try ATProtoData.decode(from: &d)
+                            }) {
+                                _ncExtraFields["labels"] = raw
+                            } else {
+                                _ = try? valueDecoder.decodeJSONPrimitive()
+                            }
+                        }
+                    }
+                case .copyOf:
+                    if try valueDecoder.decodeNil() {
+                        if strict {
+                            throw CodingError.dataCorrupted(
+                                at: valueDecoder.codingPath,
+                                debugDescription: "Property 'copyOf' must not be null"
+                            )
+                        }
+                        _nc_copyOf = nil
+                    } else {
+                        switch valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                            try d.decode(ATProtocolURI.self)
+                        }) {
+                        case let .success(val):
+                            _nc_copyOf = val
+                            _ncExtraFields.removeValue(forKey: "copyOf")
+                        case let .failure(err):
+                            if strict {
+                                throw err
+                            }
+                            _LexiconDecodeDiagnostics.optionalPropertyDegraded("copyOf", err)
+                            _nc_copyOf = nil
+                            if case let .success(raw) = valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                try ATProtoData.decode(from: &d)
+                            }) {
+                                _ncExtraFields["copyOf"] = raw
+                            } else {
+                                _ = try? valueDecoder.decodeJSONPrimitive()
+                            }
+                        }
+                    }
+                case .fallbackText:
+                    if try valueDecoder.decodeNil() {
+                        if strict {
+                            throw CodingError.dataCorrupted(
+                                at: valueDecoder.codingPath,
+                                debugDescription: "Property 'fallbackText' must not be null"
+                            )
+                        }
+                        _nc_fallbackText = nil
+                    } else {
+                        switch valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                            try d.decode(String.self)
+                        }) {
+                        case let .success(val):
+                            _nc_fallbackText = val
+                            _ncExtraFields.removeValue(forKey: "fallbackText")
+                        case let .failure(err):
+                            if strict {
+                                throw err
+                            }
+                            _LexiconDecodeDiagnostics.optionalPropertyDegraded("fallbackText", err)
+                            _nc_fallbackText = nil
+                            if case let .success(raw) = valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                try ATProtoData.decode(from: &d)
+                            }) {
+                                _ncExtraFields["fallbackText"] = raw
+                            } else {
+                                _ = try? valueDecoder.decodeJSONPrimitive()
+                            }
+                        }
+                    }
+                case ._petrelDollarType:
+                    break
+                case let ._petrelUnknown(key):
+                    _ncExtraFields[key] = try ATProtoData.decode(from: &valueDecoder)
+                    _PetrelPureDecodeScope.markImpure()
+                }
+            }
+            guard let _nc_name else {
+                throw CodingError.keyNotFound(
+                    "name",
+                    at: structDecoder.codingPath
+                )
+            }
+            guard let _nc_createdAt else {
+                throw CodingError.keyNotFound(
+                    "createdAt",
+                    at: structDecoder.codingPath
+                )
+            }
+            guard let _nc_formats else {
+                throw CodingError.keyNotFound(
+                    "formats",
+                    at: structDecoder.codingPath
+                )
+            }
+            return Self(
+                name: _nc_name,
+                alt: _nc_alt,
+                createdAt: _nc_createdAt,
+                formats: _nc_formats,
+                stickerFormats: _nc_stickerFormats,
+                adultOnly: _nc_adultOnly,
+                labels: _nc_labels,
+                copyOf: _nc_copyOf,
+                fallbackText: _nc_fallbackText,
+                extraFields: _ncExtraFields
+            )
         }
-        if alt != other.alt {
-            return false
+    }
+
+    @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+    @inlinable
+    public func _encodeNewCodable(
+        to encoder: inout JSONDirectEncoder,
+        withTypeTag _: String?
+    ) throws(CodingError.Encoding) {
+        try encoder.encodeDictionary { d throws(CodingError.Encoding) in
+            try d.encode(field: _NewCodableFields._petrelDollarType, value: Self.typeIdentifier)
+            try d.encode(field: _NewCodableFields.name, value: self.name)
+            if let value = self.alt {
+                try d.encode(field: _NewCodableFields.alt, value: value)
+            }
+            try d.encode(field: _NewCodableFields.createdAt, value: self.createdAt)
+            try d.encode(field: _NewCodableFields.formats, value: self.formats)
+            if let value = self.stickerFormats {
+                try d.encode(field: _NewCodableFields.stickerFormats, value: value)
+            }
+            if let value = self.adultOnly {
+                try d.encode(field: _NewCodableFields.adultOnly, value: value)
+            }
+            if let value = self.labels {
+                try d.encode(field: _NewCodableFields.labels, value: value)
+            }
+            if let value = self.copyOf {
+                try d.encode(field: _NewCodableFields.copyOf, value: value)
+            }
+            if let value = self.fallbackText {
+                try d.encode(field: _NewCodableFields.fallbackText, value: value)
+            }
+            if !extraFields.isEmpty {
+                for (key, value) in extraFields {
+                    if hasValue(forField: key) {
+                        continue
+                    }
+                    try d.encode(key: key, value: value)
+                }
+            }
         }
-        if createdAt != other.createdAt {
-            return false
-        }
-        if formats != other.formats {
-            return false
-        }
-        if stickerFormats != other.stickerFormats {
-            return false
-        }
-        if adultOnly != other.adultOnly {
-            return false
-        }
-        if labels != other.labels {
-            return false
-        }
-        if copyOf != other.copyOf {
-            return false
-        }
-        if fallbackText != other.fallbackText {
-            return false
-        }
-        return true
     }
 
     public func hash(into hasher: inout Hasher) {
@@ -161,42 +542,103 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue {
         } else {
             hasher.combine(nil as Int?)
         }
+        hasher.combine(extraFields)
+    }
+
+    public func isEqual(to other: any ATProtocolValue) -> Bool {
+        guard let other = other as? Self else { return false }
+        return self == other
+    }
+
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        if lhs.name != rhs.name {
+            return false
+        }
+        if lhs.alt != rhs.alt {
+            return false
+        }
+        if lhs.createdAt != rhs.createdAt {
+            return false
+        }
+        if lhs.formats != rhs.formats {
+            return false
+        }
+        if lhs.stickerFormats != rhs.stickerFormats {
+            return false
+        }
+        if lhs.adultOnly != rhs.adultOnly {
+            return false
+        }
+        if lhs.labels != rhs.labels {
+            return false
+        }
+        if lhs.copyOf != rhs.copyOf {
+            return false
+        }
+        if lhs.fallbackText != rhs.fallbackText {
+            return false
+        }
+        return lhs.extraFields == rhs.extraFields
     }
 
     public func toCBORValue() throws -> Any {
-        var map = OrderedCBORMap()
-        map = map.adding(key: "$type", value: Self.typeIdentifier)
+        var map = OrderedCBORMap(minimumCapacity: 10)
+        map.append(key: "$type", value: Self.typeIdentifier)
         let nameValue = try name.toCBORValue()
-        map = map.adding(key: "name", value: nameValue)
+        map.append(key: "name", value: nameValue)
         if let value = alt {
             let altValue = try value.toCBORValue()
-            map = map.adding(key: "alt", value: altValue)
+            map.append(key: "alt", value: altValue)
         }
         let createdAtValue = try createdAt.toCBORValue()
-        map = map.adding(key: "createdAt", value: createdAtValue)
+        map.append(key: "createdAt", value: createdAtValue)
         let formatsValue = try formats.toCBORValue()
-        map = map.adding(key: "formats", value: formatsValue)
+        map.append(key: "formats", value: formatsValue)
         if let value = stickerFormats {
             let stickerFormatsValue = try value.toCBORValue()
-            map = map.adding(key: "stickerFormats", value: stickerFormatsValue)
+            map.append(key: "stickerFormats", value: stickerFormatsValue)
         }
         if let value = adultOnly {
             let adultOnlyValue = try value.toCBORValue()
-            map = map.adding(key: "adultOnly", value: adultOnlyValue)
+            map.append(key: "adultOnly", value: adultOnlyValue)
         }
         if let value = labels {
             let labelsValue = try value.toCBORValue()
-            map = map.adding(key: "labels", value: labelsValue)
+            map.append(key: "labels", value: labelsValue)
         }
         if let value = copyOf {
             let copyOfValue = try value.toCBORValue()
-            map = map.adding(key: "copyOf", value: copyOfValue)
+            map.append(key: "copyOf", value: copyOfValue)
         }
         if let value = fallbackText {
             let fallbackTextValue = try value.toCBORValue()
-            map = map.adding(key: "fallbackText", value: fallbackTextValue)
+            map.append(key: "fallbackText", value: fallbackTextValue)
         }
-        return map
+        if extraFields.isEmpty {
+            return map
+        }
+        return try ATProtoData.addingExtraFields(extraFields, to: map, unlessSet: hasValue(forField:))
+    }
+
+    private static let knownFieldKeys: Swift.Set<String> = ["$type", "name", "alt", "createdAt", "formats", "stickerFormats", "adultOnly", "labels", "copyOf", "fallbackText"]
+
+    /// Whether this value writes the wire field `name` itself. An extra field of the
+    /// same name (a malformed value kept from decoding) is written only when it is not.
+    @usableFromInline
+    func hasValue(forField name: String) -> Bool {
+        switch name {
+        case "$type": return true
+        case "name": return true
+        case "alt": return alt != nil
+        case "createdAt": return true
+        case "formats": return true
+        case "stickerFormats": return stickerFormats != nil
+        case "adultOnly": return adultOnly != nil
+        case "labels": return labels != nil
+        case "copyOf": return copyOf != nil
+        case "fallbackText": return fallbackText != nil
+        default: return false
+        }
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -212,17 +654,29 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue {
         case fallbackText
     }
 
-    public struct Formats_v0: ATProtocolCodable, ATProtocolValue {
+    /// DEPRECATED. apng_128/lottie are raw Bytes (not Blob), which makes them invisible to blob-based image moderation pipelines and requires a getRecord round-trip to render. New writes MUST use #formats_v1. Retained only so existing v0 records remain readable.
+    public struct Formats_v0: ATProtocolCodable, ATProtocolValue, _LexiconObjectCodable {
         public static let typeIdentifier = "blue.moji.collection.item#formats_v0"
+
         public let original: Blob?
         public let png_128: Blob?
         public let apng_128: Bytes?
         public let gif_128: Blob?
         public let webp_128: Blob?
         public let lottie: Bytes?
+        /// Wire fields this Lexicon revision does not declare. They are kept on decode and
+        /// written back on encode, so re-serializing data never drops them.
+        public let extraFields: [String: ATProtoData]
+        @usableFromInline let wireTypeTag: String?
 
         public init(
-            original: Blob?, png_128: Blob?, apng_128: Bytes?, gif_128: Blob?, webp_128: Blob?, lottie: Bytes?
+            original: Blob? = nil,
+            png_128: Blob? = nil,
+            apng_128: Bytes? = nil,
+            gif_128: Blob? = nil,
+            webp_128: Blob? = nil,
+            lottie: Bytes? = nil,
+            extraFields: [String: ATProtoData] = [:]
         ) {
             self.original = original
             self.png_128 = png_128
@@ -230,69 +684,453 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue {
             self.gif_128 = gif_128
             self.webp_128 = webp_128
             self.lottie = lottie
+            self.extraFields = extraFields
+            wireTypeTag = nil
+        }
+
+        @usableFromInline
+        init(
+            original: Blob?,
+            png_128: Blob?,
+            apng_128: Bytes?,
+            gif_128: Blob?,
+            webp_128: Blob?,
+            lottie: Bytes?,
+            extraFields: [String: ATProtoData],
+            _wireTypeTag: String?
+        ) {
+            self.original = original
+            self.png_128 = png_128
+            self.apng_128 = apng_128
+            self.gif_128 = gif_128
+            self.webp_128 = webp_128
+            self.lottie = lottie
+            self.extraFields = extraFields
+            wireTypeTag = _wireTypeTag
         }
 
         public init(from decoder: Decoder) throws {
-            let container = try decoder.container(keyedBy: CodingKeys.self)
-            do {
-                original = try container.decodeIfPresent(Blob.self, forKey: .original)
-            } catch {
-                // Forward compatibility: a malformed or unknown-shaped optional field
-                // must not fail the whole response.
-                LogManager.logWarning("Decoding error for optional property 'original' — degrading to nil: \(error)")
-                original = nil
-            }
-            do {
-                png_128 = try container.decodeIfPresent(Blob.self, forKey: .png_128)
-            } catch {
-                // Forward compatibility: a malformed or unknown-shaped optional field
-                // must not fail the whole response.
-                LogManager.logWarning("Decoding error for optional property 'png_128' — degrading to nil: \(error)")
-                png_128 = nil
-            }
-            do {
-                apng_128 = try container.decodeIfPresent(Bytes.self, forKey: .apng_128)
-            } catch {
-                // Forward compatibility: a malformed or unknown-shaped optional field
-                // must not fail the whole response.
-                LogManager.logWarning("Decoding error for optional property 'apng_128' — degrading to nil: \(error)")
-                apng_128 = nil
-            }
-            do {
-                gif_128 = try container.decodeIfPresent(Blob.self, forKey: .gif_128)
-            } catch {
-                // Forward compatibility: a malformed or unknown-shaped optional field
-                // must not fail the whole response.
-                LogManager.logWarning("Decoding error for optional property 'gif_128' — degrading to nil: \(error)")
-                gif_128 = nil
-            }
-            do {
-                webp_128 = try container.decodeIfPresent(Blob.self, forKey: .webp_128)
-            } catch {
-                // Forward compatibility: a malformed or unknown-shaped optional field
-                // must not fail the whole response.
-                LogManager.logWarning("Decoding error for optional property 'webp_128' — degrading to nil: \(error)")
-                webp_128 = nil
-            }
-            do {
-                lottie = try container.decodeIfPresent(Bytes.self, forKey: .lottie)
-            } catch {
-                // Forward compatibility: a malformed or unknown-shaped optional field
-                // must not fail the whole response.
-                LogManager.logWarning("Decoding error for optional property 'lottie' — degrading to nil: \(error)")
-                lottie = nil
+            let strict = decoder.isATProtoStrictDecoding
+            if let unionDecoder = decoder as? ATProtoUnionMemberDecoder {
+                self = try .init(
+                    _lexiconContainer: unionDecoder._baseContainer(keyedBy: LexiconCodingKey.self),
+                    strict: strict,
+                    hidingTypeTag: true
+                )
+            } else {
+                self = try .init(
+                    _lexiconContainer: decoder.container(keyedBy: LexiconCodingKey.self),
+                    strict: strict,
+                    hidingTypeTag: false
+                )
             }
         }
 
+        public init(
+            _lexiconContainer container: KeyedDecodingContainer<LexiconCodingKey>,
+            strict: Bool,
+            hidingTypeTag: Bool
+        ) throws {
+            var malformedFields: Swift.Set<String> = []
+            do {
+                original = try container.decodeIfPresent(Blob.self, forKey: "original", rejectingNull: strict)
+            } catch {
+                guard !strict else { throw error }
+                _LexiconDecodeDiagnostics.optionalPropertyDegraded("original", error)
+                original = nil
+                malformedFields.insert("original")
+            }
+            do {
+                png_128 = try container.decodeIfPresent(Blob.self, forKey: "png_128", rejectingNull: strict)
+            } catch {
+                guard !strict else { throw error }
+                _LexiconDecodeDiagnostics.optionalPropertyDegraded("png_128", error)
+                png_128 = nil
+                malformedFields.insert("png_128")
+            }
+            do {
+                apng_128 = try container.decodeIfPresent(Bytes.self, forKey: "apng_128", rejectingNull: strict)
+            } catch {
+                guard !strict else { throw error }
+                _LexiconDecodeDiagnostics.optionalPropertyDegraded("apng_128", error)
+                apng_128 = nil
+                malformedFields.insert("apng_128")
+            }
+            do {
+                gif_128 = try container.decodeIfPresent(Blob.self, forKey: "gif_128", rejectingNull: strict)
+            } catch {
+                guard !strict else { throw error }
+                _LexiconDecodeDiagnostics.optionalPropertyDegraded("gif_128", error)
+                gif_128 = nil
+                malformedFields.insert("gif_128")
+            }
+            do {
+                webp_128 = try container.decodeIfPresent(Blob.self, forKey: "webp_128", rejectingNull: strict)
+            } catch {
+                guard !strict else { throw error }
+                _LexiconDecodeDiagnostics.optionalPropertyDegraded("webp_128", error)
+                webp_128 = nil
+                malformedFields.insert("webp_128")
+            }
+            do {
+                lottie = try container.decodeIfPresent(Bytes.self, forKey: "lottie", rejectingNull: strict)
+            } catch {
+                guard !strict else { throw error }
+                _LexiconDecodeDiagnostics.optionalPropertyDegraded("lottie", error)
+                lottie = nil
+                malformedFields.insert("lottie")
+            }
+            extraFields = try ATProtoData._decodeExtraFields(from: container, knownKeys: Self.knownFieldKeys, keepingMalformed: malformedFields)
+            wireTypeTag = ATProtoData._decodeTypeTag(from: container, hidingTypeTag: hidingTypeTag)
+        }
+
         public func encode(to encoder: Encoder) throws {
+            try _encode(to: encoder, withTypeTag: nil)
+        }
+
+        public func _encode(to encoder: Encoder, withTypeTag typeTag: String?) throws {
             var container = encoder.container(keyedBy: CodingKeys.self)
-            try container.encode(Self.typeIdentifier, forKey: .typeIdentifier)
-            try container.encodeIfPresent(original, forKey: .original)
-            try container.encodeIfPresent(png_128, forKey: .png_128)
-            try container.encodeIfPresent(apng_128, forKey: .apng_128)
-            try container.encodeIfPresent(gif_128, forKey: .gif_128)
-            try container.encodeIfPresent(webp_128, forKey: .webp_128)
-            try container.encodeIfPresent(lottie, forKey: .lottie)
+            if let value = original {
+                try container.encode(value, forKey: .original)
+            }
+            if let value = png_128 {
+                try container.encode(value, forKey: .png_128)
+            }
+            if let value = apng_128 {
+                try container.encode(value, forKey: .apng_128)
+            }
+            if let value = gif_128 {
+                try container.encode(value, forKey: .gif_128)
+            }
+            if let value = webp_128 {
+                try container.encode(value, forKey: .webp_128)
+            }
+            if let value = lottie {
+                try container.encode(value, forKey: .lottie)
+            }
+            if !extraFields.isEmpty {
+                try ATProtoData.encodeExtraFields(extraFields, to: encoder, unlessSet: hasValue(forField:))
+            }
+            if let tag = typeTag ?? wireTypeTag {
+                try container.encode(tag, forKey: .typeIdentifier)
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @usableFromInline
+        enum _NewCodableFields: JSONOptimizedCodingField {
+            case original
+            case png_128
+            case apng_128
+            case gif_128
+            case webp_128
+            case lottie
+            case _petrelDollarType
+            case _petrelUnknown(String)
+
+            @_transparent
+            @usableFromInline
+            var staticString: StaticString {
+                switch self {
+                case .original: "original"
+                case .png_128: "png_128"
+                case .apng_128: "apng_128"
+                case .gif_128: "gif_128"
+                case .webp_128: "webp_128"
+                case .lottie: "lottie"
+                case ._petrelDollarType: "$type"
+                case ._petrelUnknown: fatalError()
+                }
+            }
+
+            @inlinable
+            static func field(for key: UTF8Span) throws(CodingError.Decoding) -> _NewCodableFields {
+                switch UTF8SpanComparator(key) {
+                case "original": .original
+                case "png_128": .png_128
+                case "apng_128": .apng_128
+                case "gif_128": .gif_128
+                case "webp_128": .webp_128
+                case "lottie": .lottie
+                case "$type": ._petrelDollarType
+                default: ._petrelUnknown(String(copying: key))
+                }
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @inlinable
+        public static func _decodeNewCodable<D: JSONDecoderProtocol & ~Escapable>(
+            from decoder: inout D,
+            hidingTypeTag: Bool
+        ) throws(CodingError.Decoding) -> Self {
+            let strict = _PetrelNewCodableStrictScope.isStrict
+            return try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+                var _nc_original: Blob?
+                var _nc_png_128: Blob?
+                var _nc_apng_128: Bytes?
+                var _nc_gif_128: Blob?
+                var _nc_webp_128: Blob?
+                var _nc_lottie: Bytes?
+                var _ncExtraFields: [String: ATProtoData] = [:]
+                var _ncWireTypeTag: String?
+                var _field: _NewCodableFields?
+                try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
+                    _field = try fieldDecoder.decode(_NewCodableFields.self)
+                } andValue: { valueDecoder throws(CodingError.Decoding) in
+                    switch _field! {
+                    case .original:
+                        if try valueDecoder.decodeNil() {
+                            if strict {
+                                throw CodingError.dataCorrupted(
+                                    at: valueDecoder.codingPath,
+                                    debugDescription: "Property 'original' must not be null"
+                                )
+                            }
+                            _nc_original = nil
+                        } else {
+                            switch valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                try d.decode(Blob.self)
+                            }) {
+                            case let .success(val):
+                                _nc_original = val
+                                _ncExtraFields.removeValue(forKey: "original")
+                            case let .failure(err):
+                                if strict {
+                                    throw err
+                                }
+                                _LexiconDecodeDiagnostics.optionalPropertyDegraded("original", err)
+                                _nc_original = nil
+                                if case let .success(raw) = valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                    try ATProtoData.decode(from: &d)
+                                }) {
+                                    _ncExtraFields["original"] = raw
+                                } else {
+                                    _ = try? valueDecoder.decodeJSONPrimitive()
+                                }
+                            }
+                        }
+                    case .png_128:
+                        if try valueDecoder.decodeNil() {
+                            if strict {
+                                throw CodingError.dataCorrupted(
+                                    at: valueDecoder.codingPath,
+                                    debugDescription: "Property 'png_128' must not be null"
+                                )
+                            }
+                            _nc_png_128 = nil
+                        } else {
+                            switch valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                try d.decode(Blob.self)
+                            }) {
+                            case let .success(val):
+                                _nc_png_128 = val
+                                _ncExtraFields.removeValue(forKey: "png_128")
+                            case let .failure(err):
+                                if strict {
+                                    throw err
+                                }
+                                _LexiconDecodeDiagnostics.optionalPropertyDegraded("png_128", err)
+                                _nc_png_128 = nil
+                                if case let .success(raw) = valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                    try ATProtoData.decode(from: &d)
+                                }) {
+                                    _ncExtraFields["png_128"] = raw
+                                } else {
+                                    _ = try? valueDecoder.decodeJSONPrimitive()
+                                }
+                            }
+                        }
+                    case .apng_128:
+                        if try valueDecoder.decodeNil() {
+                            if strict {
+                                throw CodingError.dataCorrupted(
+                                    at: valueDecoder.codingPath,
+                                    debugDescription: "Property 'apng_128' must not be null"
+                                )
+                            }
+                            _nc_apng_128 = nil
+                        } else {
+                            switch valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                try d.decode(Bytes.self)
+                            }) {
+                            case let .success(val):
+                                _nc_apng_128 = val
+                                _ncExtraFields.removeValue(forKey: "apng_128")
+                            case let .failure(err):
+                                if strict {
+                                    throw err
+                                }
+                                _LexiconDecodeDiagnostics.optionalPropertyDegraded("apng_128", err)
+                                _nc_apng_128 = nil
+                                if case let .success(raw) = valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                    try ATProtoData.decode(from: &d)
+                                }) {
+                                    _ncExtraFields["apng_128"] = raw
+                                } else {
+                                    _ = try? valueDecoder.decodeJSONPrimitive()
+                                }
+                            }
+                        }
+                    case .gif_128:
+                        if try valueDecoder.decodeNil() {
+                            if strict {
+                                throw CodingError.dataCorrupted(
+                                    at: valueDecoder.codingPath,
+                                    debugDescription: "Property 'gif_128' must not be null"
+                                )
+                            }
+                            _nc_gif_128 = nil
+                        } else {
+                            switch valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                try d.decode(Blob.self)
+                            }) {
+                            case let .success(val):
+                                _nc_gif_128 = val
+                                _ncExtraFields.removeValue(forKey: "gif_128")
+                            case let .failure(err):
+                                if strict {
+                                    throw err
+                                }
+                                _LexiconDecodeDiagnostics.optionalPropertyDegraded("gif_128", err)
+                                _nc_gif_128 = nil
+                                if case let .success(raw) = valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                    try ATProtoData.decode(from: &d)
+                                }) {
+                                    _ncExtraFields["gif_128"] = raw
+                                } else {
+                                    _ = try? valueDecoder.decodeJSONPrimitive()
+                                }
+                            }
+                        }
+                    case .webp_128:
+                        if try valueDecoder.decodeNil() {
+                            if strict {
+                                throw CodingError.dataCorrupted(
+                                    at: valueDecoder.codingPath,
+                                    debugDescription: "Property 'webp_128' must not be null"
+                                )
+                            }
+                            _nc_webp_128 = nil
+                        } else {
+                            switch valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                try d.decode(Blob.self)
+                            }) {
+                            case let .success(val):
+                                _nc_webp_128 = val
+                                _ncExtraFields.removeValue(forKey: "webp_128")
+                            case let .failure(err):
+                                if strict {
+                                    throw err
+                                }
+                                _LexiconDecodeDiagnostics.optionalPropertyDegraded("webp_128", err)
+                                _nc_webp_128 = nil
+                                if case let .success(raw) = valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                    try ATProtoData.decode(from: &d)
+                                }) {
+                                    _ncExtraFields["webp_128"] = raw
+                                } else {
+                                    _ = try? valueDecoder.decodeJSONPrimitive()
+                                }
+                            }
+                        }
+                    case .lottie:
+                        if try valueDecoder.decodeNil() {
+                            if strict {
+                                throw CodingError.dataCorrupted(
+                                    at: valueDecoder.codingPath,
+                                    debugDescription: "Property 'lottie' must not be null"
+                                )
+                            }
+                            _nc_lottie = nil
+                        } else {
+                            switch valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                try d.decode(Bytes.self)
+                            }) {
+                            case let .success(val):
+                                _nc_lottie = val
+                                _ncExtraFields.removeValue(forKey: "lottie")
+                            case let .failure(err):
+                                if strict {
+                                    throw err
+                                }
+                                _LexiconDecodeDiagnostics.optionalPropertyDegraded("lottie", err)
+                                _nc_lottie = nil
+                                if case let .success(raw) = valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                    try ATProtoData.decode(from: &d)
+                                }) {
+                                    _ncExtraFields["lottie"] = raw
+                                } else {
+                                    _ = try? valueDecoder.decodeJSONPrimitive()
+                                }
+                            }
+                        }
+                    case ._petrelDollarType:
+                        if !hidingTypeTag {
+                            switch valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                try d.decode(String.self)
+                            }) {
+                            case let .success(tag):
+                                _ncWireTypeTag = tag
+                            case .failure:
+                                _PetrelPureDecodeScope.markImpure()
+                            }
+                        }
+                    case let ._petrelUnknown(key):
+                        _ncExtraFields[key] = try ATProtoData.decode(from: &valueDecoder)
+                        _PetrelPureDecodeScope.markImpure()
+                    }
+                }
+                return Self(
+                    original: _nc_original,
+                    png_128: _nc_png_128,
+                    apng_128: _nc_apng_128,
+                    gif_128: _nc_gif_128,
+                    webp_128: _nc_webp_128,
+                    lottie: _nc_lottie,
+                    extraFields: _ncExtraFields,
+                    _wireTypeTag: _ncWireTypeTag
+                )
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @inlinable
+        public func _encodeNewCodable(
+            to encoder: inout JSONDirectEncoder,
+            withTypeTag typeTag: String?
+        ) throws(CodingError.Encoding) {
+            try encoder.encodeDictionary { d throws(CodingError.Encoding) in
+                if let value = self.original {
+                    try d.encode(field: _NewCodableFields.original, value: value)
+                }
+                if let value = self.png_128 {
+                    try d.encode(field: _NewCodableFields.png_128, value: value)
+                }
+                if let value = self.apng_128 {
+                    try d.encode(field: _NewCodableFields.apng_128, value: value)
+                }
+                if let value = self.gif_128 {
+                    try d.encode(field: _NewCodableFields.gif_128, value: value)
+                }
+                if let value = self.webp_128 {
+                    try d.encode(field: _NewCodableFields.webp_128, value: value)
+                }
+                if let value = self.lottie {
+                    try d.encode(field: _NewCodableFields.lottie, value: value)
+                }
+                if !extraFields.isEmpty {
+                    for (key, value) in extraFields {
+                        if hasValue(forField: key) {
+                            continue
+                        }
+                        try d.encode(key: key, value: value)
+                    }
+                }
+                if let tag = typeTag ?? wireTypeTag {
+                    try d.encode(field: _NewCodableFields._petrelDollarType, value: tag)
+                }
+            }
         }
 
         public func hash(into hasher: inout Hasher) {
@@ -326,63 +1164,83 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue {
             } else {
                 hasher.combine(nil as Int?)
             }
+            hasher.combine(extraFields)
         }
 
         public func isEqual(to other: any ATProtocolValue) -> Bool {
             guard let other = other as? Self else { return false }
-            if original != other.original {
-                return false
-            }
-            if png_128 != other.png_128 {
-                return false
-            }
-            if apng_128 != other.apng_128 {
-                return false
-            }
-            if gif_128 != other.gif_128 {
-                return false
-            }
-            if webp_128 != other.webp_128 {
-                return false
-            }
-            if lottie != other.lottie {
-                return false
-            }
-            return true
+            return self == other
         }
 
         public static func == (lhs: Self, rhs: Self) -> Bool {
-            return lhs.isEqual(to: rhs)
+            if lhs.original != rhs.original {
+                return false
+            }
+            if lhs.png_128 != rhs.png_128 {
+                return false
+            }
+            if lhs.apng_128 != rhs.apng_128 {
+                return false
+            }
+            if lhs.gif_128 != rhs.gif_128 {
+                return false
+            }
+            if lhs.webp_128 != rhs.webp_128 {
+                return false
+            }
+            if lhs.lottie != rhs.lottie {
+                return false
+            }
+            return lhs.extraFields == rhs.extraFields
         }
 
         public func toCBORValue() throws -> Any {
-            var map = OrderedCBORMap()
-            map = map.adding(key: "$type", value: Self.typeIdentifier)
+            var map = OrderedCBORMap(minimumCapacity: 6)
             if let value = original {
                 let originalValue = try value.toCBORValue()
-                map = map.adding(key: "original", value: originalValue)
+                map.append(key: "original", value: originalValue)
             }
             if let value = png_128 {
                 let png_128Value = try value.toCBORValue()
-                map = map.adding(key: "png_128", value: png_128Value)
+                map.append(key: "png_128", value: png_128Value)
             }
             if let value = apng_128 {
                 let apng_128Value = try value.toCBORValue()
-                map = map.adding(key: "apng_128", value: apng_128Value)
+                map.append(key: "apng_128", value: apng_128Value)
             }
             if let value = gif_128 {
                 let gif_128Value = try value.toCBORValue()
-                map = map.adding(key: "gif_128", value: gif_128Value)
+                map.append(key: "gif_128", value: gif_128Value)
             }
             if let value = webp_128 {
                 let webp_128Value = try value.toCBORValue()
-                map = map.adding(key: "webp_128", value: webp_128Value)
+                map.append(key: "webp_128", value: webp_128Value)
             }
             if let value = lottie {
                 let lottieValue = try value.toCBORValue()
-                map = map.adding(key: "lottie", value: lottieValue)
+                map.append(key: "lottie", value: lottieValue)
             }
-            return map
+            if extraFields.isEmpty, wireTypeTag == nil {
+                return map
+            }
+            return try ATProtoData.addingTypeTag(wireTypeTag, to: ATProtoData.addingExtraFields(extraFields, to: map, unlessSet: hasValue(forField:)))
+        }
+
+        private static let knownFieldKeys: Swift.Set<String> = ["$type", "original", "png_128", "apng_128", "gif_128", "webp_128", "lottie"]
+
+        /// Whether this value writes the wire field `name` itself. An extra field of the
+        /// same name (a malformed value kept from decoding) is written only when it is not.
+        @usableFromInline
+        func hasValue(forField name: String) -> Bool {
+            switch name {
+            case "original": return original != nil
+            case "png_128": return png_128 != nil
+            case "apng_128": return apng_128 != nil
+            case "gif_128": return gif_128 != nil
+            case "webp_128": return webp_128 != nil
+            case "lottie": return lottie != nil
+            default: return false
+            }
         }
 
         private enum CodingKeys: String, CodingKey {
@@ -396,17 +1254,28 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue {
         }
     }
 
-    public struct Formats_v1: ATProtocolCodable, ATProtocolValue {
+    public struct Formats_v1: ATProtocolCodable, ATProtocolValue, _LexiconObjectCodable {
         public static let typeIdentifier = "blue.moji.collection.item#formats_v1"
+
         public let original: Blob?
         public let png_128: Blob?
         public let apng_128: Blob?
         public let gif_128: Blob?
         public let webp_128: Blob?
         public let lottie: Blob?
+        /// Wire fields this Lexicon revision does not declare. They are kept on decode and
+        /// written back on encode, so re-serializing data never drops them.
+        public let extraFields: [String: ATProtoData]
+        @usableFromInline let wireTypeTag: String?
 
         public init(
-            original: Blob?, png_128: Blob?, apng_128: Blob?, gif_128: Blob?, webp_128: Blob?, lottie: Blob?
+            original: Blob? = nil,
+            png_128: Blob? = nil,
+            apng_128: Blob? = nil,
+            gif_128: Blob? = nil,
+            webp_128: Blob? = nil,
+            lottie: Blob? = nil,
+            extraFields: [String: ATProtoData] = [:]
         ) {
             self.original = original
             self.png_128 = png_128
@@ -414,69 +1283,453 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue {
             self.gif_128 = gif_128
             self.webp_128 = webp_128
             self.lottie = lottie
+            self.extraFields = extraFields
+            wireTypeTag = nil
+        }
+
+        @usableFromInline
+        init(
+            original: Blob?,
+            png_128: Blob?,
+            apng_128: Blob?,
+            gif_128: Blob?,
+            webp_128: Blob?,
+            lottie: Blob?,
+            extraFields: [String: ATProtoData],
+            _wireTypeTag: String?
+        ) {
+            self.original = original
+            self.png_128 = png_128
+            self.apng_128 = apng_128
+            self.gif_128 = gif_128
+            self.webp_128 = webp_128
+            self.lottie = lottie
+            self.extraFields = extraFields
+            wireTypeTag = _wireTypeTag
         }
 
         public init(from decoder: Decoder) throws {
-            let container = try decoder.container(keyedBy: CodingKeys.self)
-            do {
-                original = try container.decodeIfPresent(Blob.self, forKey: .original)
-            } catch {
-                // Forward compatibility: a malformed or unknown-shaped optional field
-                // must not fail the whole response.
-                LogManager.logWarning("Decoding error for optional property 'original' — degrading to nil: \(error)")
-                original = nil
-            }
-            do {
-                png_128 = try container.decodeIfPresent(Blob.self, forKey: .png_128)
-            } catch {
-                // Forward compatibility: a malformed or unknown-shaped optional field
-                // must not fail the whole response.
-                LogManager.logWarning("Decoding error for optional property 'png_128' — degrading to nil: \(error)")
-                png_128 = nil
-            }
-            do {
-                apng_128 = try container.decodeIfPresent(Blob.self, forKey: .apng_128)
-            } catch {
-                // Forward compatibility: a malformed or unknown-shaped optional field
-                // must not fail the whole response.
-                LogManager.logWarning("Decoding error for optional property 'apng_128' — degrading to nil: \(error)")
-                apng_128 = nil
-            }
-            do {
-                gif_128 = try container.decodeIfPresent(Blob.self, forKey: .gif_128)
-            } catch {
-                // Forward compatibility: a malformed or unknown-shaped optional field
-                // must not fail the whole response.
-                LogManager.logWarning("Decoding error for optional property 'gif_128' — degrading to nil: \(error)")
-                gif_128 = nil
-            }
-            do {
-                webp_128 = try container.decodeIfPresent(Blob.self, forKey: .webp_128)
-            } catch {
-                // Forward compatibility: a malformed or unknown-shaped optional field
-                // must not fail the whole response.
-                LogManager.logWarning("Decoding error for optional property 'webp_128' — degrading to nil: \(error)")
-                webp_128 = nil
-            }
-            do {
-                lottie = try container.decodeIfPresent(Blob.self, forKey: .lottie)
-            } catch {
-                // Forward compatibility: a malformed or unknown-shaped optional field
-                // must not fail the whole response.
-                LogManager.logWarning("Decoding error for optional property 'lottie' — degrading to nil: \(error)")
-                lottie = nil
+            let strict = decoder.isATProtoStrictDecoding
+            if let unionDecoder = decoder as? ATProtoUnionMemberDecoder {
+                self = try .init(
+                    _lexiconContainer: unionDecoder._baseContainer(keyedBy: LexiconCodingKey.self),
+                    strict: strict,
+                    hidingTypeTag: true
+                )
+            } else {
+                self = try .init(
+                    _lexiconContainer: decoder.container(keyedBy: LexiconCodingKey.self),
+                    strict: strict,
+                    hidingTypeTag: false
+                )
             }
         }
 
+        public init(
+            _lexiconContainer container: KeyedDecodingContainer<LexiconCodingKey>,
+            strict: Bool,
+            hidingTypeTag: Bool
+        ) throws {
+            var malformedFields: Swift.Set<String> = []
+            do {
+                original = try container.decodeIfPresent(Blob.self, forKey: "original", rejectingNull: strict)
+            } catch {
+                guard !strict else { throw error }
+                _LexiconDecodeDiagnostics.optionalPropertyDegraded("original", error)
+                original = nil
+                malformedFields.insert("original")
+            }
+            do {
+                png_128 = try container.decodeIfPresent(Blob.self, forKey: "png_128", rejectingNull: strict)
+            } catch {
+                guard !strict else { throw error }
+                _LexiconDecodeDiagnostics.optionalPropertyDegraded("png_128", error)
+                png_128 = nil
+                malformedFields.insert("png_128")
+            }
+            do {
+                apng_128 = try container.decodeIfPresent(Blob.self, forKey: "apng_128", rejectingNull: strict)
+            } catch {
+                guard !strict else { throw error }
+                _LexiconDecodeDiagnostics.optionalPropertyDegraded("apng_128", error)
+                apng_128 = nil
+                malformedFields.insert("apng_128")
+            }
+            do {
+                gif_128 = try container.decodeIfPresent(Blob.self, forKey: "gif_128", rejectingNull: strict)
+            } catch {
+                guard !strict else { throw error }
+                _LexiconDecodeDiagnostics.optionalPropertyDegraded("gif_128", error)
+                gif_128 = nil
+                malformedFields.insert("gif_128")
+            }
+            do {
+                webp_128 = try container.decodeIfPresent(Blob.self, forKey: "webp_128", rejectingNull: strict)
+            } catch {
+                guard !strict else { throw error }
+                _LexiconDecodeDiagnostics.optionalPropertyDegraded("webp_128", error)
+                webp_128 = nil
+                malformedFields.insert("webp_128")
+            }
+            do {
+                lottie = try container.decodeIfPresent(Blob.self, forKey: "lottie", rejectingNull: strict)
+            } catch {
+                guard !strict else { throw error }
+                _LexiconDecodeDiagnostics.optionalPropertyDegraded("lottie", error)
+                lottie = nil
+                malformedFields.insert("lottie")
+            }
+            extraFields = try ATProtoData._decodeExtraFields(from: container, knownKeys: Self.knownFieldKeys, keepingMalformed: malformedFields)
+            wireTypeTag = ATProtoData._decodeTypeTag(from: container, hidingTypeTag: hidingTypeTag)
+        }
+
         public func encode(to encoder: Encoder) throws {
+            try _encode(to: encoder, withTypeTag: nil)
+        }
+
+        public func _encode(to encoder: Encoder, withTypeTag typeTag: String?) throws {
             var container = encoder.container(keyedBy: CodingKeys.self)
-            try container.encode(Self.typeIdentifier, forKey: .typeIdentifier)
-            try container.encodeIfPresent(original, forKey: .original)
-            try container.encodeIfPresent(png_128, forKey: .png_128)
-            try container.encodeIfPresent(apng_128, forKey: .apng_128)
-            try container.encodeIfPresent(gif_128, forKey: .gif_128)
-            try container.encodeIfPresent(webp_128, forKey: .webp_128)
-            try container.encodeIfPresent(lottie, forKey: .lottie)
+            if let value = original {
+                try container.encode(value, forKey: .original)
+            }
+            if let value = png_128 {
+                try container.encode(value, forKey: .png_128)
+            }
+            if let value = apng_128 {
+                try container.encode(value, forKey: .apng_128)
+            }
+            if let value = gif_128 {
+                try container.encode(value, forKey: .gif_128)
+            }
+            if let value = webp_128 {
+                try container.encode(value, forKey: .webp_128)
+            }
+            if let value = lottie {
+                try container.encode(value, forKey: .lottie)
+            }
+            if !extraFields.isEmpty {
+                try ATProtoData.encodeExtraFields(extraFields, to: encoder, unlessSet: hasValue(forField:))
+            }
+            if let tag = typeTag ?? wireTypeTag {
+                try container.encode(tag, forKey: .typeIdentifier)
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @usableFromInline
+        enum _NewCodableFields: JSONOptimizedCodingField {
+            case original
+            case png_128
+            case apng_128
+            case gif_128
+            case webp_128
+            case lottie
+            case _petrelDollarType
+            case _petrelUnknown(String)
+
+            @_transparent
+            @usableFromInline
+            var staticString: StaticString {
+                switch self {
+                case .original: "original"
+                case .png_128: "png_128"
+                case .apng_128: "apng_128"
+                case .gif_128: "gif_128"
+                case .webp_128: "webp_128"
+                case .lottie: "lottie"
+                case ._petrelDollarType: "$type"
+                case ._petrelUnknown: fatalError()
+                }
+            }
+
+            @inlinable
+            static func field(for key: UTF8Span) throws(CodingError.Decoding) -> _NewCodableFields {
+                switch UTF8SpanComparator(key) {
+                case "original": .original
+                case "png_128": .png_128
+                case "apng_128": .apng_128
+                case "gif_128": .gif_128
+                case "webp_128": .webp_128
+                case "lottie": .lottie
+                case "$type": ._petrelDollarType
+                default: ._petrelUnknown(String(copying: key))
+                }
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @inlinable
+        public static func _decodeNewCodable<D: JSONDecoderProtocol & ~Escapable>(
+            from decoder: inout D,
+            hidingTypeTag: Bool
+        ) throws(CodingError.Decoding) -> Self {
+            let strict = _PetrelNewCodableStrictScope.isStrict
+            return try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+                var _nc_original: Blob?
+                var _nc_png_128: Blob?
+                var _nc_apng_128: Blob?
+                var _nc_gif_128: Blob?
+                var _nc_webp_128: Blob?
+                var _nc_lottie: Blob?
+                var _ncExtraFields: [String: ATProtoData] = [:]
+                var _ncWireTypeTag: String?
+                var _field: _NewCodableFields?
+                try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
+                    _field = try fieldDecoder.decode(_NewCodableFields.self)
+                } andValue: { valueDecoder throws(CodingError.Decoding) in
+                    switch _field! {
+                    case .original:
+                        if try valueDecoder.decodeNil() {
+                            if strict {
+                                throw CodingError.dataCorrupted(
+                                    at: valueDecoder.codingPath,
+                                    debugDescription: "Property 'original' must not be null"
+                                )
+                            }
+                            _nc_original = nil
+                        } else {
+                            switch valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                try d.decode(Blob.self)
+                            }) {
+                            case let .success(val):
+                                _nc_original = val
+                                _ncExtraFields.removeValue(forKey: "original")
+                            case let .failure(err):
+                                if strict {
+                                    throw err
+                                }
+                                _LexiconDecodeDiagnostics.optionalPropertyDegraded("original", err)
+                                _nc_original = nil
+                                if case let .success(raw) = valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                    try ATProtoData.decode(from: &d)
+                                }) {
+                                    _ncExtraFields["original"] = raw
+                                } else {
+                                    _ = try? valueDecoder.decodeJSONPrimitive()
+                                }
+                            }
+                        }
+                    case .png_128:
+                        if try valueDecoder.decodeNil() {
+                            if strict {
+                                throw CodingError.dataCorrupted(
+                                    at: valueDecoder.codingPath,
+                                    debugDescription: "Property 'png_128' must not be null"
+                                )
+                            }
+                            _nc_png_128 = nil
+                        } else {
+                            switch valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                try d.decode(Blob.self)
+                            }) {
+                            case let .success(val):
+                                _nc_png_128 = val
+                                _ncExtraFields.removeValue(forKey: "png_128")
+                            case let .failure(err):
+                                if strict {
+                                    throw err
+                                }
+                                _LexiconDecodeDiagnostics.optionalPropertyDegraded("png_128", err)
+                                _nc_png_128 = nil
+                                if case let .success(raw) = valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                    try ATProtoData.decode(from: &d)
+                                }) {
+                                    _ncExtraFields["png_128"] = raw
+                                } else {
+                                    _ = try? valueDecoder.decodeJSONPrimitive()
+                                }
+                            }
+                        }
+                    case .apng_128:
+                        if try valueDecoder.decodeNil() {
+                            if strict {
+                                throw CodingError.dataCorrupted(
+                                    at: valueDecoder.codingPath,
+                                    debugDescription: "Property 'apng_128' must not be null"
+                                )
+                            }
+                            _nc_apng_128 = nil
+                        } else {
+                            switch valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                try d.decode(Blob.self)
+                            }) {
+                            case let .success(val):
+                                _nc_apng_128 = val
+                                _ncExtraFields.removeValue(forKey: "apng_128")
+                            case let .failure(err):
+                                if strict {
+                                    throw err
+                                }
+                                _LexiconDecodeDiagnostics.optionalPropertyDegraded("apng_128", err)
+                                _nc_apng_128 = nil
+                                if case let .success(raw) = valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                    try ATProtoData.decode(from: &d)
+                                }) {
+                                    _ncExtraFields["apng_128"] = raw
+                                } else {
+                                    _ = try? valueDecoder.decodeJSONPrimitive()
+                                }
+                            }
+                        }
+                    case .gif_128:
+                        if try valueDecoder.decodeNil() {
+                            if strict {
+                                throw CodingError.dataCorrupted(
+                                    at: valueDecoder.codingPath,
+                                    debugDescription: "Property 'gif_128' must not be null"
+                                )
+                            }
+                            _nc_gif_128 = nil
+                        } else {
+                            switch valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                try d.decode(Blob.self)
+                            }) {
+                            case let .success(val):
+                                _nc_gif_128 = val
+                                _ncExtraFields.removeValue(forKey: "gif_128")
+                            case let .failure(err):
+                                if strict {
+                                    throw err
+                                }
+                                _LexiconDecodeDiagnostics.optionalPropertyDegraded("gif_128", err)
+                                _nc_gif_128 = nil
+                                if case let .success(raw) = valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                    try ATProtoData.decode(from: &d)
+                                }) {
+                                    _ncExtraFields["gif_128"] = raw
+                                } else {
+                                    _ = try? valueDecoder.decodeJSONPrimitive()
+                                }
+                            }
+                        }
+                    case .webp_128:
+                        if try valueDecoder.decodeNil() {
+                            if strict {
+                                throw CodingError.dataCorrupted(
+                                    at: valueDecoder.codingPath,
+                                    debugDescription: "Property 'webp_128' must not be null"
+                                )
+                            }
+                            _nc_webp_128 = nil
+                        } else {
+                            switch valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                try d.decode(Blob.self)
+                            }) {
+                            case let .success(val):
+                                _nc_webp_128 = val
+                                _ncExtraFields.removeValue(forKey: "webp_128")
+                            case let .failure(err):
+                                if strict {
+                                    throw err
+                                }
+                                _LexiconDecodeDiagnostics.optionalPropertyDegraded("webp_128", err)
+                                _nc_webp_128 = nil
+                                if case let .success(raw) = valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                    try ATProtoData.decode(from: &d)
+                                }) {
+                                    _ncExtraFields["webp_128"] = raw
+                                } else {
+                                    _ = try? valueDecoder.decodeJSONPrimitive()
+                                }
+                            }
+                        }
+                    case .lottie:
+                        if try valueDecoder.decodeNil() {
+                            if strict {
+                                throw CodingError.dataCorrupted(
+                                    at: valueDecoder.codingPath,
+                                    debugDescription: "Property 'lottie' must not be null"
+                                )
+                            }
+                            _nc_lottie = nil
+                        } else {
+                            switch valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                try d.decode(Blob.self)
+                            }) {
+                            case let .success(val):
+                                _nc_lottie = val
+                                _ncExtraFields.removeValue(forKey: "lottie")
+                            case let .failure(err):
+                                if strict {
+                                    throw err
+                                }
+                                _LexiconDecodeDiagnostics.optionalPropertyDegraded("lottie", err)
+                                _nc_lottie = nil
+                                if case let .success(raw) = valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                    try ATProtoData.decode(from: &d)
+                                }) {
+                                    _ncExtraFields["lottie"] = raw
+                                } else {
+                                    _ = try? valueDecoder.decodeJSONPrimitive()
+                                }
+                            }
+                        }
+                    case ._petrelDollarType:
+                        if !hidingTypeTag {
+                            switch valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                try d.decode(String.self)
+                            }) {
+                            case let .success(tag):
+                                _ncWireTypeTag = tag
+                            case .failure:
+                                _PetrelPureDecodeScope.markImpure()
+                            }
+                        }
+                    case let ._petrelUnknown(key):
+                        _ncExtraFields[key] = try ATProtoData.decode(from: &valueDecoder)
+                        _PetrelPureDecodeScope.markImpure()
+                    }
+                }
+                return Self(
+                    original: _nc_original,
+                    png_128: _nc_png_128,
+                    apng_128: _nc_apng_128,
+                    gif_128: _nc_gif_128,
+                    webp_128: _nc_webp_128,
+                    lottie: _nc_lottie,
+                    extraFields: _ncExtraFields,
+                    _wireTypeTag: _ncWireTypeTag
+                )
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @inlinable
+        public func _encodeNewCodable(
+            to encoder: inout JSONDirectEncoder,
+            withTypeTag typeTag: String?
+        ) throws(CodingError.Encoding) {
+            try encoder.encodeDictionary { d throws(CodingError.Encoding) in
+                if let value = self.original {
+                    try d.encode(field: _NewCodableFields.original, value: value)
+                }
+                if let value = self.png_128 {
+                    try d.encode(field: _NewCodableFields.png_128, value: value)
+                }
+                if let value = self.apng_128 {
+                    try d.encode(field: _NewCodableFields.apng_128, value: value)
+                }
+                if let value = self.gif_128 {
+                    try d.encode(field: _NewCodableFields.gif_128, value: value)
+                }
+                if let value = self.webp_128 {
+                    try d.encode(field: _NewCodableFields.webp_128, value: value)
+                }
+                if let value = self.lottie {
+                    try d.encode(field: _NewCodableFields.lottie, value: value)
+                }
+                if !extraFields.isEmpty {
+                    for (key, value) in extraFields {
+                        if hasValue(forField: key) {
+                            continue
+                        }
+                        try d.encode(key: key, value: value)
+                    }
+                }
+                if let tag = typeTag ?? wireTypeTag {
+                    try d.encode(field: _NewCodableFields._petrelDollarType, value: tag)
+                }
+            }
         }
 
         public func hash(into hasher: inout Hasher) {
@@ -510,63 +1763,83 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue {
             } else {
                 hasher.combine(nil as Int?)
             }
+            hasher.combine(extraFields)
         }
 
         public func isEqual(to other: any ATProtocolValue) -> Bool {
             guard let other = other as? Self else { return false }
-            if original != other.original {
-                return false
-            }
-            if png_128 != other.png_128 {
-                return false
-            }
-            if apng_128 != other.apng_128 {
-                return false
-            }
-            if gif_128 != other.gif_128 {
-                return false
-            }
-            if webp_128 != other.webp_128 {
-                return false
-            }
-            if lottie != other.lottie {
-                return false
-            }
-            return true
+            return self == other
         }
 
         public static func == (lhs: Self, rhs: Self) -> Bool {
-            return lhs.isEqual(to: rhs)
+            if lhs.original != rhs.original {
+                return false
+            }
+            if lhs.png_128 != rhs.png_128 {
+                return false
+            }
+            if lhs.apng_128 != rhs.apng_128 {
+                return false
+            }
+            if lhs.gif_128 != rhs.gif_128 {
+                return false
+            }
+            if lhs.webp_128 != rhs.webp_128 {
+                return false
+            }
+            if lhs.lottie != rhs.lottie {
+                return false
+            }
+            return lhs.extraFields == rhs.extraFields
         }
 
         public func toCBORValue() throws -> Any {
-            var map = OrderedCBORMap()
-            map = map.adding(key: "$type", value: Self.typeIdentifier)
+            var map = OrderedCBORMap(minimumCapacity: 6)
             if let value = original {
                 let originalValue = try value.toCBORValue()
-                map = map.adding(key: "original", value: originalValue)
+                map.append(key: "original", value: originalValue)
             }
             if let value = png_128 {
                 let png_128Value = try value.toCBORValue()
-                map = map.adding(key: "png_128", value: png_128Value)
+                map.append(key: "png_128", value: png_128Value)
             }
             if let value = apng_128 {
                 let apng_128Value = try value.toCBORValue()
-                map = map.adding(key: "apng_128", value: apng_128Value)
+                map.append(key: "apng_128", value: apng_128Value)
             }
             if let value = gif_128 {
                 let gif_128Value = try value.toCBORValue()
-                map = map.adding(key: "gif_128", value: gif_128Value)
+                map.append(key: "gif_128", value: gif_128Value)
             }
             if let value = webp_128 {
                 let webp_128Value = try value.toCBORValue()
-                map = map.adding(key: "webp_128", value: webp_128Value)
+                map.append(key: "webp_128", value: webp_128Value)
             }
             if let value = lottie {
                 let lottieValue = try value.toCBORValue()
-                map = map.adding(key: "lottie", value: lottieValue)
+                map.append(key: "lottie", value: lottieValue)
             }
-            return map
+            if extraFields.isEmpty, wireTypeTag == nil {
+                return map
+            }
+            return try ATProtoData.addingTypeTag(wireTypeTag, to: ATProtoData.addingExtraFields(extraFields, to: map, unlessSet: hasValue(forField:)))
+        }
+
+        private static let knownFieldKeys: Swift.Set<String> = ["$type", "original", "png_128", "apng_128", "gif_128", "webp_128", "lottie"]
+
+        /// Whether this value writes the wire field `name` itself. An extra field of the
+        /// same name (a malformed value kept from decoding) is written only when it is not.
+        @usableFromInline
+        func hasValue(forField name: String) -> Bool {
+            switch name {
+            case "original": return original != nil
+            case "png_128": return png_128 != nil
+            case "apng_128": return apng_128 != nil
+            case "gif_128": return gif_128 != nil
+            case "webp_128": return webp_128 != nil
+            case "lottie": return lottie != nil
+            default: return false
+            }
         }
 
         private enum CodingKeys: String, CodingKey {
@@ -580,76 +1853,428 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue {
         }
     }
 
-    public struct StickerFormats_v0: ATProtocolCodable, ATProtocolValue {
+    /// Full-size (up to 512×512) renditions for sharing as a sticker. Raster formats should be exactly 512px on the longest edge.
+    public struct StickerFormats_v0: ATProtocolCodable, ATProtocolValue, _LexiconObjectCodable {
         public static let typeIdentifier = "blue.moji.collection.item#stickerFormats_v0"
+
         public let png_512: Blob?
         public let webp_512: Blob?
         public let gif_512: Blob?
         public let apng_512: Blob?
         public let lottie: Blob?
+        /// Wire fields this Lexicon revision does not declare. They are kept on decode and
+        /// written back on encode, so re-serializing data never drops them.
+        public let extraFields: [String: ATProtoData]
+        @usableFromInline let wireTypeTag: String?
 
         public init(
-            png_512: Blob?, webp_512: Blob?, gif_512: Blob?, apng_512: Blob?, lottie: Blob?
+            png_512: Blob? = nil,
+            webp_512: Blob? = nil,
+            gif_512: Blob? = nil,
+            apng_512: Blob? = nil,
+            lottie: Blob? = nil,
+            extraFields: [String: ATProtoData] = [:]
         ) {
             self.png_512 = png_512
             self.webp_512 = webp_512
             self.gif_512 = gif_512
             self.apng_512 = apng_512
             self.lottie = lottie
+            self.extraFields = extraFields
+            wireTypeTag = nil
+        }
+
+        @usableFromInline
+        init(
+            png_512: Blob?,
+            webp_512: Blob?,
+            gif_512: Blob?,
+            apng_512: Blob?,
+            lottie: Blob?,
+            extraFields: [String: ATProtoData],
+            _wireTypeTag: String?
+        ) {
+            self.png_512 = png_512
+            self.webp_512 = webp_512
+            self.gif_512 = gif_512
+            self.apng_512 = apng_512
+            self.lottie = lottie
+            self.extraFields = extraFields
+            wireTypeTag = _wireTypeTag
         }
 
         public init(from decoder: Decoder) throws {
-            let container = try decoder.container(keyedBy: CodingKeys.self)
-            do {
-                png_512 = try container.decodeIfPresent(Blob.self, forKey: .png_512)
-            } catch {
-                // Forward compatibility: a malformed or unknown-shaped optional field
-                // must not fail the whole response.
-                LogManager.logWarning("Decoding error for optional property 'png_512' — degrading to nil: \(error)")
-                png_512 = nil
-            }
-            do {
-                webp_512 = try container.decodeIfPresent(Blob.self, forKey: .webp_512)
-            } catch {
-                // Forward compatibility: a malformed or unknown-shaped optional field
-                // must not fail the whole response.
-                LogManager.logWarning("Decoding error for optional property 'webp_512' — degrading to nil: \(error)")
-                webp_512 = nil
-            }
-            do {
-                gif_512 = try container.decodeIfPresent(Blob.self, forKey: .gif_512)
-            } catch {
-                // Forward compatibility: a malformed or unknown-shaped optional field
-                // must not fail the whole response.
-                LogManager.logWarning("Decoding error for optional property 'gif_512' — degrading to nil: \(error)")
-                gif_512 = nil
-            }
-            do {
-                apng_512 = try container.decodeIfPresent(Blob.self, forKey: .apng_512)
-            } catch {
-                // Forward compatibility: a malformed or unknown-shaped optional field
-                // must not fail the whole response.
-                LogManager.logWarning("Decoding error for optional property 'apng_512' — degrading to nil: \(error)")
-                apng_512 = nil
-            }
-            do {
-                lottie = try container.decodeIfPresent(Blob.self, forKey: .lottie)
-            } catch {
-                // Forward compatibility: a malformed or unknown-shaped optional field
-                // must not fail the whole response.
-                LogManager.logWarning("Decoding error for optional property 'lottie' — degrading to nil: \(error)")
-                lottie = nil
+            let strict = decoder.isATProtoStrictDecoding
+            if let unionDecoder = decoder as? ATProtoUnionMemberDecoder {
+                self = try .init(
+                    _lexiconContainer: unionDecoder._baseContainer(keyedBy: LexiconCodingKey.self),
+                    strict: strict,
+                    hidingTypeTag: true
+                )
+            } else {
+                self = try .init(
+                    _lexiconContainer: decoder.container(keyedBy: LexiconCodingKey.self),
+                    strict: strict,
+                    hidingTypeTag: false
+                )
             }
         }
 
+        public init(
+            _lexiconContainer container: KeyedDecodingContainer<LexiconCodingKey>,
+            strict: Bool,
+            hidingTypeTag: Bool
+        ) throws {
+            var malformedFields: Swift.Set<String> = []
+            do {
+                png_512 = try container.decodeIfPresent(Blob.self, forKey: "png_512", rejectingNull: strict)
+            } catch {
+                guard !strict else { throw error }
+                _LexiconDecodeDiagnostics.optionalPropertyDegraded("png_512", error)
+                png_512 = nil
+                malformedFields.insert("png_512")
+            }
+            do {
+                webp_512 = try container.decodeIfPresent(Blob.self, forKey: "webp_512", rejectingNull: strict)
+            } catch {
+                guard !strict else { throw error }
+                _LexiconDecodeDiagnostics.optionalPropertyDegraded("webp_512", error)
+                webp_512 = nil
+                malformedFields.insert("webp_512")
+            }
+            do {
+                gif_512 = try container.decodeIfPresent(Blob.self, forKey: "gif_512", rejectingNull: strict)
+            } catch {
+                guard !strict else { throw error }
+                _LexiconDecodeDiagnostics.optionalPropertyDegraded("gif_512", error)
+                gif_512 = nil
+                malformedFields.insert("gif_512")
+            }
+            do {
+                apng_512 = try container.decodeIfPresent(Blob.self, forKey: "apng_512", rejectingNull: strict)
+            } catch {
+                guard !strict else { throw error }
+                _LexiconDecodeDiagnostics.optionalPropertyDegraded("apng_512", error)
+                apng_512 = nil
+                malformedFields.insert("apng_512")
+            }
+            do {
+                lottie = try container.decodeIfPresent(Blob.self, forKey: "lottie", rejectingNull: strict)
+            } catch {
+                guard !strict else { throw error }
+                _LexiconDecodeDiagnostics.optionalPropertyDegraded("lottie", error)
+                lottie = nil
+                malformedFields.insert("lottie")
+            }
+            extraFields = try ATProtoData._decodeExtraFields(from: container, knownKeys: Self.knownFieldKeys, keepingMalformed: malformedFields)
+            wireTypeTag = ATProtoData._decodeTypeTag(from: container, hidingTypeTag: hidingTypeTag)
+        }
+
         public func encode(to encoder: Encoder) throws {
+            try _encode(to: encoder, withTypeTag: nil)
+        }
+
+        public func _encode(to encoder: Encoder, withTypeTag typeTag: String?) throws {
             var container = encoder.container(keyedBy: CodingKeys.self)
-            try container.encode(Self.typeIdentifier, forKey: .typeIdentifier)
-            try container.encodeIfPresent(png_512, forKey: .png_512)
-            try container.encodeIfPresent(webp_512, forKey: .webp_512)
-            try container.encodeIfPresent(gif_512, forKey: .gif_512)
-            try container.encodeIfPresent(apng_512, forKey: .apng_512)
-            try container.encodeIfPresent(lottie, forKey: .lottie)
+            if let value = png_512 {
+                try container.encode(value, forKey: .png_512)
+            }
+            if let value = webp_512 {
+                try container.encode(value, forKey: .webp_512)
+            }
+            if let value = gif_512 {
+                try container.encode(value, forKey: .gif_512)
+            }
+            if let value = apng_512 {
+                try container.encode(value, forKey: .apng_512)
+            }
+            if let value = lottie {
+                try container.encode(value, forKey: .lottie)
+            }
+            if !extraFields.isEmpty {
+                try ATProtoData.encodeExtraFields(extraFields, to: encoder, unlessSet: hasValue(forField:))
+            }
+            if let tag = typeTag ?? wireTypeTag {
+                try container.encode(tag, forKey: .typeIdentifier)
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @usableFromInline
+        enum _NewCodableFields: JSONOptimizedCodingField {
+            case png_512
+            case webp_512
+            case gif_512
+            case apng_512
+            case lottie
+            case _petrelDollarType
+            case _petrelUnknown(String)
+
+            @_transparent
+            @usableFromInline
+            var staticString: StaticString {
+                switch self {
+                case .png_512: "png_512"
+                case .webp_512: "webp_512"
+                case .gif_512: "gif_512"
+                case .apng_512: "apng_512"
+                case .lottie: "lottie"
+                case ._petrelDollarType: "$type"
+                case ._petrelUnknown: fatalError()
+                }
+            }
+
+            @inlinable
+            static func field(for key: UTF8Span) throws(CodingError.Decoding) -> _NewCodableFields {
+                switch UTF8SpanComparator(key) {
+                case "png_512": .png_512
+                case "webp_512": .webp_512
+                case "gif_512": .gif_512
+                case "apng_512": .apng_512
+                case "lottie": .lottie
+                case "$type": ._petrelDollarType
+                default: ._petrelUnknown(String(copying: key))
+                }
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @inlinable
+        public static func _decodeNewCodable<D: JSONDecoderProtocol & ~Escapable>(
+            from decoder: inout D,
+            hidingTypeTag: Bool
+        ) throws(CodingError.Decoding) -> Self {
+            let strict = _PetrelNewCodableStrictScope.isStrict
+            return try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+                var _nc_png_512: Blob?
+                var _nc_webp_512: Blob?
+                var _nc_gif_512: Blob?
+                var _nc_apng_512: Blob?
+                var _nc_lottie: Blob?
+                var _ncExtraFields: [String: ATProtoData] = [:]
+                var _ncWireTypeTag: String?
+                var _field: _NewCodableFields?
+                try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
+                    _field = try fieldDecoder.decode(_NewCodableFields.self)
+                } andValue: { valueDecoder throws(CodingError.Decoding) in
+                    switch _field! {
+                    case .png_512:
+                        if try valueDecoder.decodeNil() {
+                            if strict {
+                                throw CodingError.dataCorrupted(
+                                    at: valueDecoder.codingPath,
+                                    debugDescription: "Property 'png_512' must not be null"
+                                )
+                            }
+                            _nc_png_512 = nil
+                        } else {
+                            switch valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                try d.decode(Blob.self)
+                            }) {
+                            case let .success(val):
+                                _nc_png_512 = val
+                                _ncExtraFields.removeValue(forKey: "png_512")
+                            case let .failure(err):
+                                if strict {
+                                    throw err
+                                }
+                                _LexiconDecodeDiagnostics.optionalPropertyDegraded("png_512", err)
+                                _nc_png_512 = nil
+                                if case let .success(raw) = valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                    try ATProtoData.decode(from: &d)
+                                }) {
+                                    _ncExtraFields["png_512"] = raw
+                                } else {
+                                    _ = try? valueDecoder.decodeJSONPrimitive()
+                                }
+                            }
+                        }
+                    case .webp_512:
+                        if try valueDecoder.decodeNil() {
+                            if strict {
+                                throw CodingError.dataCorrupted(
+                                    at: valueDecoder.codingPath,
+                                    debugDescription: "Property 'webp_512' must not be null"
+                                )
+                            }
+                            _nc_webp_512 = nil
+                        } else {
+                            switch valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                try d.decode(Blob.self)
+                            }) {
+                            case let .success(val):
+                                _nc_webp_512 = val
+                                _ncExtraFields.removeValue(forKey: "webp_512")
+                            case let .failure(err):
+                                if strict {
+                                    throw err
+                                }
+                                _LexiconDecodeDiagnostics.optionalPropertyDegraded("webp_512", err)
+                                _nc_webp_512 = nil
+                                if case let .success(raw) = valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                    try ATProtoData.decode(from: &d)
+                                }) {
+                                    _ncExtraFields["webp_512"] = raw
+                                } else {
+                                    _ = try? valueDecoder.decodeJSONPrimitive()
+                                }
+                            }
+                        }
+                    case .gif_512:
+                        if try valueDecoder.decodeNil() {
+                            if strict {
+                                throw CodingError.dataCorrupted(
+                                    at: valueDecoder.codingPath,
+                                    debugDescription: "Property 'gif_512' must not be null"
+                                )
+                            }
+                            _nc_gif_512 = nil
+                        } else {
+                            switch valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                try d.decode(Blob.self)
+                            }) {
+                            case let .success(val):
+                                _nc_gif_512 = val
+                                _ncExtraFields.removeValue(forKey: "gif_512")
+                            case let .failure(err):
+                                if strict {
+                                    throw err
+                                }
+                                _LexiconDecodeDiagnostics.optionalPropertyDegraded("gif_512", err)
+                                _nc_gif_512 = nil
+                                if case let .success(raw) = valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                    try ATProtoData.decode(from: &d)
+                                }) {
+                                    _ncExtraFields["gif_512"] = raw
+                                } else {
+                                    _ = try? valueDecoder.decodeJSONPrimitive()
+                                }
+                            }
+                        }
+                    case .apng_512:
+                        if try valueDecoder.decodeNil() {
+                            if strict {
+                                throw CodingError.dataCorrupted(
+                                    at: valueDecoder.codingPath,
+                                    debugDescription: "Property 'apng_512' must not be null"
+                                )
+                            }
+                            _nc_apng_512 = nil
+                        } else {
+                            switch valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                try d.decode(Blob.self)
+                            }) {
+                            case let .success(val):
+                                _nc_apng_512 = val
+                                _ncExtraFields.removeValue(forKey: "apng_512")
+                            case let .failure(err):
+                                if strict {
+                                    throw err
+                                }
+                                _LexiconDecodeDiagnostics.optionalPropertyDegraded("apng_512", err)
+                                _nc_apng_512 = nil
+                                if case let .success(raw) = valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                    try ATProtoData.decode(from: &d)
+                                }) {
+                                    _ncExtraFields["apng_512"] = raw
+                                } else {
+                                    _ = try? valueDecoder.decodeJSONPrimitive()
+                                }
+                            }
+                        }
+                    case .lottie:
+                        if try valueDecoder.decodeNil() {
+                            if strict {
+                                throw CodingError.dataCorrupted(
+                                    at: valueDecoder.codingPath,
+                                    debugDescription: "Property 'lottie' must not be null"
+                                )
+                            }
+                            _nc_lottie = nil
+                        } else {
+                            switch valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                try d.decode(Blob.self)
+                            }) {
+                            case let .success(val):
+                                _nc_lottie = val
+                                _ncExtraFields.removeValue(forKey: "lottie")
+                            case let .failure(err):
+                                if strict {
+                                    throw err
+                                }
+                                _LexiconDecodeDiagnostics.optionalPropertyDegraded("lottie", err)
+                                _nc_lottie = nil
+                                if case let .success(raw) = valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                    try ATProtoData.decode(from: &d)
+                                }) {
+                                    _ncExtraFields["lottie"] = raw
+                                } else {
+                                    _ = try? valueDecoder.decodeJSONPrimitive()
+                                }
+                            }
+                        }
+                    case ._petrelDollarType:
+                        if !hidingTypeTag {
+                            switch valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                try d.decode(String.self)
+                            }) {
+                            case let .success(tag):
+                                _ncWireTypeTag = tag
+                            case .failure:
+                                _PetrelPureDecodeScope.markImpure()
+                            }
+                        }
+                    case let ._petrelUnknown(key):
+                        _ncExtraFields[key] = try ATProtoData.decode(from: &valueDecoder)
+                        _PetrelPureDecodeScope.markImpure()
+                    }
+                }
+                return Self(
+                    png_512: _nc_png_512,
+                    webp_512: _nc_webp_512,
+                    gif_512: _nc_gif_512,
+                    apng_512: _nc_apng_512,
+                    lottie: _nc_lottie,
+                    extraFields: _ncExtraFields,
+                    _wireTypeTag: _ncWireTypeTag
+                )
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @inlinable
+        public func _encodeNewCodable(
+            to encoder: inout JSONDirectEncoder,
+            withTypeTag typeTag: String?
+        ) throws(CodingError.Encoding) {
+            try encoder.encodeDictionary { d throws(CodingError.Encoding) in
+                if let value = self.png_512 {
+                    try d.encode(field: _NewCodableFields.png_512, value: value)
+                }
+                if let value = self.webp_512 {
+                    try d.encode(field: _NewCodableFields.webp_512, value: value)
+                }
+                if let value = self.gif_512 {
+                    try d.encode(field: _NewCodableFields.gif_512, value: value)
+                }
+                if let value = self.apng_512 {
+                    try d.encode(field: _NewCodableFields.apng_512, value: value)
+                }
+                if let value = self.lottie {
+                    try d.encode(field: _NewCodableFields.lottie, value: value)
+                }
+                if !extraFields.isEmpty {
+                    for (key, value) in extraFields {
+                        if hasValue(forField: key) {
+                            continue
+                        }
+                        try d.encode(key: key, value: value)
+                    }
+                }
+                if let tag = typeTag ?? wireTypeTag {
+                    try d.encode(field: _NewCodableFields._petrelDollarType, value: tag)
+                }
+            }
         }
 
         public func hash(into hasher: inout Hasher) {
@@ -678,56 +2303,75 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue {
             } else {
                 hasher.combine(nil as Int?)
             }
+            hasher.combine(extraFields)
         }
 
         public func isEqual(to other: any ATProtocolValue) -> Bool {
             guard let other = other as? Self else { return false }
-            if png_512 != other.png_512 {
-                return false
-            }
-            if webp_512 != other.webp_512 {
-                return false
-            }
-            if gif_512 != other.gif_512 {
-                return false
-            }
-            if apng_512 != other.apng_512 {
-                return false
-            }
-            if lottie != other.lottie {
-                return false
-            }
-            return true
+            return self == other
         }
 
         public static func == (lhs: Self, rhs: Self) -> Bool {
-            return lhs.isEqual(to: rhs)
+            if lhs.png_512 != rhs.png_512 {
+                return false
+            }
+            if lhs.webp_512 != rhs.webp_512 {
+                return false
+            }
+            if lhs.gif_512 != rhs.gif_512 {
+                return false
+            }
+            if lhs.apng_512 != rhs.apng_512 {
+                return false
+            }
+            if lhs.lottie != rhs.lottie {
+                return false
+            }
+            return lhs.extraFields == rhs.extraFields
         }
 
         public func toCBORValue() throws -> Any {
-            var map = OrderedCBORMap()
-            map = map.adding(key: "$type", value: Self.typeIdentifier)
+            var map = OrderedCBORMap(minimumCapacity: 5)
             if let value = png_512 {
                 let png_512Value = try value.toCBORValue()
-                map = map.adding(key: "png_512", value: png_512Value)
+                map.append(key: "png_512", value: png_512Value)
             }
             if let value = webp_512 {
                 let webp_512Value = try value.toCBORValue()
-                map = map.adding(key: "webp_512", value: webp_512Value)
+                map.append(key: "webp_512", value: webp_512Value)
             }
             if let value = gif_512 {
                 let gif_512Value = try value.toCBORValue()
-                map = map.adding(key: "gif_512", value: gif_512Value)
+                map.append(key: "gif_512", value: gif_512Value)
             }
             if let value = apng_512 {
                 let apng_512Value = try value.toCBORValue()
-                map = map.adding(key: "apng_512", value: apng_512Value)
+                map.append(key: "apng_512", value: apng_512Value)
             }
             if let value = lottie {
                 let lottieValue = try value.toCBORValue()
-                map = map.adding(key: "lottie", value: lottieValue)
+                map.append(key: "lottie", value: lottieValue)
             }
-            return map
+            if extraFields.isEmpty, wireTypeTag == nil {
+                return map
+            }
+            return try ATProtoData.addingTypeTag(wireTypeTag, to: ATProtoData.addingExtraFields(extraFields, to: map, unlessSet: hasValue(forField:)))
+        }
+
+        private static let knownFieldKeys: Swift.Set<String> = ["$type", "png_512", "webp_512", "gif_512", "apng_512", "lottie"]
+
+        /// Whether this value writes the wire field `name` itself. An extra field of the
+        /// same name (a malformed value kept from decoding) is written only when it is not.
+        @usableFromInline
+        func hasValue(forField name: String) -> Bool {
+            switch name {
+            case "png_512": return png_512 != nil
+            case "webp_512": return webp_512 != nil
+            case "gif_512": return gif_512 != nil
+            case "apng_512": return apng_512 != nil
+            case "lottie": return lottie != nil
+            default: return false
+            }
         }
 
         private enum CodingKeys: String, CodingKey {
@@ -740,10 +2384,14 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue {
         }
     }
 
-    public struct ItemView: ATProtocolCodable, ATProtocolValue {
+    public struct ItemView: ATProtocolCodable, ATProtocolValue, _LexiconObjectCodable {
         public static let typeIdentifier = "blue.moji.collection.item#itemView"
+
+        /// AT-URI of the source item record. Views need this so consumers can derive the owning DID for blob URL construction.
         public let uri: ATProtocolURI?
-        public let cid: CID?
+        /// CID of the source item record, so consumers can build a com.atproto.repo.strongRef to it (e.g. for moderation reports) without a separate lookup.
+        public let cid: CIDString?
+        /// DID of the repo that owns this item's blobs.
         public let did: DID?
         public let name: String
         public let alt: String?
@@ -751,11 +2399,28 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue {
         public let formats: ItemViewFormatsUnion
         public let stickerFormats: ItemViewStickerFormatsUnion?
         public let adultOnly: Bool?
+        /// AT-URI of the item this was directly copied from, mirroring the record's own copyOf field.
         public let copyOf: ATProtocolURI?
+        /// The account at the root of this item's copyOf chain (walked server-side, since a copy can itself be copied), if this item is a copy at all. Omitted for original items. If a link in the chain is missing (e.g. a source account deleted its copy), resolves to whatever the chain reaches rather than failing outright.
         public let originalCreator: OriginalCreator?
+        /// Wire fields this Lexicon revision does not declare. They are kept on decode and
+        /// written back on encode, so re-serializing data never drops them.
+        public let extraFields: [String: ATProtoData]
+        @usableFromInline let wireTypeTag: String?
 
         public init(
-            uri: ATProtocolURI?, cid: CID?, did: DID?, name: String, alt: String?, createdAt: ATProtocolDate?, formats: ItemViewFormatsUnion, stickerFormats: ItemViewStickerFormatsUnion?, adultOnly: Bool?, copyOf: ATProtocolURI?, originalCreator: OriginalCreator?
+            uri: ATProtocolURI? = nil,
+            cid: CIDString? = nil,
+            did: DID? = nil,
+            name: String,
+            alt: String? = nil,
+            createdAt: ATProtocolDate? = nil,
+            formats: ItemViewFormatsUnion,
+            stickerFormats: ItemViewStickerFormatsUnion? = nil,
+            adultOnly: Bool? = nil,
+            copyOf: ATProtocolURI? = nil,
+            originalCreator: OriginalCreator? = nil,
+            extraFields: [String: ATProtoData] = [:]
         ) {
             self.uri = uri
             self.cid = cid
@@ -768,110 +2433,645 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue {
             self.adultOnly = adultOnly
             self.copyOf = copyOf
             self.originalCreator = originalCreator
+            self.extraFields = extraFields
+            wireTypeTag = nil
+        }
+
+        @usableFromInline
+        init(
+            uri: ATProtocolURI?,
+            cid: CIDString?,
+            did: DID?,
+            name: String,
+            alt: String?,
+            createdAt: ATProtocolDate?,
+            formats: ItemViewFormatsUnion,
+            stickerFormats: ItemViewStickerFormatsUnion?,
+            adultOnly: Bool?,
+            copyOf: ATProtocolURI?,
+            originalCreator: OriginalCreator?,
+            extraFields: [String: ATProtoData],
+            _wireTypeTag: String?
+        ) {
+            self.uri = uri
+            self.cid = cid
+            self.did = did
+            self.name = name
+            self.alt = alt
+            self.createdAt = createdAt
+            self.formats = formats
+            self.stickerFormats = stickerFormats
+            self.adultOnly = adultOnly
+            self.copyOf = copyOf
+            self.originalCreator = originalCreator
+            self.extraFields = extraFields
+            wireTypeTag = _wireTypeTag
         }
 
         public init(from decoder: Decoder) throws {
-            let container = try decoder.container(keyedBy: CodingKeys.self)
-            do {
-                uri = try container.decodeIfPresent(ATProtocolURI.self, forKey: .uri)
-            } catch {
-                // Forward compatibility: a malformed or unknown-shaped optional field
-                // must not fail the whole response.
-                LogManager.logWarning("Decoding error for optional property 'uri' — degrading to nil: \(error)")
-                uri = nil
-            }
-            do {
-                cid = try container.decodeIfPresent(CID.self, forKey: .cid)
-            } catch {
-                // Forward compatibility: a malformed or unknown-shaped optional field
-                // must not fail the whole response.
-                LogManager.logWarning("Decoding error for optional property 'cid' — degrading to nil: \(error)")
-                cid = nil
-            }
-            do {
-                did = try container.decodeIfPresent(DID.self, forKey: .did)
-            } catch {
-                // Forward compatibility: a malformed or unknown-shaped optional field
-                // must not fail the whole response.
-                LogManager.logWarning("Decoding error for optional property 'did' — degrading to nil: \(error)")
-                did = nil
-            }
-            do {
-                name = try container.decode(String.self, forKey: .name)
-            } catch {
-                LogManager.logError("Decoding error for required property 'name': \(error)")
-                throw error
-            }
-            do {
-                alt = try container.decodeIfPresent(String.self, forKey: .alt)
-            } catch {
-                // Forward compatibility: a malformed or unknown-shaped optional field
-                // must not fail the whole response.
-                LogManager.logWarning("Decoding error for optional property 'alt' — degrading to nil: \(error)")
-                alt = nil
-            }
-            do {
-                createdAt = try container.decodeIfPresent(ATProtocolDate.self, forKey: .createdAt)
-            } catch {
-                // Forward compatibility: a malformed or unknown-shaped optional field
-                // must not fail the whole response.
-                LogManager.logWarning("Decoding error for optional property 'createdAt' — degrading to nil: \(error)")
-                createdAt = nil
-            }
-            do {
-                formats = try container.decode(ItemViewFormatsUnion.self, forKey: .formats)
-            } catch {
-                LogManager.logError("Decoding error for required property 'formats': \(error)")
-                throw error
-            }
-            do {
-                stickerFormats = try container.decodeIfPresent(ItemViewStickerFormatsUnion.self, forKey: .stickerFormats)
-            } catch {
-                // Forward compatibility: a malformed or unknown-shaped optional field
-                // must not fail the whole response.
-                LogManager.logWarning("Decoding error for optional property 'stickerFormats' — degrading to nil: \(error)")
-                stickerFormats = nil
-            }
-            do {
-                adultOnly = try container.decodeIfPresent(Bool.self, forKey: .adultOnly)
-            } catch {
-                // Forward compatibility: a malformed or unknown-shaped optional field
-                // must not fail the whole response.
-                LogManager.logWarning("Decoding error for optional property 'adultOnly' — degrading to nil: \(error)")
-                adultOnly = nil
-            }
-            do {
-                copyOf = try container.decodeIfPresent(ATProtocolURI.self, forKey: .copyOf)
-            } catch {
-                // Forward compatibility: a malformed or unknown-shaped optional field
-                // must not fail the whole response.
-                LogManager.logWarning("Decoding error for optional property 'copyOf' — degrading to nil: \(error)")
-                copyOf = nil
-            }
-            do {
-                originalCreator = try container.decodeIfPresent(OriginalCreator.self, forKey: .originalCreator)
-            } catch {
-                // Forward compatibility: a malformed or unknown-shaped optional field
-                // must not fail the whole response.
-                LogManager.logWarning("Decoding error for optional property 'originalCreator' — degrading to nil: \(error)")
-                originalCreator = nil
+            let strict = decoder.isATProtoStrictDecoding
+            if let unionDecoder = decoder as? ATProtoUnionMemberDecoder {
+                self = try .init(
+                    _lexiconContainer: unionDecoder._baseContainer(keyedBy: LexiconCodingKey.self),
+                    strict: strict,
+                    hidingTypeTag: true
+                )
+            } else {
+                self = try .init(
+                    _lexiconContainer: decoder.container(keyedBy: LexiconCodingKey.self),
+                    strict: strict,
+                    hidingTypeTag: false
+                )
             }
         }
 
+        public init(
+            _lexiconContainer container: KeyedDecodingContainer<LexiconCodingKey>,
+            strict: Bool,
+            hidingTypeTag: Bool
+        ) throws {
+            var malformedFields: Swift.Set<String> = []
+            do {
+                uri = try container.decodeIfPresent(ATProtocolURI.self, forKey: "uri", rejectingNull: strict)
+            } catch {
+                guard !strict else { throw error }
+                _LexiconDecodeDiagnostics.optionalPropertyDegraded("uri", error)
+                uri = nil
+                malformedFields.insert("uri")
+            }
+            do {
+                cid = try container.decodeIfPresent(CIDString.self, forKey: "cid", rejectingNull: strict)
+            } catch {
+                guard !strict else { throw error }
+                _LexiconDecodeDiagnostics.optionalPropertyDegraded("cid", error)
+                cid = nil
+                malformedFields.insert("cid")
+            }
+            do {
+                did = try container.decodeIfPresent(DID.self, forKey: "did", rejectingNull: strict)
+            } catch {
+                guard !strict else { throw error }
+                _LexiconDecodeDiagnostics.optionalPropertyDegraded("did", error)
+                did = nil
+                malformedFields.insert("did")
+            }
+            name = try container.decode(String.self, forKey: "name")
+            do {
+                alt = try container.decodeIfPresent(String.self, forKey: "alt", rejectingNull: strict)
+            } catch {
+                guard !strict else { throw error }
+                _LexiconDecodeDiagnostics.optionalPropertyDegraded("alt", error)
+                alt = nil
+                malformedFields.insert("alt")
+            }
+            do {
+                createdAt = try container.decodeIfPresent(ATProtocolDate.self, forKey: "createdAt", rejectingNull: strict)
+            } catch {
+                guard !strict else { throw error }
+                _LexiconDecodeDiagnostics.optionalPropertyDegraded("createdAt", error)
+                createdAt = nil
+                malformedFields.insert("createdAt")
+            }
+            formats = try container.decode(ItemViewFormatsUnion.self, forKey: "formats")
+            do {
+                stickerFormats = try container.decodeIfPresent(ItemViewStickerFormatsUnion.self, forKey: "stickerFormats", rejectingNull: strict)
+            } catch {
+                guard !strict else { throw error }
+                _LexiconDecodeDiagnostics.optionalPropertyDegraded("stickerFormats", error)
+                stickerFormats = nil
+                malformedFields.insert("stickerFormats")
+            }
+            do {
+                adultOnly = try container.decodeIfPresent(Bool.self, forKey: "adultOnly", rejectingNull: strict)
+            } catch {
+                guard !strict else { throw error }
+                _LexiconDecodeDiagnostics.optionalPropertyDegraded("adultOnly", error)
+                adultOnly = nil
+                malformedFields.insert("adultOnly")
+            }
+            do {
+                copyOf = try container.decodeIfPresent(ATProtocolURI.self, forKey: "copyOf", rejectingNull: strict)
+            } catch {
+                guard !strict else { throw error }
+                _LexiconDecodeDiagnostics.optionalPropertyDegraded("copyOf", error)
+                copyOf = nil
+                malformedFields.insert("copyOf")
+            }
+            do {
+                originalCreator = try container.decodeIfPresent(OriginalCreator.self, forKey: "originalCreator", rejectingNull: strict)
+            } catch {
+                guard !strict else { throw error }
+                _LexiconDecodeDiagnostics.optionalPropertyDegraded("originalCreator", error)
+                originalCreator = nil
+                malformedFields.insert("originalCreator")
+            }
+            extraFields = try ATProtoData._decodeExtraFields(from: container, knownKeys: Self.knownFieldKeys, keepingMalformed: malformedFields)
+            wireTypeTag = ATProtoData._decodeTypeTag(from: container, hidingTypeTag: hidingTypeTag)
+        }
+
         public func encode(to encoder: Encoder) throws {
+            try _encode(to: encoder, withTypeTag: nil)
+        }
+
+        public func _encode(to encoder: Encoder, withTypeTag typeTag: String?) throws {
             var container = encoder.container(keyedBy: CodingKeys.self)
-            try container.encode(Self.typeIdentifier, forKey: .typeIdentifier)
-            try container.encodeIfPresent(uri, forKey: .uri)
-            try container.encodeIfPresent(cid, forKey: .cid)
-            try container.encodeIfPresent(did, forKey: .did)
+            if let value = uri {
+                try container.encode(value, forKey: .uri)
+            }
+            if let value = cid {
+                try container.encode(value, forKey: .cid)
+            }
+            if let value = did {
+                try container.encode(value, forKey: .did)
+            }
             try container.encode(name, forKey: .name)
-            try container.encodeIfPresent(alt, forKey: .alt)
-            try container.encodeIfPresent(createdAt, forKey: .createdAt)
+            if let value = alt {
+                try container.encode(value, forKey: .alt)
+            }
+            if let value = createdAt {
+                try container.encode(value, forKey: .createdAt)
+            }
             try container.encode(formats, forKey: .formats)
-            try container.encodeIfPresent(stickerFormats, forKey: .stickerFormats)
-            try container.encodeIfPresent(adultOnly, forKey: .adultOnly)
-            try container.encodeIfPresent(copyOf, forKey: .copyOf)
-            try container.encodeIfPresent(originalCreator, forKey: .originalCreator)
+            if let value = stickerFormats {
+                try container.encode(value, forKey: .stickerFormats)
+            }
+            if let value = adultOnly {
+                try container.encode(value, forKey: .adultOnly)
+            }
+            if let value = copyOf {
+                try container.encode(value, forKey: .copyOf)
+            }
+            if let value = originalCreator {
+                try container.encode(value, forKey: .originalCreator)
+            }
+            if !extraFields.isEmpty {
+                try ATProtoData.encodeExtraFields(extraFields, to: encoder, unlessSet: hasValue(forField:))
+            }
+            if let tag = typeTag ?? wireTypeTag {
+                try container.encode(tag, forKey: .typeIdentifier)
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @usableFromInline
+        enum _NewCodableFields: JSONOptimizedCodingField {
+            case uri
+            case cid
+            case did
+            case name
+            case alt
+            case createdAt
+            case formats
+            case stickerFormats
+            case adultOnly
+            case copyOf
+            case originalCreator
+            case _petrelDollarType
+            case _petrelUnknown(String)
+
+            @_transparent
+            @usableFromInline
+            var staticString: StaticString {
+                switch self {
+                case .uri: "uri"
+                case .cid: "cid"
+                case .did: "did"
+                case .name: "name"
+                case .alt: "alt"
+                case .createdAt: "createdAt"
+                case .formats: "formats"
+                case .stickerFormats: "stickerFormats"
+                case .adultOnly: "adultOnly"
+                case .copyOf: "copyOf"
+                case .originalCreator: "originalCreator"
+                case ._petrelDollarType: "$type"
+                case ._petrelUnknown: fatalError()
+                }
+            }
+
+            @inlinable
+            static func field(for key: UTF8Span) throws(CodingError.Decoding) -> _NewCodableFields {
+                switch UTF8SpanComparator(key) {
+                case "uri": .uri
+                case "cid": .cid
+                case "did": .did
+                case "name": .name
+                case "alt": .alt
+                case "createdAt": .createdAt
+                case "formats": .formats
+                case "stickerFormats": .stickerFormats
+                case "adultOnly": .adultOnly
+                case "copyOf": .copyOf
+                case "originalCreator": .originalCreator
+                case "$type": ._petrelDollarType
+                default: ._petrelUnknown(String(copying: key))
+                }
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @inlinable
+        public static func _decodeNewCodable<D: JSONDecoderProtocol & ~Escapable>(
+            from decoder: inout D,
+            hidingTypeTag: Bool
+        ) throws(CodingError.Decoding) -> Self {
+            let strict = _PetrelNewCodableStrictScope.isStrict
+            return try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+                var _nc_uri: ATProtocolURI?
+                var _nc_cid: CIDString?
+                var _nc_did: DID?
+                var _nc_name: String?
+                var _nc_alt: String?
+                var _nc_createdAt: ATProtocolDate?
+                var _nc_formats: ItemViewFormatsUnion?
+                var _nc_stickerFormats: ItemViewStickerFormatsUnion?
+                var _nc_adultOnly: Bool?
+                var _nc_copyOf: ATProtocolURI?
+                var _nc_originalCreator: OriginalCreator?
+                var _ncExtraFields: [String: ATProtoData] = [:]
+                var _ncWireTypeTag: String?
+                var _field: _NewCodableFields?
+                try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
+                    _field = try fieldDecoder.decode(_NewCodableFields.self)
+                } andValue: { valueDecoder throws(CodingError.Decoding) in
+                    switch _field! {
+                    case .uri:
+                        if try valueDecoder.decodeNil() {
+                            if strict {
+                                throw CodingError.dataCorrupted(
+                                    at: valueDecoder.codingPath,
+                                    debugDescription: "Property 'uri' must not be null"
+                                )
+                            }
+                            _nc_uri = nil
+                        } else {
+                            switch valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                try d.decode(ATProtocolURI.self)
+                            }) {
+                            case let .success(val):
+                                _nc_uri = val
+                                _ncExtraFields.removeValue(forKey: "uri")
+                            case let .failure(err):
+                                if strict {
+                                    throw err
+                                }
+                                _LexiconDecodeDiagnostics.optionalPropertyDegraded("uri", err)
+                                _nc_uri = nil
+                                if case let .success(raw) = valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                    try ATProtoData.decode(from: &d)
+                                }) {
+                                    _ncExtraFields["uri"] = raw
+                                } else {
+                                    _ = try? valueDecoder.decodeJSONPrimitive()
+                                }
+                            }
+                        }
+                    case .cid:
+                        if try valueDecoder.decodeNil() {
+                            if strict {
+                                throw CodingError.dataCorrupted(
+                                    at: valueDecoder.codingPath,
+                                    debugDescription: "Property 'cid' must not be null"
+                                )
+                            }
+                            _nc_cid = nil
+                        } else {
+                            switch valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                try d.decode(CIDString.self)
+                            }) {
+                            case let .success(val):
+                                _nc_cid = val
+                                _ncExtraFields.removeValue(forKey: "cid")
+                            case let .failure(err):
+                                if strict {
+                                    throw err
+                                }
+                                _LexiconDecodeDiagnostics.optionalPropertyDegraded("cid", err)
+                                _nc_cid = nil
+                                if case let .success(raw) = valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                    try ATProtoData.decode(from: &d)
+                                }) {
+                                    _ncExtraFields["cid"] = raw
+                                } else {
+                                    _ = try? valueDecoder.decodeJSONPrimitive()
+                                }
+                            }
+                        }
+                    case .did:
+                        if try valueDecoder.decodeNil() {
+                            if strict {
+                                throw CodingError.dataCorrupted(
+                                    at: valueDecoder.codingPath,
+                                    debugDescription: "Property 'did' must not be null"
+                                )
+                            }
+                            _nc_did = nil
+                        } else {
+                            switch valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                try d.decode(DID.self)
+                            }) {
+                            case let .success(val):
+                                _nc_did = val
+                                _ncExtraFields.removeValue(forKey: "did")
+                            case let .failure(err):
+                                if strict {
+                                    throw err
+                                }
+                                _LexiconDecodeDiagnostics.optionalPropertyDegraded("did", err)
+                                _nc_did = nil
+                                if case let .success(raw) = valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                    try ATProtoData.decode(from: &d)
+                                }) {
+                                    _ncExtraFields["did"] = raw
+                                } else {
+                                    _ = try? valueDecoder.decodeJSONPrimitive()
+                                }
+                            }
+                        }
+                    case .name:
+                        _nc_name = try valueDecoder.decode(String.self)
+                    case .alt:
+                        if try valueDecoder.decodeNil() {
+                            if strict {
+                                throw CodingError.dataCorrupted(
+                                    at: valueDecoder.codingPath,
+                                    debugDescription: "Property 'alt' must not be null"
+                                )
+                            }
+                            _nc_alt = nil
+                        } else {
+                            switch valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                try d.decode(String.self)
+                            }) {
+                            case let .success(val):
+                                _nc_alt = val
+                                _ncExtraFields.removeValue(forKey: "alt")
+                            case let .failure(err):
+                                if strict {
+                                    throw err
+                                }
+                                _LexiconDecodeDiagnostics.optionalPropertyDegraded("alt", err)
+                                _nc_alt = nil
+                                if case let .success(raw) = valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                    try ATProtoData.decode(from: &d)
+                                }) {
+                                    _ncExtraFields["alt"] = raw
+                                } else {
+                                    _ = try? valueDecoder.decodeJSONPrimitive()
+                                }
+                            }
+                        }
+                    case .createdAt:
+                        if try valueDecoder.decodeNil() {
+                            if strict {
+                                throw CodingError.dataCorrupted(
+                                    at: valueDecoder.codingPath,
+                                    debugDescription: "Property 'createdAt' must not be null"
+                                )
+                            }
+                            _nc_createdAt = nil
+                        } else {
+                            switch valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                try d.decode(ATProtocolDate.self)
+                            }) {
+                            case let .success(val):
+                                _nc_createdAt = val
+                                _ncExtraFields.removeValue(forKey: "createdAt")
+                            case let .failure(err):
+                                if strict {
+                                    throw err
+                                }
+                                _LexiconDecodeDiagnostics.optionalPropertyDegraded("createdAt", err)
+                                _nc_createdAt = nil
+                                if case let .success(raw) = valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                    try ATProtoData.decode(from: &d)
+                                }) {
+                                    _ncExtraFields["createdAt"] = raw
+                                } else {
+                                    _ = try? valueDecoder.decodeJSONPrimitive()
+                                }
+                            }
+                        }
+                    case .formats:
+                        _nc_formats = try valueDecoder.decode(ItemViewFormatsUnion.self)
+                    case .stickerFormats:
+                        if try valueDecoder.decodeNil() {
+                            if strict {
+                                throw CodingError.dataCorrupted(
+                                    at: valueDecoder.codingPath,
+                                    debugDescription: "Property 'stickerFormats' must not be null"
+                                )
+                            }
+                            _nc_stickerFormats = nil
+                        } else {
+                            switch valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                try d.decode(ItemViewStickerFormatsUnion.self)
+                            }) {
+                            case let .success(val):
+                                _nc_stickerFormats = val
+                                _ncExtraFields.removeValue(forKey: "stickerFormats")
+                            case let .failure(err):
+                                if strict {
+                                    throw err
+                                }
+                                _LexiconDecodeDiagnostics.optionalPropertyDegraded("stickerFormats", err)
+                                _nc_stickerFormats = nil
+                                if case let .success(raw) = valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                    try ATProtoData.decode(from: &d)
+                                }) {
+                                    _ncExtraFields["stickerFormats"] = raw
+                                } else {
+                                    _ = try? valueDecoder.decodeJSONPrimitive()
+                                }
+                            }
+                        }
+                    case .adultOnly:
+                        if try valueDecoder.decodeNil() {
+                            if strict {
+                                throw CodingError.dataCorrupted(
+                                    at: valueDecoder.codingPath,
+                                    debugDescription: "Property 'adultOnly' must not be null"
+                                )
+                            }
+                            _nc_adultOnly = nil
+                        } else {
+                            switch valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                try d.decode(Bool.self)
+                            }) {
+                            case let .success(val):
+                                _nc_adultOnly = val
+                                _ncExtraFields.removeValue(forKey: "adultOnly")
+                            case let .failure(err):
+                                if strict {
+                                    throw err
+                                }
+                                _LexiconDecodeDiagnostics.optionalPropertyDegraded("adultOnly", err)
+                                _nc_adultOnly = nil
+                                if case let .success(raw) = valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                    try ATProtoData.decode(from: &d)
+                                }) {
+                                    _ncExtraFields["adultOnly"] = raw
+                                } else {
+                                    _ = try? valueDecoder.decodeJSONPrimitive()
+                                }
+                            }
+                        }
+                    case .copyOf:
+                        if try valueDecoder.decodeNil() {
+                            if strict {
+                                throw CodingError.dataCorrupted(
+                                    at: valueDecoder.codingPath,
+                                    debugDescription: "Property 'copyOf' must not be null"
+                                )
+                            }
+                            _nc_copyOf = nil
+                        } else {
+                            switch valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                try d.decode(ATProtocolURI.self)
+                            }) {
+                            case let .success(val):
+                                _nc_copyOf = val
+                                _ncExtraFields.removeValue(forKey: "copyOf")
+                            case let .failure(err):
+                                if strict {
+                                    throw err
+                                }
+                                _LexiconDecodeDiagnostics.optionalPropertyDegraded("copyOf", err)
+                                _nc_copyOf = nil
+                                if case let .success(raw) = valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                    try ATProtoData.decode(from: &d)
+                                }) {
+                                    _ncExtraFields["copyOf"] = raw
+                                } else {
+                                    _ = try? valueDecoder.decodeJSONPrimitive()
+                                }
+                            }
+                        }
+                    case .originalCreator:
+                        if try valueDecoder.decodeNil() {
+                            if strict {
+                                throw CodingError.dataCorrupted(
+                                    at: valueDecoder.codingPath,
+                                    debugDescription: "Property 'originalCreator' must not be null"
+                                )
+                            }
+                            _nc_originalCreator = nil
+                        } else {
+                            switch valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                try d.decode(OriginalCreator.self)
+                            }) {
+                            case let .success(val):
+                                _nc_originalCreator = val
+                                _ncExtraFields.removeValue(forKey: "originalCreator")
+                            case let .failure(err):
+                                if strict {
+                                    throw err
+                                }
+                                _LexiconDecodeDiagnostics.optionalPropertyDegraded("originalCreator", err)
+                                _nc_originalCreator = nil
+                                if case let .success(raw) = valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                    try ATProtoData.decode(from: &d)
+                                }) {
+                                    _ncExtraFields["originalCreator"] = raw
+                                } else {
+                                    _ = try? valueDecoder.decodeJSONPrimitive()
+                                }
+                            }
+                        }
+                    case ._petrelDollarType:
+                        if !hidingTypeTag {
+                            switch valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                try d.decode(String.self)
+                            }) {
+                            case let .success(tag):
+                                _ncWireTypeTag = tag
+                            case .failure:
+                                _PetrelPureDecodeScope.markImpure()
+                            }
+                        }
+                    case let ._petrelUnknown(key):
+                        _ncExtraFields[key] = try ATProtoData.decode(from: &valueDecoder)
+                        _PetrelPureDecodeScope.markImpure()
+                    }
+                }
+                guard let _nc_name else {
+                    throw CodingError.keyNotFound(
+                        "name",
+                        at: structDecoder.codingPath
+                    )
+                }
+                guard let _nc_formats else {
+                    throw CodingError.keyNotFound(
+                        "formats",
+                        at: structDecoder.codingPath
+                    )
+                }
+                return Self(
+                    uri: _nc_uri,
+                    cid: _nc_cid,
+                    did: _nc_did,
+                    name: _nc_name,
+                    alt: _nc_alt,
+                    createdAt: _nc_createdAt,
+                    formats: _nc_formats,
+                    stickerFormats: _nc_stickerFormats,
+                    adultOnly: _nc_adultOnly,
+                    copyOf: _nc_copyOf,
+                    originalCreator: _nc_originalCreator,
+                    extraFields: _ncExtraFields,
+                    _wireTypeTag: _ncWireTypeTag
+                )
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @inlinable
+        public func _encodeNewCodable(
+            to encoder: inout JSONDirectEncoder,
+            withTypeTag typeTag: String?
+        ) throws(CodingError.Encoding) {
+            try encoder.encodeDictionary { d throws(CodingError.Encoding) in
+                if let value = self.uri {
+                    try d.encode(field: _NewCodableFields.uri, value: value)
+                }
+                if let value = self.cid {
+                    try d.encode(field: _NewCodableFields.cid, value: value)
+                }
+                if let value = self.did {
+                    try d.encode(field: _NewCodableFields.did, value: value)
+                }
+                try d.encode(field: _NewCodableFields.name, value: self.name)
+                if let value = self.alt {
+                    try d.encode(field: _NewCodableFields.alt, value: value)
+                }
+                if let value = self.createdAt {
+                    try d.encode(field: _NewCodableFields.createdAt, value: value)
+                }
+                try d.encode(field: _NewCodableFields.formats, value: self.formats)
+                if let value = self.stickerFormats {
+                    try d.encode(field: _NewCodableFields.stickerFormats, value: value)
+                }
+                if let value = self.adultOnly {
+                    try d.encode(field: _NewCodableFields.adultOnly, value: value)
+                }
+                if let value = self.copyOf {
+                    try d.encode(field: _NewCodableFields.copyOf, value: value)
+                }
+                if let value = self.originalCreator {
+                    try d.encode(field: _NewCodableFields.originalCreator, value: value)
+                }
+                if !extraFields.isEmpty {
+                    for (key, value) in extraFields {
+                        if hasValue(forField: key) {
+                            continue
+                        }
+                        try d.encode(key: key, value: value)
+                    }
+                }
+                if let tag = typeTag ?? wireTypeTag {
+                    try d.encode(field: _NewCodableFields._petrelDollarType, value: tag)
+                }
+            }
         }
 
         public func hash(into hasher: inout Hasher) {
@@ -922,94 +3122,119 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue {
             } else {
                 hasher.combine(nil as Int?)
             }
+            hasher.combine(extraFields)
         }
 
         public func isEqual(to other: any ATProtocolValue) -> Bool {
             guard let other = other as? Self else { return false }
-            if uri != other.uri {
-                return false
-            }
-            if cid != other.cid {
-                return false
-            }
-            if did != other.did {
-                return false
-            }
-            if name != other.name {
-                return false
-            }
-            if alt != other.alt {
-                return false
-            }
-            if createdAt != other.createdAt {
-                return false
-            }
-            if formats != other.formats {
-                return false
-            }
-            if stickerFormats != other.stickerFormats {
-                return false
-            }
-            if adultOnly != other.adultOnly {
-                return false
-            }
-            if copyOf != other.copyOf {
-                return false
-            }
-            if originalCreator != other.originalCreator {
-                return false
-            }
-            return true
+            return self == other
         }
 
         public static func == (lhs: Self, rhs: Self) -> Bool {
-            return lhs.isEqual(to: rhs)
+            if lhs.uri != rhs.uri {
+                return false
+            }
+            if lhs.cid != rhs.cid {
+                return false
+            }
+            if lhs.did != rhs.did {
+                return false
+            }
+            if lhs.name != rhs.name {
+                return false
+            }
+            if lhs.alt != rhs.alt {
+                return false
+            }
+            if lhs.createdAt != rhs.createdAt {
+                return false
+            }
+            if lhs.formats != rhs.formats {
+                return false
+            }
+            if lhs.stickerFormats != rhs.stickerFormats {
+                return false
+            }
+            if lhs.adultOnly != rhs.adultOnly {
+                return false
+            }
+            if lhs.copyOf != rhs.copyOf {
+                return false
+            }
+            if lhs.originalCreator != rhs.originalCreator {
+                return false
+            }
+            return lhs.extraFields == rhs.extraFields
         }
 
         public func toCBORValue() throws -> Any {
-            var map = OrderedCBORMap()
-            map = map.adding(key: "$type", value: Self.typeIdentifier)
+            var map = OrderedCBORMap(minimumCapacity: 11)
             if let value = uri {
                 let uriValue = try value.toCBORValue()
-                map = map.adding(key: "uri", value: uriValue)
+                map.append(key: "uri", value: uriValue)
             }
             if let value = cid {
                 let cidValue = try value.toCBORValue()
-                map = map.adding(key: "cid", value: cidValue)
+                map.append(key: "cid", value: cidValue)
             }
             if let value = did {
                 let didValue = try value.toCBORValue()
-                map = map.adding(key: "did", value: didValue)
+                map.append(key: "did", value: didValue)
             }
             let nameValue = try name.toCBORValue()
-            map = map.adding(key: "name", value: nameValue)
+            map.append(key: "name", value: nameValue)
             if let value = alt {
                 let altValue = try value.toCBORValue()
-                map = map.adding(key: "alt", value: altValue)
+                map.append(key: "alt", value: altValue)
             }
             if let value = createdAt {
                 let createdAtValue = try value.toCBORValue()
-                map = map.adding(key: "createdAt", value: createdAtValue)
+                map.append(key: "createdAt", value: createdAtValue)
             }
             let formatsValue = try formats.toCBORValue()
-            map = map.adding(key: "formats", value: formatsValue)
+            map.append(key: "formats", value: formatsValue)
             if let value = stickerFormats {
                 let stickerFormatsValue = try value.toCBORValue()
-                map = map.adding(key: "stickerFormats", value: stickerFormatsValue)
+                map.append(key: "stickerFormats", value: stickerFormatsValue)
             }
             if let value = adultOnly {
                 let adultOnlyValue = try value.toCBORValue()
-                map = map.adding(key: "adultOnly", value: adultOnlyValue)
+                map.append(key: "adultOnly", value: adultOnlyValue)
             }
             if let value = copyOf {
                 let copyOfValue = try value.toCBORValue()
-                map = map.adding(key: "copyOf", value: copyOfValue)
+                map.append(key: "copyOf", value: copyOfValue)
             }
             if let value = originalCreator {
                 let originalCreatorValue = try value.toCBORValue()
-                map = map.adding(key: "originalCreator", value: originalCreatorValue)
+                map.append(key: "originalCreator", value: originalCreatorValue)
             }
-            return map
+            if extraFields.isEmpty, wireTypeTag == nil {
+                return map
+            }
+            return try ATProtoData.addingTypeTag(wireTypeTag, to: ATProtoData.addingExtraFields(extraFields, to: map, unlessSet: hasValue(forField:)))
+        }
+
+        private static let knownFieldKeys: Swift.Set<String> = ["$type", "uri", "cid", "did", "name", "alt", "createdAt", "formats", "stickerFormats", "adultOnly", "copyOf", "originalCreator"]
+
+        /// Whether this value writes the wire field `name` itself. An extra field of the
+        /// same name (a malformed value kept from decoding) is written only when it is not.
+        @usableFromInline
+        func hasValue(forField name: String) -> Bool {
+            switch name {
+            case "uri": return uri != nil
+            case "cid": return cid != nil
+            case "did": return did != nil
+            case "name": return true
+            case "alt": return alt != nil
+            case "createdAt": return createdAt != nil
+            case "formats": return true
+            case "stickerFormats": return stickerFormats != nil
+            case "adultOnly": return adultOnly != nil
+            case "copyOf": return copyOf != nil
+            case "originalCreator": return originalCreator != nil
+            default: return false
+            }
         }
 
         private enum CodingKeys: String, CodingKey {
@@ -1028,70 +3253,225 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue {
         }
     }
 
-    public struct OriginalCreator: ATProtocolCodable, ATProtocolValue {
+    public struct OriginalCreator: ATProtocolCodable, ATProtocolValue, _LexiconObjectCodable {
         public static let typeIdentifier = "blue.moji.collection.item#originalCreator"
+
         public let did: DID
         public let handle: String
+        /// Wire fields this Lexicon revision does not declare. They are kept on decode and
+        /// written back on encode, so re-serializing data never drops them.
+        public let extraFields: [String: ATProtoData]
+        @usableFromInline let wireTypeTag: String?
 
         public init(
-            did: DID, handle: String
+            did: DID,
+            handle: String,
+            extraFields: [String: ATProtoData] = [:]
         ) {
             self.did = did
             self.handle = handle
+            self.extraFields = extraFields
+            wireTypeTag = nil
+        }
+
+        @usableFromInline
+        init(
+            did: DID,
+            handle: String,
+            extraFields: [String: ATProtoData],
+            _wireTypeTag: String?
+        ) {
+            self.did = did
+            self.handle = handle
+            self.extraFields = extraFields
+            wireTypeTag = _wireTypeTag
         }
 
         public init(from decoder: Decoder) throws {
-            let container = try decoder.container(keyedBy: CodingKeys.self)
-            do {
-                did = try container.decode(DID.self, forKey: .did)
-            } catch {
-                LogManager.logError("Decoding error for required property 'did': \(error)")
-                throw error
-            }
-            do {
-                handle = try container.decode(String.self, forKey: .handle)
-            } catch {
-                LogManager.logError("Decoding error for required property 'handle': \(error)")
-                throw error
+            let strict = decoder.isATProtoStrictDecoding
+            if let unionDecoder = decoder as? ATProtoUnionMemberDecoder {
+                self = try .init(
+                    _lexiconContainer: unionDecoder._baseContainer(keyedBy: LexiconCodingKey.self),
+                    strict: strict,
+                    hidingTypeTag: true
+                )
+            } else {
+                self = try .init(
+                    _lexiconContainer: decoder.container(keyedBy: LexiconCodingKey.self),
+                    strict: strict,
+                    hidingTypeTag: false
+                )
             }
         }
 
+        public init(
+            _lexiconContainer container: KeyedDecodingContainer<LexiconCodingKey>,
+            strict _: Bool,
+            hidingTypeTag: Bool
+        ) throws {
+            did = try container.decode(DID.self, forKey: "did")
+            handle = try container.decode(String.self, forKey: "handle")
+            extraFields = try ATProtoData._decodeExtraFields(from: container, knownKeys: Self.knownFieldKeys)
+            wireTypeTag = ATProtoData._decodeTypeTag(from: container, hidingTypeTag: hidingTypeTag)
+        }
+
         public func encode(to encoder: Encoder) throws {
+            try _encode(to: encoder, withTypeTag: nil)
+        }
+
+        public func _encode(to encoder: Encoder, withTypeTag typeTag: String?) throws {
             var container = encoder.container(keyedBy: CodingKeys.self)
-            try container.encode(Self.typeIdentifier, forKey: .typeIdentifier)
             try container.encode(did, forKey: .did)
             try container.encode(handle, forKey: .handle)
+            if !extraFields.isEmpty {
+                try ATProtoData.encodeExtraFields(extraFields, to: encoder)
+            }
+            if let tag = typeTag ?? wireTypeTag {
+                try container.encode(tag, forKey: .typeIdentifier)
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @usableFromInline
+        enum _NewCodableFields: JSONOptimizedCodingField {
+            case did
+            case handle
+            case _petrelDollarType
+            case _petrelUnknown(String)
+
+            @_transparent
+            @usableFromInline
+            var staticString: StaticString {
+                switch self {
+                case .did: "did"
+                case .handle: "handle"
+                case ._petrelDollarType: "$type"
+                case ._petrelUnknown: fatalError()
+                }
+            }
+
+            @inlinable
+            static func field(for key: UTF8Span) throws(CodingError.Decoding) -> _NewCodableFields {
+                switch UTF8SpanComparator(key) {
+                case "did": .did
+                case "handle": .handle
+                case "$type": ._petrelDollarType
+                default: ._petrelUnknown(String(copying: key))
+                }
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @inlinable
+        public static func _decodeNewCodable<D: JSONDecoderProtocol & ~Escapable>(
+            from decoder: inout D,
+            hidingTypeTag: Bool
+        ) throws(CodingError.Decoding) -> Self {
+            return try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+                var _nc_did: DID?
+                var _nc_handle: String?
+                var _ncExtraFields: [String: ATProtoData] = [:]
+                var _ncWireTypeTag: String?
+                var _field: _NewCodableFields?
+                try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
+                    _field = try fieldDecoder.decode(_NewCodableFields.self)
+                } andValue: { valueDecoder throws(CodingError.Decoding) in
+                    switch _field! {
+                    case .did:
+                        _nc_did = try valueDecoder.decode(DID.self)
+                    case .handle:
+                        _nc_handle = try valueDecoder.decode(String.self)
+                    case ._petrelDollarType:
+                        if !hidingTypeTag {
+                            switch valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                try d.decode(String.self)
+                            }) {
+                            case let .success(tag):
+                                _ncWireTypeTag = tag
+                            case .failure:
+                                _PetrelPureDecodeScope.markImpure()
+                            }
+                        }
+                    case let ._petrelUnknown(key):
+                        _ncExtraFields[key] = try ATProtoData.decode(from: &valueDecoder)
+                        _PetrelPureDecodeScope.markImpure()
+                    }
+                }
+                guard let _nc_did else {
+                    throw CodingError.keyNotFound(
+                        "did",
+                        at: structDecoder.codingPath
+                    )
+                }
+                guard let _nc_handle else {
+                    throw CodingError.keyNotFound(
+                        "handle",
+                        at: structDecoder.codingPath
+                    )
+                }
+                return Self(
+                    did: _nc_did,
+                    handle: _nc_handle,
+                    extraFields: _ncExtraFields,
+                    _wireTypeTag: _ncWireTypeTag
+                )
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @inlinable
+        public func _encodeNewCodable(
+            to encoder: inout JSONDirectEncoder,
+            withTypeTag typeTag: String?
+        ) throws(CodingError.Encoding) {
+            try encoder.encodeDictionary { d throws(CodingError.Encoding) in
+                try d.encode(field: _NewCodableFields.did, value: self.did)
+                try d.encode(field: _NewCodableFields.handle, value: self.handle)
+                if !extraFields.isEmpty {
+                    for (key, value) in extraFields {
+                        try d.encode(key: key, value: value)
+                    }
+                }
+                if let tag = typeTag ?? wireTypeTag {
+                    try d.encode(field: _NewCodableFields._petrelDollarType, value: tag)
+                }
+            }
         }
 
         public func hash(into hasher: inout Hasher) {
             hasher.combine(did)
             hasher.combine(handle)
+            hasher.combine(extraFields)
         }
 
         public func isEqual(to other: any ATProtocolValue) -> Bool {
             guard let other = other as? Self else { return false }
-            if did != other.did {
-                return false
-            }
-            if handle != other.handle {
-                return false
-            }
-            return true
+            return self == other
         }
 
         public static func == (lhs: Self, rhs: Self) -> Bool {
-            return lhs.isEqual(to: rhs)
+            if lhs.did != rhs.did {
+                return false
+            }
+            if lhs.handle != rhs.handle {
+                return false
+            }
+            return lhs.extraFields == rhs.extraFields
         }
 
         public func toCBORValue() throws -> Any {
-            var map = OrderedCBORMap()
-            map = map.adding(key: "$type", value: Self.typeIdentifier)
+            var map = OrderedCBORMap(minimumCapacity: 2)
             let didValue = try did.toCBORValue()
-            map = map.adding(key: "did", value: didValue)
+            map.append(key: "did", value: didValue)
             let handleValue = try handle.toCBORValue()
-            map = map.adding(key: "handle", value: handleValue)
-            return map
+            map.append(key: "handle", value: handleValue)
+            if extraFields.isEmpty, wireTypeTag == nil {
+                return map
+            }
+            return try ATProtoData.addingTypeTag(wireTypeTag, to: ATProtoData.addingExtraFields(extraFields, to: map))
         }
+
+        private static let knownFieldKeys: Swift.Set<String> = ["$type", "did", "handle"]
 
         private enum CodingKeys: String, CodingKey {
             case typeIdentifier = "$type"
@@ -1103,7 +3483,9 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue {
     public enum BlueMojiCollectionItemFormatsUnion: Codable, ATProtocolCodable, ATProtocolValue, Sendable, Equatable {
         case blueMojiCollectionItemFormatsV0(BlueMojiCollectionItem.Formats_v0)
         case blueMojiCollectionItemFormatsV1(BlueMojiCollectionItem.Formats_v1)
-        case unexpected(ATProtocolValueContainer)
+        /// A value whose `$type` this union does not declare. Open unions accept and
+        /// re-encode such values unchanged.
+        case unexpected(ATProtocolUnknown)
         public init(_ value: BlueMojiCollectionItem.Formats_v0) {
             self = .blueMojiCollectionItemFormatsV0(value)
         }
@@ -1113,34 +3495,93 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue {
         }
 
         public init(from decoder: Decoder) throws {
-            let container = try decoder.container(keyedBy: CodingKeys.self)
-            let typeValue = try container.decode(String.self, forKey: .type)
+            let container = try decoder.container(keyedBy: LexiconCodingKey.self)
+            let typeValue = try container.decode(String.self, forKey: "$type")
 
             switch typeValue {
             case "blue.moji.collection.item#formats_v0":
-                let value = try BlueMojiCollectionItem.Formats_v0(from: decoder)
+                let value = try _LexiconUnionCoding.decodeMember(BlueMojiCollectionItem.Formats_v0.self, from: container, decoder: decoder)
                 self = .blueMojiCollectionItemFormatsV0(value)
             case "blue.moji.collection.item#formats_v1":
-                let value = try BlueMojiCollectionItem.Formats_v1(from: decoder)
+                let value = try _LexiconUnionCoding.decodeMember(BlueMojiCollectionItem.Formats_v1.self, from: container, decoder: decoder)
                 self = .blueMojiCollectionItemFormatsV1(value)
             default:
-                let unknownValue = try ATProtocolValueContainer(from: decoder)
+                let unknownValue = try ATProtocolUnknown(from: decoder)
                 self = .unexpected(unknownValue)
             }
         }
 
         public func encode(to encoder: Encoder) throws {
-            var container = encoder.container(keyedBy: CodingKeys.self)
-
             switch self {
             case let .blueMojiCollectionItemFormatsV0(value):
-                try container.encode("blue.moji.collection.item#formats_v0", forKey: .type)
-                try value.encode(to: encoder)
+                try _LexiconUnionCoding.encodeMember(value, typeTag: "blue.moji.collection.item#formats_v0", to: encoder)
             case let .blueMojiCollectionItemFormatsV1(value):
-                try container.encode("blue.moji.collection.item#formats_v1", forKey: .type)
-                try value.encode(to: encoder)
+                try _LexiconUnionCoding.encodeMember(value, typeTag: "blue.moji.collection.item#formats_v1", to: encoder)
             case let .unexpected(container):
                 try container.encode(to: encoder)
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @usableFromInline
+        enum _NewCodableTypeTag {
+            case blueMojiCollectionItemFormatsV0
+            case blueMojiCollectionItemFormatsV1
+            case _petrelUnknown(String)
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @usableFromInline
+        struct _NewCodableTypeTagVisitor: DecodingStringVisitor {
+            @usableFromInline typealias DecodedValue = _NewCodableTypeTag
+            @inlinable init() {}
+
+            @inlinable
+            func visitUTF8Bytes(_ buffer: UTF8Span) throws(CodingError.Decoding) -> _NewCodableTypeTag {
+                switch DecodingFieldUTF8SpanRawByteEquivalanceComparator(buffer) {
+                case "blue.moji.collection.item#formats_v0": .blueMojiCollectionItemFormatsV0
+                case "blue.moji.collection.item#formats_v1": .blueMojiCollectionItemFormatsV1
+                default: ._petrelUnknown(String(copying: buffer))
+                }
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @inlinable
+        public static func decode(from decoder: inout some JSONDecoderProtocol & ~Escapable) throws(CodingError.Decoding) -> BlueMojiCollectionItemFormatsUnion {
+            try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+                guard let tag = try structDecoder.peekField(key: "$type", decodeValue: { d throws(CodingError.Decoding) in
+                    try d.decodeString(_NewCodableTypeTagVisitor())
+                }) else {
+                    throw CodingError.dataCorrupted(at: structDecoder.codingPath, debugDescription: "BlueMojiCollectionItemFormatsUnion: missing '$type'")
+                }
+                return try structDecoder.withWrappingDecoder { d throws(CodingError.Decoding) in
+                    switch tag {
+                    case .blueMojiCollectionItemFormatsV0:
+                        return try .blueMojiCollectionItemFormatsV0(
+                            _LexiconUnionNewCoding.decodeMember(BlueMojiCollectionItem.Formats_v0.self, from: &d)
+                        )
+                    case .blueMojiCollectionItemFormatsV1:
+                        return try .blueMojiCollectionItemFormatsV1(
+                            _LexiconUnionNewCoding.decodeMember(BlueMojiCollectionItem.Formats_v1.self, from: &d)
+                        )
+                    case ._petrelUnknown:
+                        return try .unexpected(ATProtocolUnknown.decode(from: &d))
+                    }
+                }
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @inlinable
+        public func encode(to encoder: inout JSONDirectEncoder) throws(CodingError.Encoding) {
+            switch self {
+            case let .blueMojiCollectionItemFormatsV0(value):
+                try _LexiconUnionNewCoding.encodeMember(value, typeTag: "blue.moji.collection.item#formats_v0", to: &encoder)
+            case let .blueMojiCollectionItemFormatsV1(value):
+                try _LexiconUnionNewCoding.encodeMember(value, typeTag: "blue.moji.collection.item#formats_v1", to: &encoder)
+            case let .unexpected(container):
+                try container.encode(to: &encoder)
             }
         }
 
@@ -1158,10 +3599,6 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue {
             }
         }
 
-        private enum CodingKeys: String, CodingKey {
-            case type = "$type"
-        }
-
         public static func == (lhs: BlueMojiCollectionItemFormatsUnion, rhs: BlueMojiCollectionItemFormatsUnion) -> Bool {
             switch (lhs, rhs) {
             case let (.blueMojiCollectionItemFormatsV0(lhsValue),
@@ -1171,7 +3608,7 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue {
                       .blueMojiCollectionItemFormatsV1(rhsValue)):
                 return lhsValue == rhsValue
             case let (.unexpected(lhsValue), .unexpected(rhsValue)):
-                return lhsValue.isEqual(to: rhsValue)
+                return lhsValue == rhsValue
             default:
                 return false
             }
@@ -1182,46 +3619,20 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue {
             return self == other
         }
 
-        /// DAGCBOR encoding with field ordering
+        /// DAG-CBOR encoding with field ordering: `$type` first, then the variant's
+        /// own entries in order (see OrderedCBORMap.unionVariant).
         public func toCBORValue() throws -> Any {
-            // Create an ordered map to maintain field order
-            var map = OrderedCBORMap()
-
             switch self {
             case let .blueMojiCollectionItemFormatsV0(value):
-                map = map.adding(key: "$type", value: "blue.moji.collection.item#formats_v0")
-
-                let valueDict = try value.toCBORValue()
-
-                // If the value is already an OrderedCBORMap, merge its entries
-                if let orderedMap = valueDict as? OrderedCBORMap {
-                    for (key, value) in orderedMap.entries where key != "$type" {
-                        map = map.adding(key: key, value: value)
-                    }
-                } else if let dict = valueDict as? [String: Any] {
-                    // Otherwise add each key-value pair from the dictionary
-                    for (key, value) in dict where key != "$type" {
-                        map = map.adding(key: key, value: value)
-                    }
-                }
-                return map
+                return try OrderedCBORMap.unionVariant(
+                    typeIdentifier: "blue.moji.collection.item#formats_v0",
+                    payload: value.toCBORValue()
+                )
             case let .blueMojiCollectionItemFormatsV1(value):
-                map = map.adding(key: "$type", value: "blue.moji.collection.item#formats_v1")
-
-                let valueDict = try value.toCBORValue()
-
-                // If the value is already an OrderedCBORMap, merge its entries
-                if let orderedMap = valueDict as? OrderedCBORMap {
-                    for (key, value) in orderedMap.entries where key != "$type" {
-                        map = map.adding(key: key, value: value)
-                    }
-                } else if let dict = valueDict as? [String: Any] {
-                    // Otherwise add each key-value pair from the dictionary
-                    for (key, value) in dict where key != "$type" {
-                        map = map.adding(key: key, value: value)
-                    }
-                }
-                return map
+                return try OrderedCBORMap.unionVariant(
+                    typeIdentifier: "blue.moji.collection.item#formats_v1",
+                    payload: value.toCBORValue()
+                )
             case let .unexpected(container):
                 return try container.toCBORValue()
             }
@@ -1230,34 +3641,88 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue {
 
     public enum BlueMojiCollectionItemStickerFormatsUnion: Codable, ATProtocolCodable, ATProtocolValue, Sendable, Equatable {
         case blueMojiCollectionItemStickerFormatsV0(BlueMojiCollectionItem.StickerFormats_v0)
-        case unexpected(ATProtocolValueContainer)
+        /// A value whose `$type` this union does not declare. Open unions accept and
+        /// re-encode such values unchanged.
+        case unexpected(ATProtocolUnknown)
         public init(_ value: BlueMojiCollectionItem.StickerFormats_v0) {
             self = .blueMojiCollectionItemStickerFormatsV0(value)
         }
 
         public init(from decoder: Decoder) throws {
-            let container = try decoder.container(keyedBy: CodingKeys.self)
-            let typeValue = try container.decode(String.self, forKey: .type)
+            let container = try decoder.container(keyedBy: LexiconCodingKey.self)
+            let typeValue = try container.decode(String.self, forKey: "$type")
 
             switch typeValue {
             case "blue.moji.collection.item#stickerFormats_v0":
-                let value = try BlueMojiCollectionItem.StickerFormats_v0(from: decoder)
+                let value = try _LexiconUnionCoding.decodeMember(BlueMojiCollectionItem.StickerFormats_v0.self, from: container, decoder: decoder)
                 self = .blueMojiCollectionItemStickerFormatsV0(value)
             default:
-                let unknownValue = try ATProtocolValueContainer(from: decoder)
+                let unknownValue = try ATProtocolUnknown(from: decoder)
                 self = .unexpected(unknownValue)
             }
         }
 
         public func encode(to encoder: Encoder) throws {
-            var container = encoder.container(keyedBy: CodingKeys.self)
-
             switch self {
             case let .blueMojiCollectionItemStickerFormatsV0(value):
-                try container.encode("blue.moji.collection.item#stickerFormats_v0", forKey: .type)
-                try value.encode(to: encoder)
+                try _LexiconUnionCoding.encodeMember(value, typeTag: "blue.moji.collection.item#stickerFormats_v0", to: encoder)
             case let .unexpected(container):
                 try container.encode(to: encoder)
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @usableFromInline
+        enum _NewCodableTypeTag {
+            case blueMojiCollectionItemStickerFormatsV0
+            case _petrelUnknown(String)
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @usableFromInline
+        struct _NewCodableTypeTagVisitor: DecodingStringVisitor {
+            @usableFromInline typealias DecodedValue = _NewCodableTypeTag
+            @inlinable init() {}
+
+            @inlinable
+            func visitUTF8Bytes(_ buffer: UTF8Span) throws(CodingError.Decoding) -> _NewCodableTypeTag {
+                switch DecodingFieldUTF8SpanRawByteEquivalanceComparator(buffer) {
+                case "blue.moji.collection.item#stickerFormats_v0": .blueMojiCollectionItemStickerFormatsV0
+                default: ._petrelUnknown(String(copying: buffer))
+                }
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @inlinable
+        public static func decode(from decoder: inout some JSONDecoderProtocol & ~Escapable) throws(CodingError.Decoding) -> BlueMojiCollectionItemStickerFormatsUnion {
+            try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+                guard let tag = try structDecoder.peekField(key: "$type", decodeValue: { d throws(CodingError.Decoding) in
+                    try d.decodeString(_NewCodableTypeTagVisitor())
+                }) else {
+                    throw CodingError.dataCorrupted(at: structDecoder.codingPath, debugDescription: "BlueMojiCollectionItemStickerFormatsUnion: missing '$type'")
+                }
+                return try structDecoder.withWrappingDecoder { d throws(CodingError.Decoding) in
+                    switch tag {
+                    case .blueMojiCollectionItemStickerFormatsV0:
+                        return try .blueMojiCollectionItemStickerFormatsV0(
+                            _LexiconUnionNewCoding.decodeMember(BlueMojiCollectionItem.StickerFormats_v0.self, from: &d)
+                        )
+                    case ._petrelUnknown:
+                        return try .unexpected(ATProtocolUnknown.decode(from: &d))
+                    }
+                }
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @inlinable
+        public func encode(to encoder: inout JSONDirectEncoder) throws(CodingError.Encoding) {
+            switch self {
+            case let .blueMojiCollectionItemStickerFormatsV0(value):
+                try _LexiconUnionNewCoding.encodeMember(value, typeTag: "blue.moji.collection.item#stickerFormats_v0", to: &encoder)
+            case let .unexpected(container):
+                try container.encode(to: &encoder)
             }
         }
 
@@ -1272,17 +3737,13 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue {
             }
         }
 
-        private enum CodingKeys: String, CodingKey {
-            case type = "$type"
-        }
-
         public static func == (lhs: BlueMojiCollectionItemStickerFormatsUnion, rhs: BlueMojiCollectionItemStickerFormatsUnion) -> Bool {
             switch (lhs, rhs) {
             case let (.blueMojiCollectionItemStickerFormatsV0(lhsValue),
                       .blueMojiCollectionItemStickerFormatsV0(rhsValue)):
                 return lhsValue == rhsValue
             case let (.unexpected(lhsValue), .unexpected(rhsValue)):
-                return lhsValue.isEqual(to: rhsValue)
+                return lhsValue == rhsValue
             default:
                 return false
             }
@@ -1293,29 +3754,15 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue {
             return self == other
         }
 
-        /// DAGCBOR encoding with field ordering
+        /// DAG-CBOR encoding with field ordering: `$type` first, then the variant's
+        /// own entries in order (see OrderedCBORMap.unionVariant).
         public func toCBORValue() throws -> Any {
-            // Create an ordered map to maintain field order
-            var map = OrderedCBORMap()
-
             switch self {
             case let .blueMojiCollectionItemStickerFormatsV0(value):
-                map = map.adding(key: "$type", value: "blue.moji.collection.item#stickerFormats_v0")
-
-                let valueDict = try value.toCBORValue()
-
-                // If the value is already an OrderedCBORMap, merge its entries
-                if let orderedMap = valueDict as? OrderedCBORMap {
-                    for (key, value) in orderedMap.entries where key != "$type" {
-                        map = map.adding(key: key, value: value)
-                    }
-                } else if let dict = valueDict as? [String: Any] {
-                    // Otherwise add each key-value pair from the dictionary
-                    for (key, value) in dict where key != "$type" {
-                        map = map.adding(key: key, value: value)
-                    }
-                }
-                return map
+                return try OrderedCBORMap.unionVariant(
+                    typeIdentifier: "blue.moji.collection.item#stickerFormats_v0",
+                    payload: value.toCBORValue()
+                )
             case let .unexpected(container):
                 return try container.toCBORValue()
             }
@@ -1324,34 +3771,88 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue {
 
     public enum BlueMojiCollectionItemLabelsUnion: Codable, ATProtocolCodable, ATProtocolValue, Sendable, Equatable {
         case comAtprotoLabelDefsSelfLabels(ComAtprotoLabelDefs.SelfLabels)
-        case unexpected(ATProtocolValueContainer)
+        /// A value whose `$type` this union does not declare. Open unions accept and
+        /// re-encode such values unchanged.
+        case unexpected(ATProtocolUnknown)
         public init(_ value: ComAtprotoLabelDefs.SelfLabels) {
             self = .comAtprotoLabelDefsSelfLabels(value)
         }
 
         public init(from decoder: Decoder) throws {
-            let container = try decoder.container(keyedBy: CodingKeys.self)
-            let typeValue = try container.decode(String.self, forKey: .type)
+            let container = try decoder.container(keyedBy: LexiconCodingKey.self)
+            let typeValue = try container.decode(String.self, forKey: "$type")
 
             switch typeValue {
             case "com.atproto.label.defs#selfLabels":
-                let value = try ComAtprotoLabelDefs.SelfLabels(from: decoder)
+                let value = try _LexiconUnionCoding.decodeMember(ComAtprotoLabelDefs.SelfLabels.self, from: container, decoder: decoder)
                 self = .comAtprotoLabelDefsSelfLabels(value)
             default:
-                let unknownValue = try ATProtocolValueContainer(from: decoder)
+                let unknownValue = try ATProtocolUnknown(from: decoder)
                 self = .unexpected(unknownValue)
             }
         }
 
         public func encode(to encoder: Encoder) throws {
-            var container = encoder.container(keyedBy: CodingKeys.self)
-
             switch self {
             case let .comAtprotoLabelDefsSelfLabels(value):
-                try container.encode("com.atproto.label.defs#selfLabels", forKey: .type)
-                try value.encode(to: encoder)
+                try _LexiconUnionCoding.encodeMember(value, typeTag: "com.atproto.label.defs#selfLabels", to: encoder)
             case let .unexpected(container):
                 try container.encode(to: encoder)
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @usableFromInline
+        enum _NewCodableTypeTag {
+            case comAtprotoLabelDefsSelfLabels
+            case _petrelUnknown(String)
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @usableFromInline
+        struct _NewCodableTypeTagVisitor: DecodingStringVisitor {
+            @usableFromInline typealias DecodedValue = _NewCodableTypeTag
+            @inlinable init() {}
+
+            @inlinable
+            func visitUTF8Bytes(_ buffer: UTF8Span) throws(CodingError.Decoding) -> _NewCodableTypeTag {
+                switch DecodingFieldUTF8SpanRawByteEquivalanceComparator(buffer) {
+                case "com.atproto.label.defs#selfLabels": .comAtprotoLabelDefsSelfLabels
+                default: ._petrelUnknown(String(copying: buffer))
+                }
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @inlinable
+        public static func decode(from decoder: inout some JSONDecoderProtocol & ~Escapable) throws(CodingError.Decoding) -> BlueMojiCollectionItemLabelsUnion {
+            try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+                guard let tag = try structDecoder.peekField(key: "$type", decodeValue: { d throws(CodingError.Decoding) in
+                    try d.decodeString(_NewCodableTypeTagVisitor())
+                }) else {
+                    throw CodingError.dataCorrupted(at: structDecoder.codingPath, debugDescription: "BlueMojiCollectionItemLabelsUnion: missing '$type'")
+                }
+                return try structDecoder.withWrappingDecoder { d throws(CodingError.Decoding) in
+                    switch tag {
+                    case .comAtprotoLabelDefsSelfLabels:
+                        return try .comAtprotoLabelDefsSelfLabels(
+                            _LexiconUnionNewCoding.decodeMember(ComAtprotoLabelDefs.SelfLabels.self, from: &d)
+                        )
+                    case ._petrelUnknown:
+                        return try .unexpected(ATProtocolUnknown.decode(from: &d))
+                    }
+                }
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @inlinable
+        public func encode(to encoder: inout JSONDirectEncoder) throws(CodingError.Encoding) {
+            switch self {
+            case let .comAtprotoLabelDefsSelfLabels(value):
+                try _LexiconUnionNewCoding.encodeMember(value, typeTag: "com.atproto.label.defs#selfLabels", to: &encoder)
+            case let .unexpected(container):
+                try container.encode(to: &encoder)
             }
         }
 
@@ -1366,17 +3867,13 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue {
             }
         }
 
-        private enum CodingKeys: String, CodingKey {
-            case type = "$type"
-        }
-
         public static func == (lhs: BlueMojiCollectionItemLabelsUnion, rhs: BlueMojiCollectionItemLabelsUnion) -> Bool {
             switch (lhs, rhs) {
             case let (.comAtprotoLabelDefsSelfLabels(lhsValue),
                       .comAtprotoLabelDefsSelfLabels(rhsValue)):
                 return lhsValue == rhsValue
             case let (.unexpected(lhsValue), .unexpected(rhsValue)):
-                return lhsValue.isEqual(to: rhsValue)
+                return lhsValue == rhsValue
             default:
                 return false
             }
@@ -1387,39 +3884,35 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue {
             return self == other
         }
 
-        /// DAGCBOR encoding with field ordering
+        /// DAG-CBOR encoding with field ordering: `$type` first, then the variant's
+        /// own entries in order (see OrderedCBORMap.unionVariant).
         public func toCBORValue() throws -> Any {
-            // Create an ordered map to maintain field order
-            var map = OrderedCBORMap()
-
             switch self {
             case let .comAtprotoLabelDefsSelfLabels(value):
-                map = map.adding(key: "$type", value: "com.atproto.label.defs#selfLabels")
-
-                let valueDict = try value.toCBORValue()
-
-                // If the value is already an OrderedCBORMap, merge its entries
-                if let orderedMap = valueDict as? OrderedCBORMap {
-                    for (key, value) in orderedMap.entries where key != "$type" {
-                        map = map.adding(key: key, value: value)
-                    }
-                } else if let dict = valueDict as? [String: Any] {
-                    // Otherwise add each key-value pair from the dictionary
-                    for (key, value) in dict where key != "$type" {
-                        map = map.adding(key: key, value: value)
-                    }
-                }
-                return map
+                return try OrderedCBORMap.unionVariant(
+                    typeIdentifier: "com.atproto.label.defs#selfLabels",
+                    payload: value.toCBORValue()
+                )
             case let .unexpected(container):
                 return try container.toCBORValue()
             }
         }
     }
 
+    public typealias Blob_sticker = Blob
+
+    public typealias Blob_v1 = Blob
+
+    public typealias Blob_v0 = Blob
+
+    public typealias Bytes_v0 = Bytes
+
     public enum ItemViewFormatsUnion: Codable, ATProtocolCodable, ATProtocolValue, Sendable, Equatable {
         case blueMojiCollectionItemFormatsV0(BlueMojiCollectionItem.Formats_v0)
         case blueMojiCollectionItemFormatsV1(BlueMojiCollectionItem.Formats_v1)
-        case unexpected(ATProtocolValueContainer)
+        /// A value whose `$type` this union does not declare. Open unions accept and
+        /// re-encode such values unchanged.
+        case unexpected(ATProtocolUnknown)
         public init(_ value: BlueMojiCollectionItem.Formats_v0) {
             self = .blueMojiCollectionItemFormatsV0(value)
         }
@@ -1429,34 +3922,93 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue {
         }
 
         public init(from decoder: Decoder) throws {
-            let container = try decoder.container(keyedBy: CodingKeys.self)
-            let typeValue = try container.decode(String.self, forKey: .type)
+            let container = try decoder.container(keyedBy: LexiconCodingKey.self)
+            let typeValue = try container.decode(String.self, forKey: "$type")
 
             switch typeValue {
             case "blue.moji.collection.item#formats_v0":
-                let value = try BlueMojiCollectionItem.Formats_v0(from: decoder)
+                let value = try _LexiconUnionCoding.decodeMember(BlueMojiCollectionItem.Formats_v0.self, from: container, decoder: decoder)
                 self = .blueMojiCollectionItemFormatsV0(value)
             case "blue.moji.collection.item#formats_v1":
-                let value = try BlueMojiCollectionItem.Formats_v1(from: decoder)
+                let value = try _LexiconUnionCoding.decodeMember(BlueMojiCollectionItem.Formats_v1.self, from: container, decoder: decoder)
                 self = .blueMojiCollectionItemFormatsV1(value)
             default:
-                let unknownValue = try ATProtocolValueContainer(from: decoder)
+                let unknownValue = try ATProtocolUnknown(from: decoder)
                 self = .unexpected(unknownValue)
             }
         }
 
         public func encode(to encoder: Encoder) throws {
-            var container = encoder.container(keyedBy: CodingKeys.self)
-
             switch self {
             case let .blueMojiCollectionItemFormatsV0(value):
-                try container.encode("blue.moji.collection.item#formats_v0", forKey: .type)
-                try value.encode(to: encoder)
+                try _LexiconUnionCoding.encodeMember(value, typeTag: "blue.moji.collection.item#formats_v0", to: encoder)
             case let .blueMojiCollectionItemFormatsV1(value):
-                try container.encode("blue.moji.collection.item#formats_v1", forKey: .type)
-                try value.encode(to: encoder)
+                try _LexiconUnionCoding.encodeMember(value, typeTag: "blue.moji.collection.item#formats_v1", to: encoder)
             case let .unexpected(container):
                 try container.encode(to: encoder)
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @usableFromInline
+        enum _NewCodableTypeTag {
+            case blueMojiCollectionItemFormatsV0
+            case blueMojiCollectionItemFormatsV1
+            case _petrelUnknown(String)
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @usableFromInline
+        struct _NewCodableTypeTagVisitor: DecodingStringVisitor {
+            @usableFromInline typealias DecodedValue = _NewCodableTypeTag
+            @inlinable init() {}
+
+            @inlinable
+            func visitUTF8Bytes(_ buffer: UTF8Span) throws(CodingError.Decoding) -> _NewCodableTypeTag {
+                switch DecodingFieldUTF8SpanRawByteEquivalanceComparator(buffer) {
+                case "blue.moji.collection.item#formats_v0": .blueMojiCollectionItemFormatsV0
+                case "blue.moji.collection.item#formats_v1": .blueMojiCollectionItemFormatsV1
+                default: ._petrelUnknown(String(copying: buffer))
+                }
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @inlinable
+        public static func decode(from decoder: inout some JSONDecoderProtocol & ~Escapable) throws(CodingError.Decoding) -> ItemViewFormatsUnion {
+            try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+                guard let tag = try structDecoder.peekField(key: "$type", decodeValue: { d throws(CodingError.Decoding) in
+                    try d.decodeString(_NewCodableTypeTagVisitor())
+                }) else {
+                    throw CodingError.dataCorrupted(at: structDecoder.codingPath, debugDescription: "ItemViewFormatsUnion: missing '$type'")
+                }
+                return try structDecoder.withWrappingDecoder { d throws(CodingError.Decoding) in
+                    switch tag {
+                    case .blueMojiCollectionItemFormatsV0:
+                        return try .blueMojiCollectionItemFormatsV0(
+                            _LexiconUnionNewCoding.decodeMember(BlueMojiCollectionItem.Formats_v0.self, from: &d)
+                        )
+                    case .blueMojiCollectionItemFormatsV1:
+                        return try .blueMojiCollectionItemFormatsV1(
+                            _LexiconUnionNewCoding.decodeMember(BlueMojiCollectionItem.Formats_v1.self, from: &d)
+                        )
+                    case ._petrelUnknown:
+                        return try .unexpected(ATProtocolUnknown.decode(from: &d))
+                    }
+                }
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @inlinable
+        public func encode(to encoder: inout JSONDirectEncoder) throws(CodingError.Encoding) {
+            switch self {
+            case let .blueMojiCollectionItemFormatsV0(value):
+                try _LexiconUnionNewCoding.encodeMember(value, typeTag: "blue.moji.collection.item#formats_v0", to: &encoder)
+            case let .blueMojiCollectionItemFormatsV1(value):
+                try _LexiconUnionNewCoding.encodeMember(value, typeTag: "blue.moji.collection.item#formats_v1", to: &encoder)
+            case let .unexpected(container):
+                try container.encode(to: &encoder)
             }
         }
 
@@ -1474,10 +4026,6 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue {
             }
         }
 
-        private enum CodingKeys: String, CodingKey {
-            case type = "$type"
-        }
-
         public static func == (lhs: ItemViewFormatsUnion, rhs: ItemViewFormatsUnion) -> Bool {
             switch (lhs, rhs) {
             case let (.blueMojiCollectionItemFormatsV0(lhsValue),
@@ -1487,7 +4035,7 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue {
                       .blueMojiCollectionItemFormatsV1(rhsValue)):
                 return lhsValue == rhsValue
             case let (.unexpected(lhsValue), .unexpected(rhsValue)):
-                return lhsValue.isEqual(to: rhsValue)
+                return lhsValue == rhsValue
             default:
                 return false
             }
@@ -1498,46 +4046,20 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue {
             return self == other
         }
 
-        /// DAGCBOR encoding with field ordering
+        /// DAG-CBOR encoding with field ordering: `$type` first, then the variant's
+        /// own entries in order (see OrderedCBORMap.unionVariant).
         public func toCBORValue() throws -> Any {
-            // Create an ordered map to maintain field order
-            var map = OrderedCBORMap()
-
             switch self {
             case let .blueMojiCollectionItemFormatsV0(value):
-                map = map.adding(key: "$type", value: "blue.moji.collection.item#formats_v0")
-
-                let valueDict = try value.toCBORValue()
-
-                // If the value is already an OrderedCBORMap, merge its entries
-                if let orderedMap = valueDict as? OrderedCBORMap {
-                    for (key, value) in orderedMap.entries where key != "$type" {
-                        map = map.adding(key: key, value: value)
-                    }
-                } else if let dict = valueDict as? [String: Any] {
-                    // Otherwise add each key-value pair from the dictionary
-                    for (key, value) in dict where key != "$type" {
-                        map = map.adding(key: key, value: value)
-                    }
-                }
-                return map
+                return try OrderedCBORMap.unionVariant(
+                    typeIdentifier: "blue.moji.collection.item#formats_v0",
+                    payload: value.toCBORValue()
+                )
             case let .blueMojiCollectionItemFormatsV1(value):
-                map = map.adding(key: "$type", value: "blue.moji.collection.item#formats_v1")
-
-                let valueDict = try value.toCBORValue()
-
-                // If the value is already an OrderedCBORMap, merge its entries
-                if let orderedMap = valueDict as? OrderedCBORMap {
-                    for (key, value) in orderedMap.entries where key != "$type" {
-                        map = map.adding(key: key, value: value)
-                    }
-                } else if let dict = valueDict as? [String: Any] {
-                    // Otherwise add each key-value pair from the dictionary
-                    for (key, value) in dict where key != "$type" {
-                        map = map.adding(key: key, value: value)
-                    }
-                }
-                return map
+                return try OrderedCBORMap.unionVariant(
+                    typeIdentifier: "blue.moji.collection.item#formats_v1",
+                    payload: value.toCBORValue()
+                )
             case let .unexpected(container):
                 return try container.toCBORValue()
             }
@@ -1546,34 +4068,88 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue {
 
     public enum ItemViewStickerFormatsUnion: Codable, ATProtocolCodable, ATProtocolValue, Sendable, Equatable {
         case blueMojiCollectionItemStickerFormatsV0(BlueMojiCollectionItem.StickerFormats_v0)
-        case unexpected(ATProtocolValueContainer)
+        /// A value whose `$type` this union does not declare. Open unions accept and
+        /// re-encode such values unchanged.
+        case unexpected(ATProtocolUnknown)
         public init(_ value: BlueMojiCollectionItem.StickerFormats_v0) {
             self = .blueMojiCollectionItemStickerFormatsV0(value)
         }
 
         public init(from decoder: Decoder) throws {
-            let container = try decoder.container(keyedBy: CodingKeys.self)
-            let typeValue = try container.decode(String.self, forKey: .type)
+            let container = try decoder.container(keyedBy: LexiconCodingKey.self)
+            let typeValue = try container.decode(String.self, forKey: "$type")
 
             switch typeValue {
             case "blue.moji.collection.item#stickerFormats_v0":
-                let value = try BlueMojiCollectionItem.StickerFormats_v0(from: decoder)
+                let value = try _LexiconUnionCoding.decodeMember(BlueMojiCollectionItem.StickerFormats_v0.self, from: container, decoder: decoder)
                 self = .blueMojiCollectionItemStickerFormatsV0(value)
             default:
-                let unknownValue = try ATProtocolValueContainer(from: decoder)
+                let unknownValue = try ATProtocolUnknown(from: decoder)
                 self = .unexpected(unknownValue)
             }
         }
 
         public func encode(to encoder: Encoder) throws {
-            var container = encoder.container(keyedBy: CodingKeys.self)
-
             switch self {
             case let .blueMojiCollectionItemStickerFormatsV0(value):
-                try container.encode("blue.moji.collection.item#stickerFormats_v0", forKey: .type)
-                try value.encode(to: encoder)
+                try _LexiconUnionCoding.encodeMember(value, typeTag: "blue.moji.collection.item#stickerFormats_v0", to: encoder)
             case let .unexpected(container):
                 try container.encode(to: encoder)
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @usableFromInline
+        enum _NewCodableTypeTag {
+            case blueMojiCollectionItemStickerFormatsV0
+            case _petrelUnknown(String)
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @usableFromInline
+        struct _NewCodableTypeTagVisitor: DecodingStringVisitor {
+            @usableFromInline typealias DecodedValue = _NewCodableTypeTag
+            @inlinable init() {}
+
+            @inlinable
+            func visitUTF8Bytes(_ buffer: UTF8Span) throws(CodingError.Decoding) -> _NewCodableTypeTag {
+                switch DecodingFieldUTF8SpanRawByteEquivalanceComparator(buffer) {
+                case "blue.moji.collection.item#stickerFormats_v0": .blueMojiCollectionItemStickerFormatsV0
+                default: ._petrelUnknown(String(copying: buffer))
+                }
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @inlinable
+        public static func decode(from decoder: inout some JSONDecoderProtocol & ~Escapable) throws(CodingError.Decoding) -> ItemViewStickerFormatsUnion {
+            try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+                guard let tag = try structDecoder.peekField(key: "$type", decodeValue: { d throws(CodingError.Decoding) in
+                    try d.decodeString(_NewCodableTypeTagVisitor())
+                }) else {
+                    throw CodingError.dataCorrupted(at: structDecoder.codingPath, debugDescription: "ItemViewStickerFormatsUnion: missing '$type'")
+                }
+                return try structDecoder.withWrappingDecoder { d throws(CodingError.Decoding) in
+                    switch tag {
+                    case .blueMojiCollectionItemStickerFormatsV0:
+                        return try .blueMojiCollectionItemStickerFormatsV0(
+                            _LexiconUnionNewCoding.decodeMember(BlueMojiCollectionItem.StickerFormats_v0.self, from: &d)
+                        )
+                    case ._petrelUnknown:
+                        return try .unexpected(ATProtocolUnknown.decode(from: &d))
+                    }
+                }
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @inlinable
+        public func encode(to encoder: inout JSONDirectEncoder) throws(CodingError.Encoding) {
+            switch self {
+            case let .blueMojiCollectionItemStickerFormatsV0(value):
+                try _LexiconUnionNewCoding.encodeMember(value, typeTag: "blue.moji.collection.item#stickerFormats_v0", to: &encoder)
+            case let .unexpected(container):
+                try container.encode(to: &encoder)
             }
         }
 
@@ -1588,17 +4164,13 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue {
             }
         }
 
-        private enum CodingKeys: String, CodingKey {
-            case type = "$type"
-        }
-
         public static func == (lhs: ItemViewStickerFormatsUnion, rhs: ItemViewStickerFormatsUnion) -> Bool {
             switch (lhs, rhs) {
             case let (.blueMojiCollectionItemStickerFormatsV0(lhsValue),
                       .blueMojiCollectionItemStickerFormatsV0(rhsValue)):
                 return lhsValue == rhsValue
             case let (.unexpected(lhsValue), .unexpected(rhsValue)):
-                return lhsValue.isEqual(to: rhsValue)
+                return lhsValue == rhsValue
             default:
                 return false
             }
@@ -1609,32 +4181,51 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue {
             return self == other
         }
 
-        /// DAGCBOR encoding with field ordering
+        /// DAG-CBOR encoding with field ordering: `$type` first, then the variant's
+        /// own entries in order (see OrderedCBORMap.unionVariant).
         public func toCBORValue() throws -> Any {
-            // Create an ordered map to maintain field order
-            var map = OrderedCBORMap()
-
             switch self {
             case let .blueMojiCollectionItemStickerFormatsV0(value):
-                map = map.adding(key: "$type", value: "blue.moji.collection.item#stickerFormats_v0")
-
-                let valueDict = try value.toCBORValue()
-
-                // If the value is already an OrderedCBORMap, merge its entries
-                if let orderedMap = valueDict as? OrderedCBORMap {
-                    for (key, value) in orderedMap.entries where key != "$type" {
-                        map = map.adding(key: key, value: value)
-                    }
-                } else if let dict = valueDict as? [String: Any] {
-                    // Otherwise add each key-value pair from the dictionary
-                    for (key, value) in dict where key != "$type" {
-                        map = map.adding(key: key, value: value)
-                    }
-                }
-                return map
+                return try OrderedCBORMap.unionVariant(
+                    typeIdentifier: "blue.moji.collection.item#stickerFormats_v0",
+                    payload: value.toCBORValue()
+                )
             case let .unexpected(container):
                 return try container.toCBORValue()
             }
         }
     }
 }
+
+@available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+extension BlueMojiCollectionItem.BlueMojiCollectionItemFormatsUnion: PetrelJSONCodable {}
+
+@available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+extension BlueMojiCollectionItem.BlueMojiCollectionItemStickerFormatsUnion: PetrelJSONCodable {}
+
+@available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+extension BlueMojiCollectionItem.BlueMojiCollectionItemLabelsUnion: PetrelJSONCodable {}
+
+@available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+extension BlueMojiCollectionItem: _LexiconObjectNewCodable {}
+
+@available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+extension BlueMojiCollectionItem.Formats_v0: _LexiconObjectNewCodable {}
+
+@available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+extension BlueMojiCollectionItem.Formats_v1: _LexiconObjectNewCodable {}
+
+@available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+extension BlueMojiCollectionItem.StickerFormats_v0: _LexiconObjectNewCodable {}
+
+@available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+extension BlueMojiCollectionItem.ItemViewFormatsUnion: PetrelJSONCodable {}
+
+@available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+extension BlueMojiCollectionItem.ItemViewStickerFormatsUnion: PetrelJSONCodable {}
+
+@available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+extension BlueMojiCollectionItem.ItemView: _LexiconObjectNewCodable {}
+
+@available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+extension BlueMojiCollectionItem.OriginalCreator: _LexiconObjectNewCodable {}

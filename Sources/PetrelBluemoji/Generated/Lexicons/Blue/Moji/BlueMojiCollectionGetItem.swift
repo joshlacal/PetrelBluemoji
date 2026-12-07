@@ -4,8 +4,10 @@ import Petrel
 
 // lexicon: 1, id: blue.moji.collection.getItem
 
-public enum BlueMojiCollectionGetItem {
+/// Get a single emoji from a repository. Requires auth.
+public struct BlueMojiCollectionGetItem {
     public static let typeIdentifier = "blue.moji.collection.getItem"
+
     public struct Parameters: Parametrizable {
         public let repo: ATIdentifier
         public let name: String
@@ -19,48 +21,148 @@ public enum BlueMojiCollectionGetItem {
         }
     }
 
-    public struct Output: ATProtocolCodable {
+    public struct Output: ATProtocolCodable, _LexiconObjectCodable {
         public let uri: ATProtocolURI
-
         public let item: BlueMojiCollectionItem.ItemView
 
-        /// Standard public initializer
         public init(
             uri: ATProtocolURI,
-
             item: BlueMojiCollectionItem.ItemView
-
         ) {
             self.uri = uri
-
             self.item = item
         }
 
         public init(from decoder: Decoder) throws {
-            let container = try decoder.container(keyedBy: CodingKeys.self)
+            let strict = decoder.isATProtoStrictDecoding
+            if let unionDecoder = decoder as? ATProtoUnionMemberDecoder {
+                self = try .init(
+                    _lexiconContainer: unionDecoder._baseContainer(keyedBy: LexiconCodingKey.self),
+                    strict: strict,
+                    hidingTypeTag: true
+                )
+            } else {
+                self = try .init(
+                    _lexiconContainer: decoder.container(keyedBy: LexiconCodingKey.self),
+                    strict: strict,
+                    hidingTypeTag: false
+                )
+            }
+        }
 
-            uri = try container.decode(ATProtocolURI.self, forKey: .uri)
-
-            item = try container.decode(BlueMojiCollectionItem.ItemView.self, forKey: .item)
+        public init(
+            _lexiconContainer container: KeyedDecodingContainer<LexiconCodingKey>,
+            strict _: Bool,
+            hidingTypeTag _: Bool
+        ) throws {
+            uri = try container.decode(ATProtocolURI.self, forKey: "uri")
+            item = try container.decode(BlueMojiCollectionItem.ItemView.self, forKey: "item")
         }
 
         public func encode(to encoder: Encoder) throws {
+            try _encode(to: encoder, withTypeTag: nil)
+        }
+
+        public func _encode(to encoder: Encoder, withTypeTag _: String?) throws {
             var container = encoder.container(keyedBy: CodingKeys.self)
-
             try container.encode(uri, forKey: .uri)
-
             try container.encode(item, forKey: .item)
         }
 
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @usableFromInline
+        enum _NewCodableFields: JSONOptimizedCodingField {
+            case uri
+            case item
+            case _petrelDollarType
+            case _petrelUnknown
+
+            @_transparent
+            @usableFromInline
+            var staticString: StaticString {
+                switch self {
+                case .uri: "uri"
+                case .item: "item"
+                case ._petrelDollarType: "$type"
+                case ._petrelUnknown: fatalError()
+                }
+            }
+
+            @inlinable
+            static func field(for key: UTF8Span) throws(CodingError.Decoding) -> _NewCodableFields {
+                switch UTF8SpanComparator(key) {
+                case "uri": .uri
+                case "item": .item
+                case "$type": ._petrelDollarType
+                default: ._petrelUnknown
+                }
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @inlinable
+        public static func _decodeNewCodable<D: JSONDecoderProtocol & ~Escapable>(
+            from decoder: inout D,
+            hidingTypeTag _: Bool
+        ) throws(CodingError.Decoding) -> Self {
+            return try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+                var _nc_uri: ATProtocolURI?
+                var _nc_item: BlueMojiCollectionItem.ItemView?
+                var _field: _NewCodableFields?
+                try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
+                    _field = try fieldDecoder.decode(_NewCodableFields.self)
+                } andValue: { valueDecoder throws(CodingError.Decoding) in
+                    switch _field! {
+                    case .uri:
+                        _nc_uri = try valueDecoder.decode(ATProtocolURI.self)
+                    case .item:
+                        _nc_item = try valueDecoder.decode(BlueMojiCollectionItem.ItemView.self)
+                    case ._petrelDollarType:
+                        break
+                    case ._petrelUnknown:
+                        break
+                    }
+                }
+                guard let _nc_uri else {
+                    throw CodingError.keyNotFound(
+                        "uri",
+                        at: structDecoder.codingPath
+                    )
+                }
+                guard let _nc_item else {
+                    throw CodingError.keyNotFound(
+                        "item",
+                        at: structDecoder.codingPath
+                    )
+                }
+                return Self(
+                    uri: _nc_uri,
+                    item: _nc_item
+                )
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @inlinable
+        public func _encodeNewCodable(
+            to encoder: inout JSONDirectEncoder,
+            withTypeTag typeTag: String?
+        ) throws(CodingError.Encoding) {
+            try encoder.encodeDictionary { d throws(CodingError.Encoding) in
+                try d.encode(field: _NewCodableFields.uri, value: self.uri)
+                try d.encode(field: _NewCodableFields.item, value: self.item)
+                if let typeTag {
+                    try d.encode(field: _NewCodableFields._petrelDollarType, value: typeTag)
+                }
+            }
+        }
+
         public func toCBORValue() throws -> Any {
-            var map = OrderedCBORMap()
-
+            var map = OrderedCBORMap(minimumCapacity: 2)
             let uriValue = try uri.toCBORValue()
-            map = map.adding(key: "uri", value: uriValue)
-
+            map.append(key: "uri", value: uriValue)
             let itemValue = try item.toCBORValue()
-            map = map.adding(key: "item", value: itemValue)
-
+            map.append(key: "item", value: itemValue)
             return map
         }
 
@@ -77,9 +179,8 @@ public extension ATProtoClient.Blue.Moji.Collection {
     /// Get a single emoji from a repository. Requires auth.
     ///
     /// - Parameter input: The input parameters for the request
-    ///
-    /// - Returns: A tuple containing the HTTP response code and the decoded response data
-    /// - Throws: NetworkError if the request fails or the response cannot be processed
+    /// - Returns: The HTTP status code (always 2xx) and the decoded response body.
+    /// - Throws: `ATProtoXRPCError` for a non-2xx response (its `error` and `message` are the server's `{error, message}` body), `XRPCResponseDecodingError` when a 2xx body does not match the output schema, and `NetworkError` for transport failures.
     func getItem(input: BlueMojiCollectionGetItem.Parameters) async throws -> (responseCode: Int, data: BlueMojiCollectionGetItem.Output?) {
         let endpoint = "blue.moji.collection.getItem"
 
@@ -96,35 +197,36 @@ public extension ATProtoClient.Blue.Moji.Collection {
         // Determine service DID for this endpoint
         let serviceDID = await networkService.getServiceDID(for: "blue.moji.collection.getItem")
         let proxyHeaders = serviceDID.map { ["atproto-proxy": $0] }
-        let (responseData, response) = try await networkService.performRequest(urlRequest, skipTokenRefresh: false, additionalHeaders: proxyHeaders)
+        let (responseData, response) = try await networkService.performRequestReturningHTTPErrorResponses(urlRequest, skipTokenRefresh: false, additionalHeaders: proxyHeaders)
         let responseCode = response.statusCode
 
-        // Only validate Content-Type and decode on success. Error responses
-        // (4xx/5xx) may have missing or different Content-Type headers and
-        // are handled via the status code / structured error parser below.
-        if (200 ... 299).contains(responseCode) {
-            guard let contentType = response.allHeaderFields["Content-Type"] as? String else {
-                throw NetworkError.invalidContentType(expected: "application/json", actual: "nil")
-            }
+        guard (200 ... 299).contains(responseCode) else {
+            throw ATProtoErrorParser.xrpcError(data: responseData, response: response)
+        }
 
-            if !contentType.lowercased().contains("application/json") {
-                throw NetworkError.invalidContentType(expected: "application/json", actual: contentType)
-            }
+        guard let contentType = response.value(forHTTPHeaderField: "Content-Type") else {
+            throw NetworkError.invalidContentType(expected: "application/json", actual: "nil")
+        }
 
-            do {
-                let decoder = JSONDecoder()
-                let decodedData = try decoder.decode(BlueMojiCollectionGetItem.Output.self, from: responseData)
+        if !contentType.lowercased().contains("application/json") {
+            throw NetworkError.invalidContentType(expected: "application/json", actual: contentType)
+        }
 
-                return (responseCode, decodedData)
-            } catch {
-                // Log the decoding error for debugging but still return the response code
-                LogManager.logError("Failed to decode successful response for blue.moji.collection.getItem: \(error)")
-                return (responseCode, nil)
+        do {
+            let decodedData: BlueMojiCollectionGetItem.Output
+            if #available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *),
+               _PetrelSerializationBackendControl.shouldUseNewCodable
+            {
+                decodedData = try PetrelJSON.decodeNewCodable(BlueMojiCollectionGetItem.Output.self, from: responseData)
+            } else {
+                decodedData = try JSONDecoder().decode(BlueMojiCollectionGetItem.Output.self, from: responseData)
             }
-        } else {
-            // If we can't parse a structured error, return the response code
-            // (maintains backward compatibility for endpoints without defined errors)
-            return (responseCode, nil)
+            return (responseCode, decodedData)
+        } catch {
+            throw XRPCResponseDecodingError(endpoint: endpoint, statusCode: responseCode, underlying: error)
         }
     }
 }
+
+@available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+extension BlueMojiCollectionGetItem.Output: _LexiconObjectNewCodable {}

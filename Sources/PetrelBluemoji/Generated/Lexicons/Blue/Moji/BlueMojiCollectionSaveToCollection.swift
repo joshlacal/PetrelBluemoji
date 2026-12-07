@@ -4,43 +4,186 @@ import Petrel
 
 // lexicon: 1, id: blue.moji.collection.saveToCollection
 
-public enum BlueMojiCollectionSaveToCollection {
+/// Copy a single emoji from another repo. Requires auth.
+public struct BlueMojiCollectionSaveToCollection {
     public static let typeIdentifier = "blue.moji.collection.saveToCollection"
-    public struct Input: ATProtocolCodable {
+
+    public struct Input: ATProtocolCodable, _LexiconObjectCodable {
+        /// The handle or DID of the repo to copy from.
         public let source: ATIdentifier
+        /// The source Bluemoji alias or rkey. Internationalised aliases are accepted and encoded per RFC 0005.
         public let name: String
+        /// The alias to save the Bluemoji to in the current logged-in user's repo.
         public let renameTo: String?
 
-        /// Standard public initializer
-        public init(source: ATIdentifier, name: String, renameTo: String? = nil) {
+        public init(
+            source: ATIdentifier,
+            name: String,
+            renameTo: String? = nil
+        ) {
             self.source = source
             self.name = name
             self.renameTo = renameTo
         }
 
         public init(from decoder: Decoder) throws {
-            let container = try decoder.container(keyedBy: CodingKeys.self)
-            source = try container.decode(ATIdentifier.self, forKey: .source)
-            name = try container.decode(String.self, forKey: .name)
-            renameTo = try container.decodeIfPresent(String.self, forKey: .renameTo)
+            let strict = decoder.isATProtoStrictDecoding
+            if let unionDecoder = decoder as? ATProtoUnionMemberDecoder {
+                self = try .init(
+                    _lexiconContainer: unionDecoder._baseContainer(keyedBy: LexiconCodingKey.self),
+                    strict: strict,
+                    hidingTypeTag: true
+                )
+            } else {
+                self = try .init(
+                    _lexiconContainer: decoder.container(keyedBy: LexiconCodingKey.self),
+                    strict: strict,
+                    hidingTypeTag: false
+                )
+            }
+        }
+
+        public init(
+            _lexiconContainer container: KeyedDecodingContainer<LexiconCodingKey>,
+            strict: Bool,
+            hidingTypeTag _: Bool
+        ) throws {
+            source = try container.decode(ATIdentifier.self, forKey: "source")
+            name = try container.decode(String.self, forKey: "name")
+            renameTo = try container.decodeIfPresent(String.self, forKey: "renameTo", rejectingNull: strict)
         }
 
         public func encode(to encoder: Encoder) throws {
+            try _encode(to: encoder, withTypeTag: nil)
+        }
+
+        public func _encode(to encoder: Encoder, withTypeTag _: String?) throws {
             var container = encoder.container(keyedBy: CodingKeys.self)
             try container.encode(source, forKey: .source)
             try container.encode(name, forKey: .name)
-            try container.encodeIfPresent(renameTo, forKey: .renameTo)
+            if let value = renameTo {
+                try container.encode(value, forKey: .renameTo)
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @usableFromInline
+        enum _NewCodableFields: JSONOptimizedCodingField {
+            case source
+            case name
+            case renameTo
+            case _petrelDollarType
+            case _petrelUnknown
+
+            @_transparent
+            @usableFromInline
+            var staticString: StaticString {
+                switch self {
+                case .source: "source"
+                case .name: "name"
+                case .renameTo: "renameTo"
+                case ._petrelDollarType: "$type"
+                case ._petrelUnknown: fatalError()
+                }
+            }
+
+            @inlinable
+            static func field(for key: UTF8Span) throws(CodingError.Decoding) -> _NewCodableFields {
+                switch UTF8SpanComparator(key) {
+                case "source": .source
+                case "name": .name
+                case "renameTo": .renameTo
+                case "$type": ._petrelDollarType
+                default: ._petrelUnknown
+                }
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @inlinable
+        public static func _decodeNewCodable<D: JSONDecoderProtocol & ~Escapable>(
+            from decoder: inout D,
+            hidingTypeTag _: Bool
+        ) throws(CodingError.Decoding) -> Self {
+            let strict = _PetrelNewCodableStrictScope.isStrict
+            return try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+                var _nc_source: ATIdentifier?
+                var _nc_name: String?
+                var _nc_renameTo: String?
+                var _field: _NewCodableFields?
+                try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
+                    _field = try fieldDecoder.decode(_NewCodableFields.self)
+                } andValue: { valueDecoder throws(CodingError.Decoding) in
+                    switch _field! {
+                    case .source:
+                        _nc_source = try valueDecoder.decode(ATIdentifier.self)
+                    case .name:
+                        _nc_name = try valueDecoder.decode(String.self)
+                    case .renameTo:
+                        if try valueDecoder.decodeNil() {
+                            if strict {
+                                throw CodingError.dataCorrupted(
+                                    at: valueDecoder.codingPath,
+                                    debugDescription: "Property 'renameTo' must not be null"
+                                )
+                            }
+                            _nc_renameTo = nil
+                        } else {
+                            _nc_renameTo = try valueDecoder.decode(String.self)
+                        }
+                    case ._petrelDollarType:
+                        break
+                    case ._petrelUnknown:
+                        break
+                    }
+                }
+                guard let _nc_source else {
+                    throw CodingError.keyNotFound(
+                        "source",
+                        at: structDecoder.codingPath
+                    )
+                }
+                guard let _nc_name else {
+                    throw CodingError.keyNotFound(
+                        "name",
+                        at: structDecoder.codingPath
+                    )
+                }
+                return Self(
+                    source: _nc_source,
+                    name: _nc_name,
+                    renameTo: _nc_renameTo
+                )
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @inlinable
+        public func _encodeNewCodable(
+            to encoder: inout JSONDirectEncoder,
+            withTypeTag typeTag: String?
+        ) throws(CodingError.Encoding) {
+            try encoder.encodeDictionary { d throws(CodingError.Encoding) in
+                try d.encode(field: _NewCodableFields.source, value: self.source)
+                try d.encode(field: _NewCodableFields.name, value: self.name)
+                if let value = self.renameTo {
+                    try d.encode(field: _NewCodableFields.renameTo, value: value)
+                }
+                if let typeTag {
+                    try d.encode(field: _NewCodableFields._petrelDollarType, value: typeTag)
+                }
+            }
         }
 
         public func toCBORValue() throws -> Any {
-            var map = OrderedCBORMap()
+            var map = OrderedCBORMap(minimumCapacity: 3)
             let sourceValue = try source.toCBORValue()
-            map = map.adding(key: "source", value: sourceValue)
+            map.append(key: "source", value: sourceValue)
             let nameValue = try name.toCBORValue()
-            map = map.adding(key: "name", value: nameValue)
+            map.append(key: "name", value: nameValue)
             if let value = renameTo {
                 let renameToValue = try value.toCBORValue()
-                map = map.adding(key: "renameTo", value: renameToValue)
+                map.append(key: "renameTo", value: renameToValue)
             }
             return map
         }
@@ -52,48 +195,148 @@ public enum BlueMojiCollectionSaveToCollection {
         }
     }
 
-    public struct Output: ATProtocolCodable {
+    public struct Output: ATProtocolCodable, _LexiconObjectCodable {
         public let uri: ATProtocolURI
-
         public let item: BlueMojiCollectionItem.ItemView
 
-        /// Standard public initializer
         public init(
             uri: ATProtocolURI,
-
             item: BlueMojiCollectionItem.ItemView
-
         ) {
             self.uri = uri
-
             self.item = item
         }
 
         public init(from decoder: Decoder) throws {
-            let container = try decoder.container(keyedBy: CodingKeys.self)
+            let strict = decoder.isATProtoStrictDecoding
+            if let unionDecoder = decoder as? ATProtoUnionMemberDecoder {
+                self = try .init(
+                    _lexiconContainer: unionDecoder._baseContainer(keyedBy: LexiconCodingKey.self),
+                    strict: strict,
+                    hidingTypeTag: true
+                )
+            } else {
+                self = try .init(
+                    _lexiconContainer: decoder.container(keyedBy: LexiconCodingKey.self),
+                    strict: strict,
+                    hidingTypeTag: false
+                )
+            }
+        }
 
-            uri = try container.decode(ATProtocolURI.self, forKey: .uri)
-
-            item = try container.decode(BlueMojiCollectionItem.ItemView.self, forKey: .item)
+        public init(
+            _lexiconContainer container: KeyedDecodingContainer<LexiconCodingKey>,
+            strict _: Bool,
+            hidingTypeTag _: Bool
+        ) throws {
+            uri = try container.decode(ATProtocolURI.self, forKey: "uri")
+            item = try container.decode(BlueMojiCollectionItem.ItemView.self, forKey: "item")
         }
 
         public func encode(to encoder: Encoder) throws {
+            try _encode(to: encoder, withTypeTag: nil)
+        }
+
+        public func _encode(to encoder: Encoder, withTypeTag _: String?) throws {
             var container = encoder.container(keyedBy: CodingKeys.self)
-
             try container.encode(uri, forKey: .uri)
-
             try container.encode(item, forKey: .item)
         }
 
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @usableFromInline
+        enum _NewCodableFields: JSONOptimizedCodingField {
+            case uri
+            case item
+            case _petrelDollarType
+            case _petrelUnknown
+
+            @_transparent
+            @usableFromInline
+            var staticString: StaticString {
+                switch self {
+                case .uri: "uri"
+                case .item: "item"
+                case ._petrelDollarType: "$type"
+                case ._petrelUnknown: fatalError()
+                }
+            }
+
+            @inlinable
+            static func field(for key: UTF8Span) throws(CodingError.Decoding) -> _NewCodableFields {
+                switch UTF8SpanComparator(key) {
+                case "uri": .uri
+                case "item": .item
+                case "$type": ._petrelDollarType
+                default: ._petrelUnknown
+                }
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @inlinable
+        public static func _decodeNewCodable<D: JSONDecoderProtocol & ~Escapable>(
+            from decoder: inout D,
+            hidingTypeTag _: Bool
+        ) throws(CodingError.Decoding) -> Self {
+            return try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+                var _nc_uri: ATProtocolURI?
+                var _nc_item: BlueMojiCollectionItem.ItemView?
+                var _field: _NewCodableFields?
+                try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
+                    _field = try fieldDecoder.decode(_NewCodableFields.self)
+                } andValue: { valueDecoder throws(CodingError.Decoding) in
+                    switch _field! {
+                    case .uri:
+                        _nc_uri = try valueDecoder.decode(ATProtocolURI.self)
+                    case .item:
+                        _nc_item = try valueDecoder.decode(BlueMojiCollectionItem.ItemView.self)
+                    case ._petrelDollarType:
+                        break
+                    case ._petrelUnknown:
+                        break
+                    }
+                }
+                guard let _nc_uri else {
+                    throw CodingError.keyNotFound(
+                        "uri",
+                        at: structDecoder.codingPath
+                    )
+                }
+                guard let _nc_item else {
+                    throw CodingError.keyNotFound(
+                        "item",
+                        at: structDecoder.codingPath
+                    )
+                }
+                return Self(
+                    uri: _nc_uri,
+                    item: _nc_item
+                )
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @inlinable
+        public func _encodeNewCodable(
+            to encoder: inout JSONDirectEncoder,
+            withTypeTag typeTag: String?
+        ) throws(CodingError.Encoding) {
+            try encoder.encodeDictionary { d throws(CodingError.Encoding) in
+                try d.encode(field: _NewCodableFields.uri, value: self.uri)
+                try d.encode(field: _NewCodableFields.item, value: self.item)
+                if let typeTag {
+                    try d.encode(field: _NewCodableFields._petrelDollarType, value: typeTag)
+                }
+            }
+        }
+
         public func toCBORValue() throws -> Any {
-            var map = OrderedCBORMap()
-
+            var map = OrderedCBORMap(minimumCapacity: 2)
             let uriValue = try uri.toCBORValue()
-            map = map.adding(key: "uri", value: uriValue)
-
+            map.append(key: "uri", value: uriValue)
             let itemValue = try item.toCBORValue()
-            map = map.adding(key: "item", value: itemValue)
-
+            map.append(key: "item", value: itemValue)
             return map
         }
 
@@ -121,13 +364,12 @@ public enum BlueMojiCollectionSaveToCollection {
 public extension ATProtoClient.Blue.Moji.Collection {
     // MARK: - saveToCollection
 
-    // Copy a single emoji from another repo. Requires auth.
-    //
-    // - Parameter input: The input parameters for the request
-
+    /// Copy a single emoji from another repo. Requires auth.
     ///
-    /// - Returns: A tuple containing the HTTP response code and the decoded response data
-    /// - Throws: NetworkError if the request fails or the response cannot be processed
+    /// - Parameters:
+    ///   - input: The request body
+    /// - Returns: The HTTP status code (always 2xx) and the decoded response body.
+    /// - Throws: `ATProtoError<BlueMojiCollectionSaveToCollection.Error>` when the server answers with an error this Lexicon declares, `ATProtoXRPCError` for any other non-2xx response (its `error` and `message` are the server's `{error, message}` body), `XRPCResponseDecodingError` when a 2xx body does not match the output schema, and `NetworkError` for transport failures.
     func saveToCollection(
         input: BlueMojiCollectionSaveToCollection.Input
 
@@ -140,7 +382,15 @@ public extension ATProtoClient.Blue.Moji.Collection {
 
         headers["Accept"] = "application/json"
 
-        let requestData: Data? = try JSONEncoder().encode(input)
+        let requestData: Data?
+
+        if #available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *),
+           _PetrelSerializationBackendControl.shouldUseNewCodable
+        {
+            requestData = try PetrelJSON.encodeNewCodable(input)
+        } else {
+            requestData = try JSONEncoder().encode(input)
+        }
 
         let queryItems: [URLQueryItem]? = nil
 
@@ -158,40 +408,36 @@ public extension ATProtoClient.Blue.Moji.Collection {
         let (responseData, response) = try await networkService.performRequestReturningHTTPErrorResponses(urlRequest, skipTokenRefresh: false, additionalHeaders: proxyHeaders)
         let responseCode = response.statusCode
 
-        // Only validate Content-Type and decode on success. Error responses
-        // (4xx/5xx) may have missing or different Content-Type headers and
-        // are handled by the caller via the status code.
-        if (200 ... 299).contains(responseCode) {
-            guard let contentType = response.allHeaderFields["Content-Type"] as? String else {
-                throw NetworkError.invalidContentType(expected: "application/json", actual: "nil")
-            }
+        guard (200 ... 299).contains(responseCode) else {
+            throw ATProtoErrorParser.xrpcError(data: responseData, response: response, declaredErrors: BlueMojiCollectionSaveToCollection.Error.self)
+        }
 
-            if !contentType.lowercased().contains("application/json") {
-                throw NetworkError.invalidContentType(expected: "application/json", actual: contentType)
-            }
+        guard let contentType = response.value(forHTTPHeaderField: "Content-Type") else {
+            throw NetworkError.invalidContentType(expected: "application/json", actual: "nil")
+        }
 
-            do {
-                let decoder = JSONDecoder()
-                let decodedData = try decoder.decode(BlueMojiCollectionSaveToCollection.Output.self, from: responseData)
+        if !contentType.lowercased().contains("application/json") {
+            throw NetworkError.invalidContentType(expected: "application/json", actual: contentType)
+        }
 
-                return (responseCode, decodedData)
-            } catch {
-                // Log the decoding error for debugging but still return the response code
-                LogManager.logError("Failed to decode successful response for blue.moji.collection.saveToCollection: \(error)")
-                return (responseCode, nil)
+        do {
+            let decodedData: BlueMojiCollectionSaveToCollection.Output
+            if #available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *),
+               _PetrelSerializationBackendControl.shouldUseNewCodable
+            {
+                decodedData = try PetrelJSON.decodeNewCodable(BlueMojiCollectionSaveToCollection.Output.self, from: responseData)
+            } else {
+                decodedData = try JSONDecoder().decode(BlueMojiCollectionSaveToCollection.Output.self, from: responseData)
             }
-        } else {
-            // Try to parse a declared structured error response
-            if let atprotoError = ATProtoErrorParser.parse(
-                data: responseData,
-                statusCode: responseCode,
-                errorType: BlueMojiCollectionSaveToCollection.Error.self
-            ) {
-                throw atprotoError
-            }
-
-            // Don't try to decode unknown or malformed error responses as success types
-            return (responseCode, nil)
+            return (responseCode, decodedData)
+        } catch {
+            throw XRPCResponseDecodingError(endpoint: endpoint, statusCode: responseCode, underlying: error)
         }
     }
 }
+
+@available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+extension BlueMojiCollectionSaveToCollection.Input: _LexiconObjectNewCodable {}
+
+@available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+extension BlueMojiCollectionSaveToCollection.Output: _LexiconObjectNewCodable {}

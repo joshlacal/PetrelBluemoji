@@ -4,8 +4,10 @@ import Petrel
 
 // lexicon: 1, id: blue.moji.packs.getActorPacks
 
-public enum BlueMojiPacksGetActorPacks {
+/// Get a list of Bluemoji packs created by the actor.
+public struct BlueMojiPacksGetActorPacks {
     public static let typeIdentifier = "blue.moji.packs.getActorPacks"
+
     public struct Parameters: Parametrizable {
         public let actor: ATIdentifier
         public let limit: Int?
@@ -13,7 +15,7 @@ public enum BlueMojiPacksGetActorPacks {
 
         public init(
             actor: ATIdentifier,
-            limit: Int? = nil,
+            limit: Int? = 50,
             cursor: String? = nil
         ) {
             self.actor = actor
@@ -22,58 +24,176 @@ public enum BlueMojiPacksGetActorPacks {
         }
     }
 
-    public struct Output: ATProtocolCodable {
+    public struct Output: ATProtocolCodable, _LexiconObjectCodable {
         public let cursor: String?
-
         public let packs: [BlueMojiPacksDefs.PackViewBasic]
 
-        /// Standard public initializer
         public init(
             cursor: String? = nil,
-
             packs: [BlueMojiPacksDefs.PackViewBasic]
-
         ) {
             self.cursor = cursor
-
             self.packs = packs
         }
 
         public init(from decoder: Decoder) throws {
-            let container = try decoder.container(keyedBy: CodingKeys.self)
+            let strict = decoder.isATProtoStrictDecoding
+            if let unionDecoder = decoder as? ATProtoUnionMemberDecoder {
+                self = try .init(
+                    _lexiconContainer: unionDecoder._baseContainer(keyedBy: LexiconCodingKey.self),
+                    strict: strict,
+                    hidingTypeTag: true
+                )
+            } else {
+                self = try .init(
+                    _lexiconContainer: decoder.container(keyedBy: LexiconCodingKey.self),
+                    strict: strict,
+                    hidingTypeTag: false
+                )
+            }
+        }
 
+        public init(
+            _lexiconContainer container: KeyedDecodingContainer<LexiconCodingKey>,
+            strict: Bool,
+            hidingTypeTag _: Bool
+        ) throws {
             do {
-                cursor = try container.decodeIfPresent(String.self, forKey: .cursor)
+                cursor = try container.decodeIfPresent(String.self, forKey: "cursor", rejectingNull: strict)
             } catch {
-                // Forward compatibility: a malformed optional field must not fail the whole response.
-                LogManager.logWarning("Decoding error for optional property 'cursor' — degrading to nil: \(error)")
+                guard !strict else { throw error }
+                _LexiconDecodeDiagnostics.optionalPropertyDegraded("cursor", error)
                 cursor = nil
             }
-
-            packs = try container.decode([BlueMojiPacksDefs.PackViewBasic].self, forKey: .packs)
+            packs = try container.decode([BlueMojiPacksDefs.PackViewBasic].self, forKey: "packs")
         }
 
         public func encode(to encoder: Encoder) throws {
+            try _encode(to: encoder, withTypeTag: nil)
+        }
+
+        public func _encode(to encoder: Encoder, withTypeTag _: String?) throws {
             var container = encoder.container(keyedBy: CodingKeys.self)
-
-            // Encode optional property even if it's an empty array
-            try container.encodeIfPresent(cursor, forKey: .cursor)
-
+            if let value = cursor {
+                try container.encode(value, forKey: .cursor)
+            }
             try container.encode(packs, forKey: .packs)
         }
 
-        public func toCBORValue() throws -> Any {
-            var map = OrderedCBORMap()
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @usableFromInline
+        enum _NewCodableFields: JSONOptimizedCodingField {
+            case cursor
+            case packs
+            case _petrelDollarType
+            case _petrelUnknown
 
-            if let value = cursor {
-                // Encode optional property even if it's an empty array for CBOR
-                let cursorValue = try value.toCBORValue()
-                map = map.adding(key: "cursor", value: cursorValue)
+            @_transparent
+            @usableFromInline
+            var staticString: StaticString {
+                switch self {
+                case .cursor: "cursor"
+                case .packs: "packs"
+                case ._petrelDollarType: "$type"
+                case ._petrelUnknown: fatalError()
+                }
             }
 
-            let packsValue = try packs.toCBORValue()
-            map = map.adding(key: "packs", value: packsValue)
+            @inlinable
+            static func field(for key: UTF8Span) throws(CodingError.Decoding) -> _NewCodableFields {
+                switch UTF8SpanComparator(key) {
+                case "cursor": .cursor
+                case "packs": .packs
+                case "$type": ._petrelDollarType
+                default: ._petrelUnknown
+                }
+            }
+        }
 
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @inlinable
+        public static func _decodeNewCodable<D: JSONDecoderProtocol & ~Escapable>(
+            from decoder: inout D,
+            hidingTypeTag _: Bool
+        ) throws(CodingError.Decoding) -> Self {
+            let strict = _PetrelNewCodableStrictScope.isStrict
+            return try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+                var _nc_cursor: String?
+                var _nc_packs: [BlueMojiPacksDefs.PackViewBasic]?
+                var _field: _NewCodableFields?
+                try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
+                    _field = try fieldDecoder.decode(_NewCodableFields.self)
+                } andValue: { valueDecoder throws(CodingError.Decoding) in
+                    switch _field! {
+                    case .cursor:
+                        if try valueDecoder.decodeNil() {
+                            if strict {
+                                throw CodingError.dataCorrupted(
+                                    at: valueDecoder.codingPath,
+                                    debugDescription: "Property 'cursor' must not be null"
+                                )
+                            }
+                            _nc_cursor = nil
+                        } else {
+                            switch valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                try d.decode(String.self)
+                            }) {
+                            case let .success(val):
+                                _nc_cursor = val
+                            case let .failure(err):
+                                if strict {
+                                    throw err
+                                }
+                                _LexiconDecodeDiagnostics.optionalPropertyDegraded("cursor", err)
+                                _nc_cursor = nil
+                            }
+                        }
+                    case .packs:
+                        _nc_packs = try valueDecoder.decode([BlueMojiPacksDefs.PackViewBasic].self)
+                    case ._petrelDollarType:
+                        break
+                    case ._petrelUnknown:
+                        break
+                    }
+                }
+                guard let _nc_packs else {
+                    throw CodingError.keyNotFound(
+                        "packs",
+                        at: structDecoder.codingPath
+                    )
+                }
+                return Self(
+                    cursor: _nc_cursor,
+                    packs: _nc_packs
+                )
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @inlinable
+        public func _encodeNewCodable(
+            to encoder: inout JSONDirectEncoder,
+            withTypeTag typeTag: String?
+        ) throws(CodingError.Encoding) {
+            try encoder.encodeDictionary { d throws(CodingError.Encoding) in
+                if let value = self.cursor {
+                    try d.encode(field: _NewCodableFields.cursor, value: value)
+                }
+                try d.encode(field: _NewCodableFields.packs, value: self.packs)
+                if let typeTag {
+                    try d.encode(field: _NewCodableFields._petrelDollarType, value: typeTag)
+                }
+            }
+        }
+
+        public func toCBORValue() throws -> Any {
+            var map = OrderedCBORMap(minimumCapacity: 2)
+            if let value = cursor {
+                let cursorValue = try value.toCBORValue()
+                map.append(key: "cursor", value: cursorValue)
+            }
+            let packsValue = try packs.toCBORValue()
+            map.append(key: "packs", value: packsValue)
             return map
         }
 
@@ -90,9 +210,8 @@ public extension ATProtoClient.Blue.Moji.Packs {
     /// Get a list of Bluemoji packs created by the actor.
     ///
     /// - Parameter input: The input parameters for the request
-    ///
-    /// - Returns: A tuple containing the HTTP response code and the decoded response data
-    /// - Throws: NetworkError if the request fails or the response cannot be processed
+    /// - Returns: The HTTP status code (always 2xx) and the decoded response body.
+    /// - Throws: `ATProtoXRPCError` for a non-2xx response (its `error` and `message` are the server's `{error, message}` body), `XRPCResponseDecodingError` when a 2xx body does not match the output schema, and `NetworkError` for transport failures.
     func getActorPacks(input: BlueMojiPacksGetActorPacks.Parameters) async throws -> (responseCode: Int, data: BlueMojiPacksGetActorPacks.Output?) {
         let endpoint = "blue.moji.packs.getActorPacks"
 
@@ -109,35 +228,44 @@ public extension ATProtoClient.Blue.Moji.Packs {
         // Determine service DID for this endpoint
         let serviceDID = await networkService.getServiceDID(for: "blue.moji.packs.getActorPacks")
         let proxyHeaders = serviceDID.map { ["atproto-proxy": $0] }
-        let (responseData, response) = try await networkService.performRequest(urlRequest, skipTokenRefresh: false, additionalHeaders: proxyHeaders)
+        let (responseData, response) = try await networkService.performRequestReturningHTTPErrorResponses(urlRequest, skipTokenRefresh: false, additionalHeaders: proxyHeaders)
         let responseCode = response.statusCode
 
-        // Only validate Content-Type and decode on success. Error responses
-        // (4xx/5xx) may have missing or different Content-Type headers and
-        // are handled via the status code / structured error parser below.
-        if (200 ... 299).contains(responseCode) {
-            guard let contentType = response.allHeaderFields["Content-Type"] as? String else {
-                throw NetworkError.invalidContentType(expected: "application/json", actual: "nil")
-            }
+        guard (200 ... 299).contains(responseCode) else {
+            throw ATProtoErrorParser.xrpcError(data: responseData, response: response)
+        }
 
-            if !contentType.lowercased().contains("application/json") {
-                throw NetworkError.invalidContentType(expected: "application/json", actual: contentType)
-            }
+        guard let contentType = response.value(forHTTPHeaderField: "Content-Type") else {
+            throw NetworkError.invalidContentType(expected: "application/json", actual: "nil")
+        }
 
-            do {
-                let decoder = JSONDecoder()
-                let decodedData = try decoder.decode(BlueMojiPacksGetActorPacks.Output.self, from: responseData)
+        if !contentType.lowercased().contains("application/json") {
+            throw NetworkError.invalidContentType(expected: "application/json", actual: contentType)
+        }
 
-                return (responseCode, decodedData)
-            } catch {
-                // Log the decoding error for debugging but still return the response code
-                LogManager.logError("Failed to decode successful response for blue.moji.packs.getActorPacks: \(error)")
-                return (responseCode, nil)
+        do {
+            let decodedData: BlueMojiPacksGetActorPacks.Output
+            if #available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *),
+               _PetrelSerializationBackendControl.shouldUseNewCodable
+            {
+                decodedData = try PetrelJSON.decodeNewCodable(BlueMojiPacksGetActorPacks.Output.self, from: responseData)
+            } else {
+                decodedData = try JSONDecoder().decode(BlueMojiPacksGetActorPacks.Output.self, from: responseData)
             }
-        } else {
-            // If we can't parse a structured error, return the response code
-            // (maintains backward compatibility for endpoints without defined errors)
-            return (responseCode, nil)
+            return (responseCode, decodedData)
+        } catch {
+            throw XRPCResponseDecodingError(endpoint: endpoint, statusCode: responseCode, underlying: error)
         }
     }
 }
+
+extension BlueMojiPacksGetActorPacks.Parameters: XRPCCursorPaginatedParameters {
+    public func withCursor(_ cursor: String?) -> Self {
+        Self(actor: actor, limit: limit, cursor: cursor)
+    }
+}
+
+extension BlueMojiPacksGetActorPacks.Output: XRPCCursorPaginatedOutput {}
+
+@available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+extension BlueMojiPacksGetActorPacks.Output: _LexiconObjectNewCodable {}

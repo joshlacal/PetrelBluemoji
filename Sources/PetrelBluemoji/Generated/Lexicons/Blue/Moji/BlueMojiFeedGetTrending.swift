@@ -4,63 +4,166 @@ import Petrel
 
 // lexicon: 1, id: blue.moji.feed.getTrending
 
-public enum BlueMojiFeedGetTrending {
+/// AppView-computed "Weekly Top Bluemoji": the custom emoji reacted with by the most distinct actors in a recent window. Purely a discovery/trending signal derived from indexed blue.moji.feed.reaction records verified against their source blue.moji.collection.item — not a network-wide count (only reflects reactions this AppView has indexed), and not the same per-post cap applied by getReactions/getReactionCounts.
+public struct BlueMojiFeedGetTrending {
     public static let typeIdentifier = "blue.moji.feed.getTrending"
+
     public struct Parameters: Parametrizable {
         public let period: String?
         public let limit: Int?
 
         public init(
-            period: String? = nil,
-            limit: Int? = nil
+            period: String? = "week",
+            limit: Int? = 25
         ) {
             self.period = period
             self.limit = limit
         }
     }
 
-    public struct Output: ATProtocolCodable {
+    public struct Output: ATProtocolCodable, _LexiconObjectCodable {
         public let period: String
-
+        /// blue.moji.feed.defs#reactionGroup entries reused here: 'count' is the distinct-reactor count within the window (not a per-post count), and 'viewer' is always omitted since there's no single subject.
         public let items: [BlueMojiFeedDefs.ReactionGroup]
 
-        /// Standard public initializer
         public init(
             period: String,
-
             items: [BlueMojiFeedDefs.ReactionGroup]
-
         ) {
             self.period = period
-
             self.items = items
         }
 
         public init(from decoder: Decoder) throws {
-            let container = try decoder.container(keyedBy: CodingKeys.self)
+            let strict = decoder.isATProtoStrictDecoding
+            if let unionDecoder = decoder as? ATProtoUnionMemberDecoder {
+                self = try .init(
+                    _lexiconContainer: unionDecoder._baseContainer(keyedBy: LexiconCodingKey.self),
+                    strict: strict,
+                    hidingTypeTag: true
+                )
+            } else {
+                self = try .init(
+                    _lexiconContainer: decoder.container(keyedBy: LexiconCodingKey.self),
+                    strict: strict,
+                    hidingTypeTag: false
+                )
+            }
+        }
 
-            period = try container.decode(String.self, forKey: .period)
-
-            items = try container.decode([BlueMojiFeedDefs.ReactionGroup].self, forKey: .items)
+        public init(
+            _lexiconContainer container: KeyedDecodingContainer<LexiconCodingKey>,
+            strict _: Bool,
+            hidingTypeTag _: Bool
+        ) throws {
+            period = try container.decode(String.self, forKey: "period")
+            items = try container.decode([BlueMojiFeedDefs.ReactionGroup].self, forKey: "items")
         }
 
         public func encode(to encoder: Encoder) throws {
+            try _encode(to: encoder, withTypeTag: nil)
+        }
+
+        public func _encode(to encoder: Encoder, withTypeTag _: String?) throws {
             var container = encoder.container(keyedBy: CodingKeys.self)
-
             try container.encode(period, forKey: .period)
-
             try container.encode(items, forKey: .items)
         }
 
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @usableFromInline
+        enum _NewCodableFields: JSONOptimizedCodingField {
+            case period
+            case items
+            case _petrelDollarType
+            case _petrelUnknown
+
+            @_transparent
+            @usableFromInline
+            var staticString: StaticString {
+                switch self {
+                case .period: "period"
+                case .items: "items"
+                case ._petrelDollarType: "$type"
+                case ._petrelUnknown: fatalError()
+                }
+            }
+
+            @inlinable
+            static func field(for key: UTF8Span) throws(CodingError.Decoding) -> _NewCodableFields {
+                switch UTF8SpanComparator(key) {
+                case "period": .period
+                case "items": .items
+                case "$type": ._petrelDollarType
+                default: ._petrelUnknown
+                }
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @inlinable
+        public static func _decodeNewCodable<D: JSONDecoderProtocol & ~Escapable>(
+            from decoder: inout D,
+            hidingTypeTag _: Bool
+        ) throws(CodingError.Decoding) -> Self {
+            return try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+                var _nc_period: String?
+                var _nc_items: [BlueMojiFeedDefs.ReactionGroup]?
+                var _field: _NewCodableFields?
+                try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
+                    _field = try fieldDecoder.decode(_NewCodableFields.self)
+                } andValue: { valueDecoder throws(CodingError.Decoding) in
+                    switch _field! {
+                    case .period:
+                        _nc_period = try valueDecoder.decode(String.self)
+                    case .items:
+                        _nc_items = try valueDecoder.decode([BlueMojiFeedDefs.ReactionGroup].self)
+                    case ._petrelDollarType:
+                        break
+                    case ._petrelUnknown:
+                        break
+                    }
+                }
+                guard let _nc_period else {
+                    throw CodingError.keyNotFound(
+                        "period",
+                        at: structDecoder.codingPath
+                    )
+                }
+                guard let _nc_items else {
+                    throw CodingError.keyNotFound(
+                        "items",
+                        at: structDecoder.codingPath
+                    )
+                }
+                return Self(
+                    period: _nc_period,
+                    items: _nc_items
+                )
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @inlinable
+        public func _encodeNewCodable(
+            to encoder: inout JSONDirectEncoder,
+            withTypeTag typeTag: String?
+        ) throws(CodingError.Encoding) {
+            try encoder.encodeDictionary { d throws(CodingError.Encoding) in
+                try d.encode(field: _NewCodableFields.period, value: self.period)
+                try d.encode(field: _NewCodableFields.items, value: self.items)
+                if let typeTag {
+                    try d.encode(field: _NewCodableFields._petrelDollarType, value: typeTag)
+                }
+            }
+        }
+
         public func toCBORValue() throws -> Any {
-            var map = OrderedCBORMap()
-
+            var map = OrderedCBORMap(minimumCapacity: 2)
             let periodValue = try period.toCBORValue()
-            map = map.adding(key: "period", value: periodValue)
-
+            map.append(key: "period", value: periodValue)
             let itemsValue = try items.toCBORValue()
-            map = map.adding(key: "items", value: itemsValue)
-
+            map.append(key: "items", value: itemsValue)
             return map
         }
 
@@ -77,9 +180,8 @@ public extension ATProtoClient.Blue.Moji.Feed {
     /// AppView-computed "Weekly Top Bluemoji": the custom emoji reacted with by the most distinct actors in a recent window. Purely a discovery/trending signal derived from indexed blue.moji.feed.reaction records verified against their source blue.moji.collection.item — not a network-wide count (only reflects reactions this AppView has indexed), and not the same per-post cap applied by getReactions/getReactionCounts.
     ///
     /// - Parameter input: The input parameters for the request
-    ///
-    /// - Returns: A tuple containing the HTTP response code and the decoded response data
-    /// - Throws: NetworkError if the request fails or the response cannot be processed
+    /// - Returns: The HTTP status code (always 2xx) and the decoded response body.
+    /// - Throws: `ATProtoXRPCError` for a non-2xx response (its `error` and `message` are the server's `{error, message}` body), `XRPCResponseDecodingError` when a 2xx body does not match the output schema, and `NetworkError` for transport failures.
     func getTrending(input: BlueMojiFeedGetTrending.Parameters) async throws -> (responseCode: Int, data: BlueMojiFeedGetTrending.Output?) {
         let endpoint = "blue.moji.feed.getTrending"
 
@@ -96,35 +198,36 @@ public extension ATProtoClient.Blue.Moji.Feed {
         // Determine service DID for this endpoint
         let serviceDID = await networkService.getServiceDID(for: "blue.moji.feed.getTrending")
         let proxyHeaders = serviceDID.map { ["atproto-proxy": $0] }
-        let (responseData, response) = try await networkService.performRequest(urlRequest, skipTokenRefresh: false, additionalHeaders: proxyHeaders)
+        let (responseData, response) = try await networkService.performRequestReturningHTTPErrorResponses(urlRequest, skipTokenRefresh: false, additionalHeaders: proxyHeaders)
         let responseCode = response.statusCode
 
-        // Only validate Content-Type and decode on success. Error responses
-        // (4xx/5xx) may have missing or different Content-Type headers and
-        // are handled via the status code / structured error parser below.
-        if (200 ... 299).contains(responseCode) {
-            guard let contentType = response.allHeaderFields["Content-Type"] as? String else {
-                throw NetworkError.invalidContentType(expected: "application/json", actual: "nil")
-            }
+        guard (200 ... 299).contains(responseCode) else {
+            throw ATProtoErrorParser.xrpcError(data: responseData, response: response)
+        }
 
-            if !contentType.lowercased().contains("application/json") {
-                throw NetworkError.invalidContentType(expected: "application/json", actual: contentType)
-            }
+        guard let contentType = response.value(forHTTPHeaderField: "Content-Type") else {
+            throw NetworkError.invalidContentType(expected: "application/json", actual: "nil")
+        }
 
-            do {
-                let decoder = JSONDecoder()
-                let decodedData = try decoder.decode(BlueMojiFeedGetTrending.Output.self, from: responseData)
+        if !contentType.lowercased().contains("application/json") {
+            throw NetworkError.invalidContentType(expected: "application/json", actual: contentType)
+        }
 
-                return (responseCode, decodedData)
-            } catch {
-                // Log the decoding error for debugging but still return the response code
-                LogManager.logError("Failed to decode successful response for blue.moji.feed.getTrending: \(error)")
-                return (responseCode, nil)
+        do {
+            let decodedData: BlueMojiFeedGetTrending.Output
+            if #available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *),
+               _PetrelSerializationBackendControl.shouldUseNewCodable
+            {
+                decodedData = try PetrelJSON.decodeNewCodable(BlueMojiFeedGetTrending.Output.self, from: responseData)
+            } else {
+                decodedData = try JSONDecoder().decode(BlueMojiFeedGetTrending.Output.self, from: responseData)
             }
-        } else {
-            // If we can't parse a structured error, return the response code
-            // (maintains backward compatibility for endpoints without defined errors)
-            return (responseCode, nil)
+            return (responseCode, decodedData)
+        } catch {
+            throw XRPCResponseDecodingError(endpoint: endpoint, statusCode: responseCode, underlying: error)
         }
     }
 }
+
+@available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+extension BlueMojiFeedGetTrending.Output: _LexiconObjectNewCodable {}
