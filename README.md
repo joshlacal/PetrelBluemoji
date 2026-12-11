@@ -1,7 +1,19 @@
 # PetrelBluemoji
 
-Generated AT Protocol lexicon types for Bluemoji custom emoji, layered on the Petrel core SDK.
+PetrelBluemoji adds Swift types and client methods for Bluemoji emoji packs, collections, stickers and feed reactions. Its Swift Package Manager product is `PetrelBluemoji` and supports iOS 18 and macOS 15 or later.
 
-## Documentation
+## Add Bluemoji to your app
 
-API reference: https://joshlacal.github.io/PetrelBluemoji/
+Add `https://github.com/joshlacal/PetrelBluemoji.git` as a Swift package dependency and link the `PetrelBluemoji` product to your target. The overlay’s manifest requires Petrel 1.x starting at 1.0.1. If your app also declares Petrel, its version requirement must overlap that range. [Package manifest](Package.swift)
+
+Import `PetrelBluemoji` where you call methods such as `client.blue.moji.packs.getPack(input:)`. Call `PetrelBluemojiLexicons.register()` once at startup before decoding core responses that may contain Bluemoji records. This lets Petrel decode those records as their generated Swift types. [API reference](https://joshlacal.github.io/PetrelBluemoji/documentation/petrelbluemoji/)
+
+## Update a schema
+
+Edit the corresponding JSON file under `lexicons/blue/moji/`. With `Petrel` and `PetrelBluemoji` checked out as siblings, checkpoint the overlay and run the generator from the Petrel checkout:
+
+```sh
+python3 run.py --manifest ../PetrelBluemoji/manifests/petrel-bluemoji.json --language swift
+```
+
+Review the changes under `Sources/PetrelBluemoji/Generated/`. The manifest lists the Bluemoji schemas to emit and the Petrel core schemas used to resolve references. [Generator manifest](manifests/petrel-bluemoji.json)
