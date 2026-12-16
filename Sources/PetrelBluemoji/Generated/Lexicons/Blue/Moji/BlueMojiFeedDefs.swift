@@ -4,60 +4,235 @@ import Petrel
 
 // lexicon: 1, id: blue.moji.feed.defs
 
-public enum BlueMojiFeedDefs {
+public struct BlueMojiFeedDefs {
     public static let typeIdentifier = "blue.moji.feed.defs"
 
-    public struct ReactionView: ATProtocolCodable, ATProtocolValue {
+    /// A single reaction by a single actor.
+    public struct ReactionView: ATProtocolCodable, ATProtocolValue, _LexiconObjectCodable {
         public static let typeIdentifier = "blue.moji.feed.defs#reactionView"
+
         public let uri: ATProtocolURI
         public let actor: AppBskyActorDefs.ProfileViewBasic
         public let emoji: BlueMojiFeedReaction.EmojiRef
         public let createdAt: ATProtocolDate
+        /// Wire fields this Lexicon revision does not declare. They are kept on decode and
+        /// written back on encode, so re-serializing data never drops them.
+        public let extraFields: [String: ATProtoData]
+        @usableFromInline let wireTypeTag: String?
 
         public init(
-            uri: ATProtocolURI, actor: AppBskyActorDefs.ProfileViewBasic, emoji: BlueMojiFeedReaction.EmojiRef, createdAt: ATProtocolDate
+            uri: ATProtocolURI,
+            actor: AppBskyActorDefs.ProfileViewBasic,
+            emoji: BlueMojiFeedReaction.EmojiRef,
+            createdAt: ATProtocolDate,
+            extraFields: [String: ATProtoData] = [:]
         ) {
             self.uri = uri
             self.actor = actor
             self.emoji = emoji
             self.createdAt = createdAt
+            self.extraFields = extraFields
+            wireTypeTag = nil
+        }
+
+        @usableFromInline
+        init(
+            uri: ATProtocolURI,
+            actor: AppBskyActorDefs.ProfileViewBasic,
+            emoji: BlueMojiFeedReaction.EmojiRef,
+            createdAt: ATProtocolDate,
+            extraFields: [String: ATProtoData],
+            _wireTypeTag: String?
+        ) {
+            self.uri = uri
+            self.actor = actor
+            self.emoji = emoji
+            self.createdAt = createdAt
+            self.extraFields = extraFields
+            wireTypeTag = _wireTypeTag
         }
 
         public init(from decoder: Decoder) throws {
-            let container = try decoder.container(keyedBy: CodingKeys.self)
-            do {
-                uri = try container.decode(ATProtocolURI.self, forKey: .uri)
-            } catch {
-                LogManager.logError("Decoding error for required property 'uri': \(error)")
-                throw error
-            }
-            do {
-                actor = try container.decode(AppBskyActorDefs.ProfileViewBasic.self, forKey: .actor)
-            } catch {
-                LogManager.logError("Decoding error for required property 'actor': \(error)")
-                throw error
-            }
-            do {
-                emoji = try container.decode(BlueMojiFeedReaction.EmojiRef.self, forKey: .emoji)
-            } catch {
-                LogManager.logError("Decoding error for required property 'emoji': \(error)")
-                throw error
-            }
-            do {
-                createdAt = try container.decode(ATProtocolDate.self, forKey: .createdAt)
-            } catch {
-                LogManager.logError("Decoding error for required property 'createdAt': \(error)")
-                throw error
+            let strict = decoder.isATProtoStrictDecoding
+            if let unionDecoder = decoder as? ATProtoUnionMemberDecoder {
+                self = try .init(
+                    _lexiconContainer: unionDecoder._baseContainer(keyedBy: LexiconCodingKey.self),
+                    strict: strict,
+                    hidingTypeTag: true
+                )
+            } else {
+                self = try .init(
+                    _lexiconContainer: decoder.container(keyedBy: LexiconCodingKey.self),
+                    strict: strict,
+                    hidingTypeTag: false
+                )
             }
         }
 
+        public init(
+            _lexiconContainer container: KeyedDecodingContainer<LexiconCodingKey>,
+            strict _: Bool,
+            hidingTypeTag: Bool
+        ) throws {
+            uri = try container.decode(ATProtocolURI.self, forKey: "uri")
+            actor = try container.decode(AppBskyActorDefs.ProfileViewBasic.self, forKey: "actor")
+            emoji = try container.decode(BlueMojiFeedReaction.EmojiRef.self, forKey: "emoji")
+            createdAt = try container.decode(ATProtocolDate.self, forKey: "createdAt")
+            extraFields = try ATProtoData._decodeExtraFields(from: container, knownKeys: Self.knownFieldKeys)
+            wireTypeTag = ATProtoData._decodeTypeTag(from: container, hidingTypeTag: hidingTypeTag)
+        }
+
         public func encode(to encoder: Encoder) throws {
+            try _encode(to: encoder, withTypeTag: nil)
+        }
+
+        public func _encode(to encoder: Encoder, withTypeTag typeTag: String?) throws {
             var container = encoder.container(keyedBy: CodingKeys.self)
-            try container.encode(Self.typeIdentifier, forKey: .typeIdentifier)
             try container.encode(uri, forKey: .uri)
             try container.encode(actor, forKey: .actor)
             try container.encode(emoji, forKey: .emoji)
             try container.encode(createdAt, forKey: .createdAt)
+            if !extraFields.isEmpty {
+                try ATProtoData.encodeExtraFields(extraFields, to: encoder)
+            }
+            if let tag = typeTag ?? wireTypeTag {
+                try container.encode(tag, forKey: .typeIdentifier)
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @usableFromInline
+        enum _NewCodableFields: JSONOptimizedCodingField {
+            case uri
+            case actor
+            case emoji
+            case createdAt
+            case _petrelDollarType
+            case _petrelUnknown(String)
+
+            @_transparent
+            @usableFromInline
+            var staticString: StaticString {
+                switch self {
+                case .uri: "uri"
+                case .actor: "actor"
+                case .emoji: "emoji"
+                case .createdAt: "createdAt"
+                case ._petrelDollarType: "$type"
+                case ._petrelUnknown: fatalError()
+                }
+            }
+
+            @inlinable
+            static func field(for key: UTF8Span) throws(CodingError.Decoding) -> _NewCodableFields {
+                switch UTF8SpanComparator(key) {
+                case "uri": .uri
+                case "actor": .actor
+                case "emoji": .emoji
+                case "createdAt": .createdAt
+                case "$type": ._petrelDollarType
+                default: ._petrelUnknown(String(copying: key))
+                }
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @inlinable
+        public static func _decodeNewCodable<D: JSONDecoderProtocol & ~Escapable>(
+            from decoder: inout D,
+            hidingTypeTag: Bool
+        ) throws(CodingError.Decoding) -> Self {
+            return try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+                var _nc_uri: ATProtocolURI?
+                var _nc_actor: AppBskyActorDefs.ProfileViewBasic?
+                var _nc_emoji: BlueMojiFeedReaction.EmojiRef?
+                var _nc_createdAt: ATProtocolDate?
+                var _ncExtraFields: [String: ATProtoData] = [:]
+                var _ncWireTypeTag: String?
+                var _field: _NewCodableFields?
+                try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
+                    _field = try fieldDecoder.decode(_NewCodableFields.self)
+                } andValue: { valueDecoder throws(CodingError.Decoding) in
+                    switch _field! {
+                    case .uri:
+                        _nc_uri = try valueDecoder.decode(ATProtocolURI.self)
+                    case .actor:
+                        _nc_actor = try valueDecoder.decode(AppBskyActorDefs.ProfileViewBasic.self)
+                    case .emoji:
+                        _nc_emoji = try valueDecoder.decode(BlueMojiFeedReaction.EmojiRef.self)
+                    case .createdAt:
+                        _nc_createdAt = try valueDecoder.decode(ATProtocolDate.self)
+                    case ._petrelDollarType:
+                        if !hidingTypeTag {
+                            switch valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                try d.decode(String.self)
+                            }) {
+                            case let .success(tag):
+                                _ncWireTypeTag = tag
+                            case .failure:
+                                _PetrelPureDecodeScope.markImpure()
+                            }
+                        }
+                    case let ._petrelUnknown(key):
+                        _ncExtraFields[key] = try ATProtoData.decode(from: &valueDecoder)
+                        _PetrelPureDecodeScope.markImpure()
+                    }
+                }
+                guard let _nc_uri else {
+                    throw CodingError.keyNotFound(
+                        "uri",
+                        at: structDecoder.codingPath
+                    )
+                }
+                guard let _nc_actor else {
+                    throw CodingError.keyNotFound(
+                        "actor",
+                        at: structDecoder.codingPath
+                    )
+                }
+                guard let _nc_emoji else {
+                    throw CodingError.keyNotFound(
+                        "emoji",
+                        at: structDecoder.codingPath
+                    )
+                }
+                guard let _nc_createdAt else {
+                    throw CodingError.keyNotFound(
+                        "createdAt",
+                        at: structDecoder.codingPath
+                    )
+                }
+                return Self(
+                    uri: _nc_uri,
+                    actor: _nc_actor,
+                    emoji: _nc_emoji,
+                    createdAt: _nc_createdAt,
+                    extraFields: _ncExtraFields,
+                    _wireTypeTag: _ncWireTypeTag
+                )
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @inlinable
+        public func _encodeNewCodable(
+            to encoder: inout JSONDirectEncoder,
+            withTypeTag typeTag: String?
+        ) throws(CodingError.Encoding) {
+            try encoder.encodeDictionary { d throws(CodingError.Encoding) in
+                try d.encode(field: _NewCodableFields.uri, value: self.uri)
+                try d.encode(field: _NewCodableFields.actor, value: self.actor)
+                try d.encode(field: _NewCodableFields.emoji, value: self.emoji)
+                try d.encode(field: _NewCodableFields.createdAt, value: self.createdAt)
+                if !extraFields.isEmpty {
+                    for (key, value) in extraFields {
+                        try d.encode(key: key, value: value)
+                    }
+                }
+                if let tag = typeTag ?? wireTypeTag {
+                    try d.encode(field: _NewCodableFields._petrelDollarType, value: tag)
+                }
+            }
         }
 
         public func hash(into hasher: inout Hasher) {
@@ -65,42 +240,47 @@ public enum BlueMojiFeedDefs {
             hasher.combine(actor)
             hasher.combine(emoji)
             hasher.combine(createdAt)
+            hasher.combine(extraFields)
         }
 
         public func isEqual(to other: any ATProtocolValue) -> Bool {
             guard let other = other as? Self else { return false }
-            if uri != other.uri {
-                return false
-            }
-            if actor != other.actor {
-                return false
-            }
-            if emoji != other.emoji {
-                return false
-            }
-            if createdAt != other.createdAt {
-                return false
-            }
-            return true
+            return self == other
         }
 
         public static func == (lhs: Self, rhs: Self) -> Bool {
-            return lhs.isEqual(to: rhs)
+            if lhs.uri != rhs.uri {
+                return false
+            }
+            if lhs.actor != rhs.actor {
+                return false
+            }
+            if lhs.emoji != rhs.emoji {
+                return false
+            }
+            if lhs.createdAt != rhs.createdAt {
+                return false
+            }
+            return lhs.extraFields == rhs.extraFields
         }
 
         public func toCBORValue() throws -> Any {
-            var map = OrderedCBORMap()
-            map = map.adding(key: "$type", value: Self.typeIdentifier)
+            var map = OrderedCBORMap(minimumCapacity: 4)
             let uriValue = try uri.toCBORValue()
-            map = map.adding(key: "uri", value: uriValue)
+            map.append(key: "uri", value: uriValue)
             let actorValue = try actor.toCBORValue()
-            map = map.adding(key: "actor", value: actorValue)
+            map.append(key: "actor", value: actorValue)
             let emojiValue = try emoji.toCBORValue()
-            map = map.adding(key: "emoji", value: emojiValue)
+            map.append(key: "emoji", value: emojiValue)
             let createdAtValue = try createdAt.toCBORValue()
-            map = map.adding(key: "createdAt", value: createdAtValue)
-            return map
+            map.append(key: "createdAt", value: createdAtValue)
+            if extraFields.isEmpty, wireTypeTag == nil {
+                return map
+            }
+            return try ATProtoData.addingTypeTag(wireTypeTag, to: ATProtoData.addingExtraFields(extraFields, to: map))
         }
+
+        private static let knownFieldKeys: Swift.Set<String> = ["$type", "uri", "actor", "emoji", "createdAt"]
 
         private enum CodingKeys: String, CodingKey {
             case typeIdentifier = "$type"
@@ -111,50 +291,251 @@ public enum BlueMojiFeedDefs {
         }
     }
 
-    public struct ReactionGroup: ATProtocolCodable, ATProtocolValue {
+    /// Aggregated reactions to a subject, grouped by emoji item URI.
+    public struct ReactionGroup: ATProtocolCodable, ATProtocolValue, _LexiconObjectCodable {
         public static let typeIdentifier = "blue.moji.feed.defs#reactionGroup"
+
         public let emoji: BlueMojiFeedReaction.EmojiRef
         public let count: Int
+        /// AT-URI of the requesting account's reaction record in this group, if any. Enables un-reacting.
         public let viewer: ATProtocolURI?
+        /// Wire fields this Lexicon revision does not declare. They are kept on decode and
+        /// written back on encode, so re-serializing data never drops them.
+        public let extraFields: [String: ATProtoData]
+        @usableFromInline let wireTypeTag: String?
 
         public init(
-            emoji: BlueMojiFeedReaction.EmojiRef, count: Int, viewer: ATProtocolURI?
+            emoji: BlueMojiFeedReaction.EmojiRef,
+            count: Int,
+            viewer: ATProtocolURI? = nil,
+            extraFields: [String: ATProtoData] = [:]
         ) {
             self.emoji = emoji
             self.count = count
             self.viewer = viewer
+            self.extraFields = extraFields
+            wireTypeTag = nil
+        }
+
+        @usableFromInline
+        init(
+            emoji: BlueMojiFeedReaction.EmojiRef,
+            count: Int,
+            viewer: ATProtocolURI?,
+            extraFields: [String: ATProtoData],
+            _wireTypeTag: String?
+        ) {
+            self.emoji = emoji
+            self.count = count
+            self.viewer = viewer
+            self.extraFields = extraFields
+            wireTypeTag = _wireTypeTag
         }
 
         public init(from decoder: Decoder) throws {
-            let container = try decoder.container(keyedBy: CodingKeys.self)
-            do {
-                emoji = try container.decode(BlueMojiFeedReaction.EmojiRef.self, forKey: .emoji)
-            } catch {
-                LogManager.logError("Decoding error for required property 'emoji': \(error)")
-                throw error
-            }
-            do {
-                count = try container.decode(Int.self, forKey: .count)
-            } catch {
-                LogManager.logError("Decoding error for required property 'count': \(error)")
-                throw error
-            }
-            do {
-                viewer = try container.decodeIfPresent(ATProtocolURI.self, forKey: .viewer)
-            } catch {
-                // Forward compatibility: a malformed or unknown-shaped optional field
-                // must not fail the whole response.
-                LogManager.logWarning("Decoding error for optional property 'viewer' — degrading to nil: \(error)")
-                viewer = nil
+            let strict = decoder.isATProtoStrictDecoding
+            if let unionDecoder = decoder as? ATProtoUnionMemberDecoder {
+                self = try .init(
+                    _lexiconContainer: unionDecoder._baseContainer(keyedBy: LexiconCodingKey.self),
+                    strict: strict,
+                    hidingTypeTag: true
+                )
+            } else {
+                self = try .init(
+                    _lexiconContainer: decoder.container(keyedBy: LexiconCodingKey.self),
+                    strict: strict,
+                    hidingTypeTag: false
+                )
             }
         }
 
+        public init(
+            _lexiconContainer container: KeyedDecodingContainer<LexiconCodingKey>,
+            strict: Bool,
+            hidingTypeTag: Bool
+        ) throws {
+            var malformedFields: Swift.Set<String> = []
+            emoji = try container.decode(BlueMojiFeedReaction.EmojiRef.self, forKey: "emoji")
+            count = try container.decode(Int.self, forKey: "count")
+            do {
+                viewer = try container.decodeIfPresent(ATProtocolURI.self, forKey: "viewer", rejectingNull: strict)
+            } catch {
+                guard !strict else { throw error }
+                _LexiconDecodeDiagnostics.optionalPropertyDegraded("viewer", error)
+                viewer = nil
+                malformedFields.insert("viewer")
+            }
+            extraFields = try ATProtoData._decodeExtraFields(from: container, knownKeys: Self.knownFieldKeys, keepingMalformed: malformedFields)
+            wireTypeTag = ATProtoData._decodeTypeTag(from: container, hidingTypeTag: hidingTypeTag)
+        }
+
         public func encode(to encoder: Encoder) throws {
+            try _encode(to: encoder, withTypeTag: nil)
+        }
+
+        public func _encode(to encoder: Encoder, withTypeTag typeTag: String?) throws {
             var container = encoder.container(keyedBy: CodingKeys.self)
-            try container.encode(Self.typeIdentifier, forKey: .typeIdentifier)
             try container.encode(emoji, forKey: .emoji)
             try container.encode(count, forKey: .count)
-            try container.encodeIfPresent(viewer, forKey: .viewer)
+            if let value = viewer {
+                try container.encode(value, forKey: .viewer)
+            }
+            if !extraFields.isEmpty {
+                try ATProtoData.encodeExtraFields(extraFields, to: encoder, unlessSet: hasValue(forField:))
+            }
+            if let tag = typeTag ?? wireTypeTag {
+                try container.encode(tag, forKey: .typeIdentifier)
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @usableFromInline
+        enum _NewCodableFields: JSONOptimizedCodingField {
+            case emoji
+            case count
+            case viewer
+            case _petrelDollarType
+            case _petrelUnknown(String)
+
+            @_transparent
+            @usableFromInline
+            var staticString: StaticString {
+                switch self {
+                case .emoji: "emoji"
+                case .count: "count"
+                case .viewer: "viewer"
+                case ._petrelDollarType: "$type"
+                case ._petrelUnknown: fatalError()
+                }
+            }
+
+            @inlinable
+            static func field(for key: UTF8Span) throws(CodingError.Decoding) -> _NewCodableFields {
+                switch UTF8SpanComparator(key) {
+                case "emoji": .emoji
+                case "count": .count
+                case "viewer": .viewer
+                case "$type": ._petrelDollarType
+                default: ._petrelUnknown(String(copying: key))
+                }
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @inlinable
+        public static func _decodeNewCodable<D: JSONDecoderProtocol & ~Escapable>(
+            from decoder: inout D,
+            hidingTypeTag: Bool
+        ) throws(CodingError.Decoding) -> Self {
+            let strict = _PetrelNewCodableStrictScope.isStrict
+            return try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+                var _nc_emoji: BlueMojiFeedReaction.EmojiRef?
+                var _nc_count: Int?
+                var _nc_viewer: ATProtocolURI?
+                var _ncExtraFields: [String: ATProtoData] = [:]
+                var _ncWireTypeTag: String?
+                var _field: _NewCodableFields?
+                try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
+                    _field = try fieldDecoder.decode(_NewCodableFields.self)
+                } andValue: { valueDecoder throws(CodingError.Decoding) in
+                    switch _field! {
+                    case .emoji:
+                        _nc_emoji = try valueDecoder.decode(BlueMojiFeedReaction.EmojiRef.self)
+                    case .count:
+                        _nc_count = try valueDecoder.decode(Int.self)
+                    case .viewer:
+                        if try valueDecoder.decodeNil() {
+                            if strict {
+                                throw CodingError.dataCorrupted(
+                                    at: valueDecoder.codingPath,
+                                    debugDescription: "Property 'viewer' must not be null"
+                                )
+                            }
+                            _nc_viewer = nil
+                        } else {
+                            switch valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                try d.decode(ATProtocolURI.self)
+                            }) {
+                            case let .success(val):
+                                _nc_viewer = val
+                                _ncExtraFields.removeValue(forKey: "viewer")
+                            case let .failure(err):
+                                if strict {
+                                    throw err
+                                }
+                                _LexiconDecodeDiagnostics.optionalPropertyDegraded("viewer", err)
+                                _nc_viewer = nil
+                                if case let .success(raw) = valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                    try ATProtoData.decode(from: &d)
+                                }) {
+                                    _ncExtraFields["viewer"] = raw
+                                } else {
+                                    _ = try? valueDecoder.decodeJSONPrimitive()
+                                }
+                            }
+                        }
+                    case ._petrelDollarType:
+                        if !hidingTypeTag {
+                            switch valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                try d.decode(String.self)
+                            }) {
+                            case let .success(tag):
+                                _ncWireTypeTag = tag
+                            case .failure:
+                                _PetrelPureDecodeScope.markImpure()
+                            }
+                        }
+                    case let ._petrelUnknown(key):
+                        _ncExtraFields[key] = try ATProtoData.decode(from: &valueDecoder)
+                        _PetrelPureDecodeScope.markImpure()
+                    }
+                }
+                guard let _nc_emoji else {
+                    throw CodingError.keyNotFound(
+                        "emoji",
+                        at: structDecoder.codingPath
+                    )
+                }
+                guard let _nc_count else {
+                    throw CodingError.keyNotFound(
+                        "count",
+                        at: structDecoder.codingPath
+                    )
+                }
+                return Self(
+                    emoji: _nc_emoji,
+                    count: _nc_count,
+                    viewer: _nc_viewer,
+                    extraFields: _ncExtraFields,
+                    _wireTypeTag: _ncWireTypeTag
+                )
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @inlinable
+        public func _encodeNewCodable(
+            to encoder: inout JSONDirectEncoder,
+            withTypeTag typeTag: String?
+        ) throws(CodingError.Encoding) {
+            try encoder.encodeDictionary { d throws(CodingError.Encoding) in
+                try d.encode(field: _NewCodableFields.emoji, value: self.emoji)
+                try d.encode(field: _NewCodableFields.count, value: self.count)
+                if let value = self.viewer {
+                    try d.encode(field: _NewCodableFields.viewer, value: value)
+                }
+                if !extraFields.isEmpty {
+                    for (key, value) in extraFields {
+                        if hasValue(forField: key) {
+                            continue
+                        }
+                        try d.encode(key: key, value: value)
+                    }
+                }
+                if let tag = typeTag ?? wireTypeTag {
+                    try d.encode(field: _NewCodableFields._petrelDollarType, value: tag)
+                }
+            }
         }
 
         public func hash(into hasher: inout Hasher) {
@@ -165,38 +546,55 @@ public enum BlueMojiFeedDefs {
             } else {
                 hasher.combine(nil as Int?)
             }
+            hasher.combine(extraFields)
         }
 
         public func isEqual(to other: any ATProtocolValue) -> Bool {
             guard let other = other as? Self else { return false }
-            if emoji != other.emoji {
-                return false
-            }
-            if count != other.count {
-                return false
-            }
-            if viewer != other.viewer {
-                return false
-            }
-            return true
+            return self == other
         }
 
         public static func == (lhs: Self, rhs: Self) -> Bool {
-            return lhs.isEqual(to: rhs)
+            if lhs.emoji != rhs.emoji {
+                return false
+            }
+            if lhs.count != rhs.count {
+                return false
+            }
+            if lhs.viewer != rhs.viewer {
+                return false
+            }
+            return lhs.extraFields == rhs.extraFields
         }
 
         public func toCBORValue() throws -> Any {
-            var map = OrderedCBORMap()
-            map = map.adding(key: "$type", value: Self.typeIdentifier)
+            var map = OrderedCBORMap(minimumCapacity: 3)
             let emojiValue = try emoji.toCBORValue()
-            map = map.adding(key: "emoji", value: emojiValue)
+            map.append(key: "emoji", value: emojiValue)
             let countValue = try count.toCBORValue()
-            map = map.adding(key: "count", value: countValue)
+            map.append(key: "count", value: countValue)
             if let value = viewer {
                 let viewerValue = try value.toCBORValue()
-                map = map.adding(key: "viewer", value: viewerValue)
+                map.append(key: "viewer", value: viewerValue)
             }
-            return map
+            if extraFields.isEmpty, wireTypeTag == nil {
+                return map
+            }
+            return try ATProtoData.addingTypeTag(wireTypeTag, to: ATProtoData.addingExtraFields(extraFields, to: map, unlessSet: hasValue(forField:)))
+        }
+
+        private static let knownFieldKeys: Swift.Set<String> = ["$type", "emoji", "count", "viewer"]
+
+        /// Whether this value writes the wire field `name` itself. An extra field of the
+        /// same name (a malformed value kept from decoding) is written only when it is not.
+        @usableFromInline
+        func hasValue(forField name: String) -> Bool {
+            switch name {
+            case "emoji": return true
+            case "count": return true
+            case "viewer": return viewer != nil
+            default: return false
+            }
         }
 
         private enum CodingKeys: String, CodingKey {
@@ -207,3 +605,9 @@ public enum BlueMojiFeedDefs {
         }
     }
 }
+
+@available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+extension BlueMojiFeedDefs.ReactionView: _LexiconObjectNewCodable {}
+
+@available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+extension BlueMojiFeedDefs.ReactionGroup: _LexiconObjectNewCodable {}

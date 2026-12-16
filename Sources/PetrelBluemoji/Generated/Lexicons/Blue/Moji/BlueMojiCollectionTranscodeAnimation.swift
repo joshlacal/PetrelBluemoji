@@ -4,30 +4,132 @@ import Petrel
 
 // lexicon: 1, id: blue.moji.collection.transcodeAnimation
 
-public enum BlueMojiCollectionTranscodeAnimation {
+/// Server-side utility: transcodes an uploaded APNG (or other ffmpeg-readable animated image) into properly-sized animated WebP renditions, sidestepping imgproxy's lack of APNG support (see RFC 0001 / imgproxy#1222) by never storing raw APNG in the first place. Pure transcode — does not touch the PDS or write any record; the caller uploads the returned bytes via dev.hatk.uploadBlob itself, same as any other format. Input/output are base64 JSON, not raw bytes, because this AppView's custom-procedure dispatch always JSON-parses the request body (only the built-in dev.hatk.uploadBlob gets raw-body handling).
+public struct BlueMojiCollectionTranscodeAnimation {
     public static let typeIdentifier = "blue.moji.collection.transcodeAnimation"
-    public struct Input: ATProtocolCodable {
+
+    public struct Input: ATProtocolCodable, _LexiconObjectCodable {
+        /// Base64-encoded source file bytes (e.g. an APNG).
         public let data: String
 
-        /// Standard public initializer
-        public init(data: String) {
+        public init(
+            data: String
+        ) {
             self.data = data
         }
 
         public init(from decoder: Decoder) throws {
-            let container = try decoder.container(keyedBy: CodingKeys.self)
-            data = try container.decode(String.self, forKey: .data)
+            let strict = decoder.isATProtoStrictDecoding
+            if let unionDecoder = decoder as? ATProtoUnionMemberDecoder {
+                self = try .init(
+                    _lexiconContainer: unionDecoder._baseContainer(keyedBy: LexiconCodingKey.self),
+                    strict: strict,
+                    hidingTypeTag: true
+                )
+            } else {
+                self = try .init(
+                    _lexiconContainer: decoder.container(keyedBy: LexiconCodingKey.self),
+                    strict: strict,
+                    hidingTypeTag: false
+                )
+            }
+        }
+
+        public init(
+            _lexiconContainer container: KeyedDecodingContainer<LexiconCodingKey>,
+            strict _: Bool,
+            hidingTypeTag _: Bool
+        ) throws {
+            data = try container.decode(String.self, forKey: "data")
         }
 
         public func encode(to encoder: Encoder) throws {
+            try _encode(to: encoder, withTypeTag: nil)
+        }
+
+        public func _encode(to encoder: Encoder, withTypeTag _: String?) throws {
             var container = encoder.container(keyedBy: CodingKeys.self)
             try container.encode(data, forKey: .data)
         }
 
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @usableFromInline
+        enum _NewCodableFields: JSONOptimizedCodingField {
+            case data
+            case _petrelDollarType
+            case _petrelUnknown
+
+            @_transparent
+            @usableFromInline
+            var staticString: StaticString {
+                switch self {
+                case .data: "data"
+                case ._petrelDollarType: "$type"
+                case ._petrelUnknown: fatalError()
+                }
+            }
+
+            @inlinable
+            static func field(for key: UTF8Span) throws(CodingError.Decoding) -> _NewCodableFields {
+                switch UTF8SpanComparator(key) {
+                case "data": .data
+                case "$type": ._petrelDollarType
+                default: ._petrelUnknown
+                }
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @inlinable
+        public static func _decodeNewCodable<D: JSONDecoderProtocol & ~Escapable>(
+            from decoder: inout D,
+            hidingTypeTag _: Bool
+        ) throws(CodingError.Decoding) -> Self {
+            return try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+                var _nc_data: String?
+                var _field: _NewCodableFields?
+                try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
+                    _field = try fieldDecoder.decode(_NewCodableFields.self)
+                } andValue: { valueDecoder throws(CodingError.Decoding) in
+                    switch _field! {
+                    case .data:
+                        _nc_data = try valueDecoder.decode(String.self)
+                    case ._petrelDollarType:
+                        break
+                    case ._petrelUnknown:
+                        break
+                    }
+                }
+                guard let _nc_data else {
+                    throw CodingError.keyNotFound(
+                        "data",
+                        at: structDecoder.codingPath
+                    )
+                }
+                return Self(
+                    data: _nc_data
+                )
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @inlinable
+        public func _encodeNewCodable(
+            to encoder: inout JSONDirectEncoder,
+            withTypeTag typeTag: String?
+        ) throws(CodingError.Encoding) {
+            try encoder.encodeDictionary { d throws(CodingError.Encoding) in
+                try d.encode(field: _NewCodableFields.data, value: self.data)
+                if let typeTag {
+                    try d.encode(field: _NewCodableFields._petrelDollarType, value: typeTag)
+                }
+            }
+        }
+
         public func toCBORValue() throws -> Any {
-            var map = OrderedCBORMap()
+            var map = OrderedCBORMap(minimumCapacity: 1)
             let dataValue = try data.toCBORValue()
-            map = map.adding(key: "data", value: dataValue)
+            map.append(key: "data", value: dataValue)
             return map
         }
 
@@ -36,68 +138,205 @@ public enum BlueMojiCollectionTranscodeAnimation {
         }
     }
 
-    public struct Output: ATProtocolCodable {
+    public struct Output: ATProtocolCodable, _LexiconObjectCodable {
+        /// Base64-encoded 128x128 animated WebP, for the inline formats_v1#webp_128 slot.
         public let webp128: String?
-
+        /// Base64-encoded 512x512 animated WebP, for the stickerFormats_v0#webp_512 slot.
         public let webp512: String?
 
-        /// Standard public initializer
         public init(
             webp128: String? = nil,
-
             webp512: String? = nil
-
         ) {
             self.webp128 = webp128
-
             self.webp512 = webp512
         }
 
         public init(from decoder: Decoder) throws {
-            let container = try decoder.container(keyedBy: CodingKeys.self)
+            let strict = decoder.isATProtoStrictDecoding
+            if let unionDecoder = decoder as? ATProtoUnionMemberDecoder {
+                self = try .init(
+                    _lexiconContainer: unionDecoder._baseContainer(keyedBy: LexiconCodingKey.self),
+                    strict: strict,
+                    hidingTypeTag: true
+                )
+            } else {
+                self = try .init(
+                    _lexiconContainer: decoder.container(keyedBy: LexiconCodingKey.self),
+                    strict: strict,
+                    hidingTypeTag: false
+                )
+            }
+        }
 
+        public init(
+            _lexiconContainer container: KeyedDecodingContainer<LexiconCodingKey>,
+            strict: Bool,
+            hidingTypeTag _: Bool
+        ) throws {
             do {
-                webp128 = try container.decodeIfPresent(String.self, forKey: .webp128)
+                webp128 = try container.decodeIfPresent(String.self, forKey: "webp128", rejectingNull: strict)
             } catch {
-                // Forward compatibility: a malformed optional field must not fail the whole response.
-                LogManager.logWarning("Decoding error for optional property 'webp128' — degrading to nil: \(error)")
+                guard !strict else { throw error }
+                _LexiconDecodeDiagnostics.optionalPropertyDegraded("webp128", error)
                 webp128 = nil
             }
-
             do {
-                webp512 = try container.decodeIfPresent(String.self, forKey: .webp512)
+                webp512 = try container.decodeIfPresent(String.self, forKey: "webp512", rejectingNull: strict)
             } catch {
-                // Forward compatibility: a malformed optional field must not fail the whole response.
-                LogManager.logWarning("Decoding error for optional property 'webp512' — degrading to nil: \(error)")
+                guard !strict else { throw error }
+                _LexiconDecodeDiagnostics.optionalPropertyDegraded("webp512", error)
                 webp512 = nil
             }
         }
 
         public func encode(to encoder: Encoder) throws {
+            try _encode(to: encoder, withTypeTag: nil)
+        }
+
+        public func _encode(to encoder: Encoder, withTypeTag _: String?) throws {
             var container = encoder.container(keyedBy: CodingKeys.self)
+            if let value = webp128 {
+                try container.encode(value, forKey: .webp128)
+            }
+            if let value = webp512 {
+                try container.encode(value, forKey: .webp512)
+            }
+        }
 
-            // Encode optional property even if it's an empty array
-            try container.encodeIfPresent(webp128, forKey: .webp128)
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @usableFromInline
+        enum _NewCodableFields: JSONOptimizedCodingField {
+            case webp128
+            case webp512
+            case _petrelDollarType
+            case _petrelUnknown
 
-            // Encode optional property even if it's an empty array
-            try container.encodeIfPresent(webp512, forKey: .webp512)
+            @_transparent
+            @usableFromInline
+            var staticString: StaticString {
+                switch self {
+                case .webp128: "webp128"
+                case .webp512: "webp512"
+                case ._petrelDollarType: "$type"
+                case ._petrelUnknown: fatalError()
+                }
+            }
+
+            @inlinable
+            static func field(for key: UTF8Span) throws(CodingError.Decoding) -> _NewCodableFields {
+                switch UTF8SpanComparator(key) {
+                case "webp128": .webp128
+                case "webp512": .webp512
+                case "$type": ._petrelDollarType
+                default: ._petrelUnknown
+                }
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @inlinable
+        public static func _decodeNewCodable<D: JSONDecoderProtocol & ~Escapable>(
+            from decoder: inout D,
+            hidingTypeTag _: Bool
+        ) throws(CodingError.Decoding) -> Self {
+            let strict = _PetrelNewCodableStrictScope.isStrict
+            return try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+                var _nc_webp128: String?
+                var _nc_webp512: String?
+                var _field: _NewCodableFields?
+                try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
+                    _field = try fieldDecoder.decode(_NewCodableFields.self)
+                } andValue: { valueDecoder throws(CodingError.Decoding) in
+                    switch _field! {
+                    case .webp128:
+                        if try valueDecoder.decodeNil() {
+                            if strict {
+                                throw CodingError.dataCorrupted(
+                                    at: valueDecoder.codingPath,
+                                    debugDescription: "Property 'webp128' must not be null"
+                                )
+                            }
+                            _nc_webp128 = nil
+                        } else {
+                            switch valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                try d.decode(String.self)
+                            }) {
+                            case let .success(val):
+                                _nc_webp128 = val
+                            case let .failure(err):
+                                if strict {
+                                    throw err
+                                }
+                                _LexiconDecodeDiagnostics.optionalPropertyDegraded("webp128", err)
+                                _nc_webp128 = nil
+                            }
+                        }
+                    case .webp512:
+                        if try valueDecoder.decodeNil() {
+                            if strict {
+                                throw CodingError.dataCorrupted(
+                                    at: valueDecoder.codingPath,
+                                    debugDescription: "Property 'webp512' must not be null"
+                                )
+                            }
+                            _nc_webp512 = nil
+                        } else {
+                            switch valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
+                                try d.decode(String.self)
+                            }) {
+                            case let .success(val):
+                                _nc_webp512 = val
+                            case let .failure(err):
+                                if strict {
+                                    throw err
+                                }
+                                _LexiconDecodeDiagnostics.optionalPropertyDegraded("webp512", err)
+                                _nc_webp512 = nil
+                            }
+                        }
+                    case ._petrelDollarType:
+                        break
+                    case ._petrelUnknown:
+                        break
+                    }
+                }
+                return Self(
+                    webp128: _nc_webp128,
+                    webp512: _nc_webp512
+                )
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @inlinable
+        public func _encodeNewCodable(
+            to encoder: inout JSONDirectEncoder,
+            withTypeTag typeTag: String?
+        ) throws(CodingError.Encoding) {
+            try encoder.encodeDictionary { d throws(CodingError.Encoding) in
+                if let value = self.webp128 {
+                    try d.encode(field: _NewCodableFields.webp128, value: value)
+                }
+                if let value = self.webp512 {
+                    try d.encode(field: _NewCodableFields.webp512, value: value)
+                }
+                if let typeTag {
+                    try d.encode(field: _NewCodableFields._petrelDollarType, value: typeTag)
+                }
+            }
         }
 
         public func toCBORValue() throws -> Any {
-            var map = OrderedCBORMap()
-
+            var map = OrderedCBORMap(minimumCapacity: 2)
             if let value = webp128 {
-                // Encode optional property even if it's an empty array for CBOR
                 let webp128Value = try value.toCBORValue()
-                map = map.adding(key: "webp128", value: webp128Value)
+                map.append(key: "webp128", value: webp128Value)
             }
-
             if let value = webp512 {
-                // Encode optional property even if it's an empty array for CBOR
                 let webp512Value = try value.toCBORValue()
-                map = map.adding(key: "webp512", value: webp512Value)
+                map.append(key: "webp512", value: webp512Value)
             }
-
             return map
         }
 
@@ -111,13 +350,12 @@ public enum BlueMojiCollectionTranscodeAnimation {
 public extension ATProtoClient.Blue.Moji.Collection {
     // MARK: - transcodeAnimation
 
-    // Server-side utility: transcodes an uploaded APNG (or other ffmpeg-readable animated image) into properly-sized animated WebP renditions, sidestepping imgproxy's lack of APNG support (see RFC 0001 / imgproxy#1222) by never storing raw APNG in the first place. Pure transcode — does not touch the PDS or write any record; the caller uploads the returned bytes via dev.hatk.uploadBlob itself, same as any other format. Input/output are base64 JSON, not raw bytes, because this AppView's custom-procedure dispatch always JSON-parses the request body (only the built-in dev.hatk.uploadBlob gets raw-body handling).
-    //
-    // - Parameter input: The input parameters for the request
-
+    /// Server-side utility: transcodes an uploaded APNG (or other ffmpeg-readable animated image) into properly-sized animated WebP renditions, sidestepping imgproxy's lack of APNG support (see RFC 0001 / imgproxy#1222) by never storing raw APNG in the first place. Pure transcode — does not touch the PDS or write any record; the caller uploads the returned bytes via dev.hatk.uploadBlob itself, same as any other format. Input/output are base64 JSON, not raw bytes, because this AppView's custom-procedure dispatch always JSON-parses the request body (only the built-in dev.hatk.uploadBlob gets raw-body handling).
     ///
-    /// - Returns: A tuple containing the HTTP response code and the decoded response data
-    /// - Throws: NetworkError if the request fails or the response cannot be processed
+    /// - Parameters:
+    ///   - input: The request body
+    /// - Returns: The HTTP status code (always 2xx) and the decoded response body.
+    /// - Throws: `ATProtoXRPCError` for a non-2xx response (its `error` and `message` are the server's `{error, message}` body), `XRPCResponseDecodingError` when a 2xx body does not match the output schema, and `NetworkError` for transport failures.
     func transcodeAnimation(
         input: BlueMojiCollectionTranscodeAnimation.Input
 
@@ -130,7 +368,15 @@ public extension ATProtoClient.Blue.Moji.Collection {
 
         headers["Accept"] = "application/json"
 
-        let requestData: Data? = try JSONEncoder().encode(input)
+        let requestData: Data?
+
+        if #available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *),
+           _PetrelSerializationBackendControl.shouldUseNewCodable
+        {
+            requestData = try PetrelJSON.encodeNewCodable(input)
+        } else {
+            requestData = try JSONEncoder().encode(input)
+        }
 
         let queryItems: [URLQueryItem]? = nil
 
@@ -145,34 +391,39 @@ public extension ATProtoClient.Blue.Moji.Collection {
         // Determine service DID for this endpoint
         let serviceDID = await networkService.getServiceDID(for: "blue.moji.collection.transcodeAnimation")
         let proxyHeaders = serviceDID.map { ["atproto-proxy": $0] }
-        let (responseData, response) = try await networkService.performRequest(urlRequest, skipTokenRefresh: false, additionalHeaders: proxyHeaders)
+        let (responseData, response) = try await networkService.performRequestReturningHTTPErrorResponses(urlRequest, skipTokenRefresh: false, additionalHeaders: proxyHeaders)
         let responseCode = response.statusCode
 
-        // Only validate Content-Type and decode on success. Error responses
-        // (4xx/5xx) may have missing or different Content-Type headers and
-        // are handled by the caller via the status code.
-        if (200 ... 299).contains(responseCode) {
-            guard let contentType = response.allHeaderFields["Content-Type"] as? String else {
-                throw NetworkError.invalidContentType(expected: "application/json", actual: "nil")
-            }
+        guard (200 ... 299).contains(responseCode) else {
+            throw ATProtoErrorParser.xrpcError(data: responseData, response: response)
+        }
 
-            if !contentType.lowercased().contains("application/json") {
-                throw NetworkError.invalidContentType(expected: "application/json", actual: contentType)
-            }
+        guard let contentType = response.value(forHTTPHeaderField: "Content-Type") else {
+            throw NetworkError.invalidContentType(expected: "application/json", actual: "nil")
+        }
 
-            do {
-                let decoder = JSONDecoder()
-                let decodedData = try decoder.decode(BlueMojiCollectionTranscodeAnimation.Output.self, from: responseData)
+        if !contentType.lowercased().contains("application/json") {
+            throw NetworkError.invalidContentType(expected: "application/json", actual: contentType)
+        }
 
-                return (responseCode, decodedData)
-            } catch {
-                // Log the decoding error for debugging but still return the response code
-                LogManager.logError("Failed to decode successful response for blue.moji.collection.transcodeAnimation: \(error)")
-                return (responseCode, nil)
+        do {
+            let decodedData: BlueMojiCollectionTranscodeAnimation.Output
+            if #available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *),
+               _PetrelSerializationBackendControl.shouldUseNewCodable
+            {
+                decodedData = try PetrelJSON.decodeNewCodable(BlueMojiCollectionTranscodeAnimation.Output.self, from: responseData)
+            } else {
+                decodedData = try JSONDecoder().decode(BlueMojiCollectionTranscodeAnimation.Output.self, from: responseData)
             }
-        } else {
-            // Don't try to decode unknown or malformed error responses as success types
-            return (responseCode, nil)
+            return (responseCode, decodedData)
+        } catch {
+            throw XRPCResponseDecodingError(endpoint: endpoint, statusCode: responseCode, underlying: error)
         }
     }
 }
+
+@available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+extension BlueMojiCollectionTranscodeAnimation.Input: _LexiconObjectNewCodable {}
+
+@available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+extension BlueMojiCollectionTranscodeAnimation.Output: _LexiconObjectNewCodable {}
