@@ -4,7 +4,7 @@ PetrelBluemoji adds Swift types and client methods for Bluemoji emoji packs, col
 
 ## Add Bluemoji to your app
 
-Add `https://github.com/joshlacal/PetrelBluemoji.git` as a Swift package dependency and link the `PetrelBluemoji` product to your target. The overlay’s manifest requires Petrel 1.x starting at 1.0.1. If your app also declares Petrel, its version requirement must overlap that range. [Package manifest](Package.swift)
+Add `https://github.com/joshlacal/PetrelBluemoji.git` as a Swift package dependency and link the `PetrelBluemoji` product to your target. This revision uses Swift tools 6.4 and Petrel 3.x starting at 3.1.0. Earlier PetrelBluemoji 0.1.x releases support Petrel 1.x. If your app also declares Petrel, its version requirement must overlap that range. [Package manifest](Package.swift)
 
 Import `PetrelBluemoji` where you call methods such as `client.blue.moji.packs.getPack(input:)`. Call `PetrelBluemojiLexicons.register()` once at startup before decoding core responses that may contain Bluemoji records. This lets Petrel decode those records as their generated Swift types. [API reference](https://joshlacal.github.io/PetrelBluemoji/documentation/petrelbluemoji/)
 

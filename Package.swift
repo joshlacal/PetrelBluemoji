@@ -1,15 +1,19 @@
-// swift-tools-version: 6.0
+// swift-tools-version: 6.4
 import PackageDescription
 
 let package = Package(
   name: "PetrelBluemoji",
   platforms: [.iOS(.v18), .macOS(.v15)],
   products: [.library(name: "PetrelBluemoji", targets: ["PetrelBluemoji"])],
-  dependencies: [.package(url: "https://github.com/joshlacal/Petrel.git", from: "1.0.1")],
+  dependencies: [.package(url: "https://github.com/joshlacal/Petrel.git", from: "3.1.0")],
   targets: [
     .target(
       name: "PetrelBluemoji",
       dependencies: [.product(name: "Petrel", package: "Petrel")],
       path: "Sources/PetrelBluemoji"),
+    .testTarget(name: "PetrelBluemojiTests", dependencies: [
+      "PetrelBluemoji",
+      .product(name: "Petrel", package: "Petrel"),
+    ]),
   ]
 )
