@@ -7,6 +7,7 @@ import Petrel
 /// Get a list of Bluemoji packs created by the actor.
 public struct BlueMojiPacksGetActorPacks {
     public static let typeIdentifier = "blue.moji.packs.getActorPacks"
+    public static let typeNSID = NSID(_validatedNSID: "blue.moji.packs.getActorPacks", authority: "blue.moji.packs", name: "getActorPacks")
 
     public struct Parameters: Parametrizable {
         public let actor: ATIdentifier
@@ -22,6 +23,15 @@ public struct BlueMojiPacksGetActorPacks {
             self.limit = limit
             self.cursor = cursor
         }
+
+        public func asQueryItems() -> [URLQueryItem] {
+            var queryItems: [URLQueryItem] = []
+            queryItems.reserveCapacity(1)
+            QueryParameterEncoder.append(actor, name: "actor", to: &queryItems)
+            QueryParameterEncoder.append(limit, name: "limit", to: &queryItems)
+            QueryParameterEncoder.append(cursor, name: "cursor", to: &queryItems)
+            return queryItems
+        }
     }
 
     public struct Output: ATProtocolCodable, _LexiconObjectCodable {
@@ -36,6 +46,7 @@ public struct BlueMojiPacksGetActorPacks {
             self.packs = packs
         }
 
+        @_optimize(size)
         public init(from decoder: Decoder) throws {
             let strict = decoder.isATProtoStrictDecoding
             if let unionDecoder = decoder as? ATProtoUnionMemberDecoder {
@@ -53,114 +64,114 @@ public struct BlueMojiPacksGetActorPacks {
             }
         }
 
+        @_optimize(size)
         public init(
             _lexiconContainer container: KeyedDecodingContainer<LexiconCodingKey>,
             strict: Bool,
             hidingTypeTag _: Bool
         ) throws {
-            do {
-                cursor = try container.decodeIfPresent(String.self, forKey: "cursor", rejectingNull: strict)
-            } catch {
-                guard !strict else { throw error }
-                _LexiconDecodeDiagnostics.optionalPropertyDegraded("cursor", error)
-                cursor = nil
-            }
+            cursor = try container.decodeOptionalLenient(String.self, forKey: "cursor", strict: strict, rejectingNull: true)
             packs = try container.decode([BlueMojiPacksDefs.PackViewBasic].self, forKey: "packs")
         }
 
+        @_optimize(size)
         public func encode(to encoder: Encoder) throws {
             try _encode(to: encoder, withTypeTag: nil)
         }
 
-        public func _encode(to encoder: Encoder, withTypeTag _: String?) throws {
-            var container = encoder.container(keyedBy: CodingKeys.self)
+        @_optimize(size)
+        public func _encode(to encoder: Encoder, withTypeTag typeTag: String?) throws {
+            var container = encoder.container(keyedBy: LexiconCodingKey.self)
             if let value = cursor {
-                try container.encode(value, forKey: .cursor)
+                try container.encode(value, forKey: "cursor")
             }
-            try container.encode(packs, forKey: .packs)
+            try container.encode(packs, forKey: "packs")
         }
 
         @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-        @usableFromInline
-        enum _NewCodableFields: JSONOptimizedCodingField {
+        enum _NewCodableFields: JSONOptimizedCodingField, _JSONRawKeyDecodingField, Equatable {
             case cursor
             case packs
             case _petrelDollarType
             case _petrelUnknown
 
             @_transparent
-            @usableFromInline
             var staticString: StaticString {
                 switch self {
                 case .cursor: "cursor"
                 case .packs: "packs"
                 case ._petrelDollarType: "$type"
-                case ._petrelUnknown: fatalError()
+                // Decode-only classification: decode reads raw keys, and generated encoders never
+                // encode `._petrelUnknown` (generator test `test_no_reachable_fatal_errors`).
+                case ._petrelUnknown: "$petrelUnknownField"
                 }
             }
 
-            @inlinable
-            static func field(for key: UTF8Span) throws(CodingError.Decoding) -> _NewCodableFields {
-                switch UTF8SpanComparator(key) {
-                case "cursor": .cursor
-                case "packs": .packs
-                case "$type": ._petrelDollarType
-                default: ._petrelUnknown
-                }
+            @inline(never)
+            static func _fieldRawBytes(_ _base: UnsafePointer<UInt8>, count _count: Int) throws(CodingError.Decoding) -> _NewCodableFields {
+                #if _endian(little)
+                    switch _count {
+                    case 5:
+                        switch _NewCodableMacroSupport.loadPacked5to7(_base, count: 5) {
+                        case 0x736B_6361_6B63_6170: return Self.packs
+                        case 0x6570_7974_7079_7424: return Self._petrelDollarType
+                        default: break
+                        }
+                    case 6:
+                        if _NewCodableMacroSupport.loadPacked5to7(_base, count: 6) == 0x726F_7372_7372_7563 { return Self.cursor }
+                    default: break
+                    }
+                    return _petrelUnknown
+                #else
+                    switch _count {
+                    case 5:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "packs", count: 5) { return Self.packs }
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "$type", count: 5) { return Self._petrelDollarType }
+                    case 6:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "cursor", count: 6) { return Self.cursor }
+                    default: break
+                    }
+                    return _petrelUnknown
+                #endif
             }
         }
 
         @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-        @inlinable
-        public static func _decodeNewCodable<D: JSONDecoderProtocol & ~Escapable>(
-            from decoder: inout D,
+        @_optimize(size)
+        public static func _decodeNewCodable(
+            from decoder: inout JSONParserDecoder,
             hidingTypeTag _: Bool
         ) throws(CodingError.Decoding) -> Self {
             let strict = _PetrelNewCodableStrictScope.isStrict
-            return try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            return try decoder._decodeStructFast { _d, _c throws(CodingError.Decoding) in
                 var _nc_cursor: String?
                 var _nc_packs: [BlueMojiPacksDefs.PackViewBasic]?
-                var _field: _NewCodableFields?
-                try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
-                    _field = try fieldDecoder.decode(_NewCodableFields.self)
-                } andValue: { valueDecoder throws(CodingError.Decoding) in
-                    switch _field! {
+                var _ncSeen: UInt32 = 0
+                while _c.hasMore {
+                    switch try _d._readFieldKey(_NewCodableFields.self) {
                     case .cursor:
-                        if try valueDecoder.decodeNil() {
-                            if strict {
-                                throw CodingError.dataCorrupted(
-                                    at: valueDecoder.codingPath,
-                                    debugDescription: "Property 'cursor' must not be null"
-                                )
-                            }
-                            _nc_cursor = nil
+                        if (_ncSeen & (1 << 0)) != 0 {
+                            try _d._skipUnknownValue(&_c)
                         } else {
-                            switch valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
-                                try d.decode(String.self)
-                            }) {
-                            case let .success(val):
-                                _nc_cursor = val
-                            case let .failure(err):
-                                if strict {
-                                    throw err
-                                }
-                                _LexiconDecodeDiagnostics.optionalPropertyDegraded("cursor", err)
-                                _nc_cursor = nil
-                            }
+                            _ncSeen |= 1 << 0
+                            _nc_cursor = try _LexiconNewCodableHelpers.decodeOptionalLenientNoExtraFast(String.self, name: "cursor", from: &_d, cursor: &_c, strict: strict, rejectingNull: true)
                         }
                     case .packs:
-                        _nc_packs = try valueDecoder.decode([BlueMojiPacksDefs.PackViewBasic].self)
+                        if (_ncSeen & (1 << 1)) != 0 {
+                            try _d._skipUnknownValue(&_c)
+                        } else {
+                            _ncSeen |= 1 << 1
+                            _nc_packs = try _d.decode([BlueMojiPacksDefs.PackViewBasic].self)
+                        }
                     case ._petrelDollarType:
-                        break
+                        try _d._skipUnknownValue(&_c)
                     case ._petrelUnknown:
-                        break
+                        try _d._skipUnknownValue(&_c)
                     }
+                    _c.hasMore = try _d._advanceObjectField(&_c)
                 }
                 guard let _nc_packs else {
-                    throw CodingError.keyNotFound(
-                        "packs",
-                        at: structDecoder.codingPath
-                    )
+                    try _LexiconNewCodableHelpers.throwMissingRequiredField("packs", at: _d.codingPath)
                 }
                 return Self(
                     cursor: _nc_cursor,
@@ -170,7 +181,7 @@ public struct BlueMojiPacksGetActorPacks {
         }
 
         @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-        @inlinable
+        @_optimize(size)
         public func _encodeNewCodable(
             to encoder: inout JSONDirectEncoder,
             withTypeTag typeTag: String?
@@ -181,25 +192,9 @@ public struct BlueMojiPacksGetActorPacks {
                 }
                 try d.encode(field: _NewCodableFields.packs, value: self.packs)
                 if let typeTag {
-                    try d.encode(field: _NewCodableFields._petrelDollarType, value: typeTag)
+                    try d._encodePreformatted(",\"$type\":", value: typeTag)
                 }
             }
-        }
-
-        public func toCBORValue() throws -> Any {
-            var map = OrderedCBORMap(minimumCapacity: 2)
-            if let value = cursor {
-                let cursorValue = try value.toCBORValue()
-                map.append(key: "cursor", value: cursorValue)
-            }
-            let packsValue = try packs.toCBORValue()
-            map.append(key: "packs", value: packsValue)
-            return map
-        }
-
-        private enum CodingKeys: String, CodingKey {
-            case cursor
-            case packs
         }
     }
 }
@@ -269,3 +264,21 @@ extension BlueMojiPacksGetActorPacks.Output: XRPCCursorPaginatedOutput {}
 
 @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
 extension BlueMojiPacksGetActorPacks.Output: _LexiconObjectNewCodable {}
+
+extension BlueMojiPacksGetActorPacks.Output: _PetrelFastJSONCodable {
+    @_optimize(size)
+    public static func _petrelFastDecodeJSON(from data: Data) throws -> Self? {
+        if #available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *) {
+            return try PetrelJSON._fastDecodeHook(Self.self, from: data)
+        }
+        return nil
+    }
+
+    @_optimize(size)
+    public func _petrelFastEncodeJSON() throws -> Data? {
+        if #available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *) {
+            return try PetrelJSON._fastEncodeHook(self)
+        }
+        return nil
+    }
+}
