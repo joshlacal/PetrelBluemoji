@@ -7,6 +7,7 @@ import Petrel
 /// Get a single emoji from a repository. Requires auth.
 public struct BlueMojiCollectionGetItem {
     public static let typeIdentifier = "blue.moji.collection.getItem"
+    public static let typeNSID = NSID(_validatedNSID: "blue.moji.collection.getItem", authority: "blue.moji.collection", name: "getItem")
 
     public struct Parameters: Parametrizable {
         public let repo: ATIdentifier
@@ -18,6 +19,14 @@ public struct BlueMojiCollectionGetItem {
         ) {
             self.repo = repo
             self.name = name
+        }
+
+        public func asQueryItems() -> [URLQueryItem] {
+            var queryItems: [URLQueryItem] = []
+            queryItems.reserveCapacity(2)
+            QueryParameterEncoder.append(repo, name: "repo", to: &queryItems)
+            QueryParameterEncoder.append(name, name: "name", to: &queryItems)
+            return queryItems
         }
     }
 
@@ -33,6 +42,7 @@ public struct BlueMojiCollectionGetItem {
             self.item = item
         }
 
+        @_optimize(size)
         public init(from decoder: Decoder) throws {
             let strict = decoder.isATProtoStrictDecoding
             if let unionDecoder = decoder as? ATProtoUnionMemberDecoder {
@@ -50,6 +60,7 @@ public struct BlueMojiCollectionGetItem {
             }
         }
 
+        @_optimize(size)
         public init(
             _lexiconContainer container: KeyedDecodingContainer<LexiconCodingKey>,
             strict _: Bool,
@@ -59,116 +70,125 @@ public struct BlueMojiCollectionGetItem {
             item = try container.decode(BlueMojiCollectionItem.ItemView.self, forKey: "item")
         }
 
+        @_optimize(size)
         public func encode(to encoder: Encoder) throws {
             try _encode(to: encoder, withTypeTag: nil)
         }
 
-        public func _encode(to encoder: Encoder, withTypeTag _: String?) throws {
-            var container = encoder.container(keyedBy: CodingKeys.self)
-            try container.encode(uri, forKey: .uri)
-            try container.encode(item, forKey: .item)
+        @_optimize(size)
+        public func _encode(to encoder: Encoder, withTypeTag typeTag: String?) throws {
+            var container = encoder.container(keyedBy: LexiconCodingKey.self)
+            try container.encode(uri, forKey: "uri")
+            try container.encode(item, forKey: "item")
         }
 
         @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-        @usableFromInline
-        enum _NewCodableFields: JSONOptimizedCodingField {
+        enum _NewCodableFields: JSONOptimizedCodingField, _JSONRawKeyDecodingField, Equatable {
             case uri
             case item
             case _petrelDollarType
             case _petrelUnknown
 
             @_transparent
-            @usableFromInline
             var staticString: StaticString {
                 switch self {
                 case .uri: "uri"
                 case .item: "item"
                 case ._petrelDollarType: "$type"
-                case ._petrelUnknown: fatalError()
+                // Decode-only classification: decode reads raw keys, and generated encoders never
+                // encode `._petrelUnknown` (generator test `test_no_reachable_fatal_errors`).
+                case ._petrelUnknown: "$petrelUnknownField"
                 }
             }
 
-            @inlinable
-            static func field(for key: UTF8Span) throws(CodingError.Decoding) -> _NewCodableFields {
-                switch UTF8SpanComparator(key) {
-                case "uri": .uri
-                case "item": .item
-                case "$type": ._petrelDollarType
-                default: ._petrelUnknown
-                }
+            @inline(never)
+            static func _fieldRawBytes(_ _base: UnsafePointer<UInt8>, count _count: Int) throws(CodingError.Decoding) -> _NewCodableFields {
+                #if _endian(little)
+                    switch _count {
+                    case 3:
+                        if _NewCodableMacroSupport.loadU24(_base) == 0x697275 { return Self.uri }
+                    case 4:
+                        if _NewCodableMacroSupport.loadU32(_base) == 0x6D65_7469 { return Self.item }
+                    case 5:
+                        if _NewCodableMacroSupport.loadPacked5to7(_base, count: 5) == 0x6570_7974_7079_7424 { return Self._petrelDollarType }
+                    default: break
+                    }
+                    return _petrelUnknown
+                #else
+                    switch _count {
+                    case 3:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "uri", count: 3) { return Self.uri }
+                    case 4:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "item", count: 4) { return Self.item }
+                    case 5:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "$type", count: 5) { return Self._petrelDollarType }
+                    default: break
+                    }
+                    return _petrelUnknown
+                #endif
             }
         }
 
         @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-        @inlinable
-        public static func _decodeNewCodable<D: JSONDecoderProtocol & ~Escapable>(
-            from decoder: inout D,
+        @_optimize(size)
+        public static func _decodeNewCodable(
+            from decoder: inout JSONParserDecoder,
             hidingTypeTag _: Bool
         ) throws(CodingError.Decoding) -> Self {
-            return try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            return try decoder._decodeStructFast { _d, _c throws(CodingError.Decoding) in
                 var _nc_uri: ATProtocolURI?
                 var _nc_item: BlueMojiCollectionItem.ItemView?
-                var _field: _NewCodableFields?
-                try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
-                    _field = try fieldDecoder.decode(_NewCodableFields.self)
-                } andValue: { valueDecoder throws(CodingError.Decoding) in
-                    switch _field! {
+                var _ncSeen: UInt32 = 0
+                while _c.hasMore {
+                    switch try _d._readFieldKey(_NewCodableFields.self) {
                     case .uri:
-                        _nc_uri = try valueDecoder.decode(ATProtocolURI.self)
+                        if (_ncSeen & (1 << 0)) != 0 {
+                            try _d._skipUnknownValue(&_c)
+                        } else {
+                            _ncSeen |= 1 << 0
+                            _nc_uri = try _d.decode(ATProtocolURI.self)
+                        }
                     case .item:
-                        _nc_item = try valueDecoder.decode(BlueMojiCollectionItem.ItemView.self)
+                        if (_ncSeen & (1 << 1)) != 0 {
+                            try _d._skipUnknownValue(&_c)
+                        } else {
+                            _ncSeen |= 1 << 1
+                            _nc_item = try _d.decode(BlueMojiCollectionItem.ItemView.self)
+                        }
                     case ._petrelDollarType:
-                        break
+                        try _d._skipUnknownValue(&_c)
                     case ._petrelUnknown:
-                        break
+                        try _d._skipUnknownValue(&_c)
                     }
+                    _c.hasMore = try _d._advanceObjectField(&_c)
                 }
-                guard let _nc_uri else {
-                    throw CodingError.keyNotFound(
-                        "uri",
-                        at: structDecoder.codingPath
-                    )
-                }
-                guard let _nc_item else {
-                    throw CodingError.keyNotFound(
-                        "item",
-                        at: structDecoder.codingPath
+                if _slowPath((_ncSeen & 0x3) != 0x3) {
+                    try _LexiconNewCodableHelpers.throwMissingRequiredField(
+                        missingBit: (0x3 & ~_ncSeen).trailingZeroBitCount,
+                        nulSeparatedNames: "uri\0item",
+                        at: _d.codingPath
                     )
                 }
                 return Self(
-                    uri: _nc_uri,
-                    item: _nc_item
+                    uri: _nc_uri.unsafelyUnwrapped,
+                    item: _nc_item.unsafelyUnwrapped
                 )
             }
         }
 
         @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-        @inlinable
+        @_optimize(size)
         public func _encodeNewCodable(
             to encoder: inout JSONDirectEncoder,
             withTypeTag typeTag: String?
         ) throws(CodingError.Encoding) {
             try encoder.encodeDictionary { d throws(CodingError.Encoding) in
-                try d.encode(field: _NewCodableFields.uri, value: self.uri)
+                try d._encodePreformatted("\"uri\":", value: self.uri)
                 try d.encode(field: _NewCodableFields.item, value: self.item)
                 if let typeTag {
-                    try d.encode(field: _NewCodableFields._petrelDollarType, value: typeTag)
+                    try d._encodePreformatted(",\"$type\":", value: typeTag)
                 }
             }
-        }
-
-        public func toCBORValue() throws -> Any {
-            var map = OrderedCBORMap(minimumCapacity: 2)
-            let uriValue = try uri.toCBORValue()
-            map.append(key: "uri", value: uriValue)
-            let itemValue = try item.toCBORValue()
-            map.append(key: "item", value: itemValue)
-            return map
-        }
-
-        private enum CodingKeys: String, CodingKey {
-            case uri
-            case item
         }
     }
 }
@@ -230,3 +250,21 @@ public extension ATProtoClient.Blue.Moji.Collection {
 
 @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
 extension BlueMojiCollectionGetItem.Output: _LexiconObjectNewCodable {}
+
+extension BlueMojiCollectionGetItem.Output: _PetrelFastJSONCodable {
+    @_optimize(size)
+    public static func _petrelFastDecodeJSON(from data: Data) throws -> Self? {
+        if #available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *) {
+            return try PetrelJSON._fastDecodeHook(Self.self, from: data)
+        }
+        return nil
+    }
+
+    @_optimize(size)
+    public func _petrelFastEncodeJSON() throws -> Data? {
+        if #available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *) {
+            return try PetrelJSON._fastEncodeHook(self)
+        }
+        return nil
+    }
+}

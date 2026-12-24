@@ -7,6 +7,7 @@ import Petrel
 /// Get reactions for a post: aggregated per-emoji groups plus a paginated list of individual reactions.
 public struct BlueMojiFeedGetReactions {
     public static let typeIdentifier = "blue.moji.feed.getReactions"
+    public static let typeNSID = NSID(_validatedNSID: "blue.moji.feed.getReactions", authority: "blue.moji.feed", name: "getReactions")
 
     public struct Parameters: Parametrizable {
         public let uri: ATProtocolURI
@@ -21,6 +22,15 @@ public struct BlueMojiFeedGetReactions {
             self.uri = uri
             self.limit = limit
             self.cursor = cursor
+        }
+
+        public func asQueryItems() -> [URLQueryItem] {
+            var queryItems: [URLQueryItem] = []
+            queryItems.reserveCapacity(1)
+            QueryParameterEncoder.append(uri, name: "uri", to: &queryItems)
+            QueryParameterEncoder.append(limit, name: "limit", to: &queryItems)
+            QueryParameterEncoder.append(cursor, name: "cursor", to: &queryItems)
+            return queryItems
         }
     }
 
@@ -42,6 +52,7 @@ public struct BlueMojiFeedGetReactions {
             self.reactions = reactions
         }
 
+        @_optimize(size)
         public init(from decoder: Decoder) throws {
             let strict = decoder.isATProtoStrictDecoding
             if let unionDecoder = decoder as? ATProtoUnionMemberDecoder {
@@ -59,40 +70,36 @@ public struct BlueMojiFeedGetReactions {
             }
         }
 
+        @_optimize(size)
         public init(
             _lexiconContainer container: KeyedDecodingContainer<LexiconCodingKey>,
             strict: Bool,
             hidingTypeTag _: Bool
         ) throws {
             uri = try container.decode(ATProtocolURI.self, forKey: "uri")
-            do {
-                cursor = try container.decodeIfPresent(String.self, forKey: "cursor", rejectingNull: strict)
-            } catch {
-                guard !strict else { throw error }
-                _LexiconDecodeDiagnostics.optionalPropertyDegraded("cursor", error)
-                cursor = nil
-            }
+            cursor = try container.decodeOptionalLenient(String.self, forKey: "cursor", strict: strict, rejectingNull: true)
             groups = try container.decode([BlueMojiFeedDefs.ReactionGroup].self, forKey: "groups")
             reactions = try container.decode([BlueMojiFeedDefs.ReactionView].self, forKey: "reactions")
         }
 
+        @_optimize(size)
         public func encode(to encoder: Encoder) throws {
             try _encode(to: encoder, withTypeTag: nil)
         }
 
-        public func _encode(to encoder: Encoder, withTypeTag _: String?) throws {
-            var container = encoder.container(keyedBy: CodingKeys.self)
-            try container.encode(uri, forKey: .uri)
+        @_optimize(size)
+        public func _encode(to encoder: Encoder, withTypeTag typeTag: String?) throws {
+            var container = encoder.container(keyedBy: LexiconCodingKey.self)
+            try container.encode(uri, forKey: "uri")
             if let value = cursor {
-                try container.encode(value, forKey: .cursor)
+                try container.encode(value, forKey: "cursor")
             }
-            try container.encode(groups, forKey: .groups)
-            try container.encode(reactions, forKey: .reactions)
+            try container.encode(groups, forKey: "groups")
+            try container.encode(reactions, forKey: "reactions")
         }
 
         @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-        @usableFromInline
-        enum _NewCodableFields: JSONOptimizedCodingField {
+        enum _NewCodableFields: JSONOptimizedCodingField, _JSONRawKeyDecodingField, Equatable {
             case uri
             case cursor
             case groups
@@ -101,7 +108,6 @@ public struct BlueMojiFeedGetReactions {
             case _petrelUnknown
 
             @_transparent
-            @usableFromInline
             var staticString: StaticString {
                 switch self {
                 case .uri: "uri"
@@ -109,141 +115,133 @@ public struct BlueMojiFeedGetReactions {
                 case .groups: "groups"
                 case .reactions: "reactions"
                 case ._petrelDollarType: "$type"
-                case ._petrelUnknown: fatalError()
+                // Decode-only classification: decode reads raw keys, and generated encoders never
+                // encode `._petrelUnknown` (generator test `test_no_reachable_fatal_errors`).
+                case ._petrelUnknown: "$petrelUnknownField"
                 }
             }
 
-            @inlinable
-            static func field(for key: UTF8Span) throws(CodingError.Decoding) -> _NewCodableFields {
-                switch UTF8SpanComparator(key) {
-                case "uri": .uri
-                case "cursor": .cursor
-                case "groups": .groups
-                case "reactions": .reactions
-                case "$type": ._petrelDollarType
-                default: ._petrelUnknown
-                }
+            @inline(never)
+            static func _fieldRawBytes(_ _base: UnsafePointer<UInt8>, count _count: Int) throws(CodingError.Decoding) -> _NewCodableFields {
+                #if _endian(little)
+                    switch _count {
+                    case 3:
+                        if _NewCodableMacroSupport.loadU24(_base) == 0x697275 { return Self.uri }
+                    case 5:
+                        if _NewCodableMacroSupport.loadPacked5to7(_base, count: 5) == 0x6570_7974_7079_7424 { return Self._petrelDollarType }
+                    case 6:
+                        switch _NewCodableMacroSupport.loadPacked5to7(_base, count: 6) {
+                        case 0x726F_7372_7372_7563: return Self.cursor
+                        case 0x7370_756F_756F_7267: return Self.groups
+                        default: break
+                        }
+                    case 9:
+                        if ((_NewCodableMacroSupport.loadU64(_base) ^ 0x6E6F_6974_6361_6572) | (_NewCodableMacroSupport.loadU64(_base, offset: 1) ^ 0x736E_6F69_7463_6165)) == 0 { return Self.reactions }
+                    default: break
+                    }
+                    return _petrelUnknown
+                #else
+                    switch _count {
+                    case 3:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "uri", count: 3) { return Self.uri }
+                    case 5:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "$type", count: 5) { return Self._petrelDollarType }
+                    case 6:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "cursor", count: 6) { return Self.cursor }
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "groups", count: 6) { return Self.groups }
+                    case 9:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "reactions", count: 9) { return Self.reactions }
+                    default: break
+                    }
+                    return _petrelUnknown
+                #endif
             }
         }
 
         @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-        @inlinable
-        public static func _decodeNewCodable<D: JSONDecoderProtocol & ~Escapable>(
-            from decoder: inout D,
+        @_optimize(size)
+        public static func _decodeNewCodable(
+            from decoder: inout JSONParserDecoder,
             hidingTypeTag _: Bool
         ) throws(CodingError.Decoding) -> Self {
             let strict = _PetrelNewCodableStrictScope.isStrict
-            return try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            return try decoder._decodeStructFast { _d, _c throws(CodingError.Decoding) in
                 var _nc_uri: ATProtocolURI?
                 var _nc_cursor: String?
                 var _nc_groups: [BlueMojiFeedDefs.ReactionGroup]?
                 var _nc_reactions: [BlueMojiFeedDefs.ReactionView]?
-                var _field: _NewCodableFields?
-                try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
-                    _field = try fieldDecoder.decode(_NewCodableFields.self)
-                } andValue: { valueDecoder throws(CodingError.Decoding) in
-                    switch _field! {
+                var _ncSeen: UInt32 = 0
+                while _c.hasMore {
+                    switch try _d._readFieldKey(_NewCodableFields.self) {
                     case .uri:
-                        _nc_uri = try valueDecoder.decode(ATProtocolURI.self)
-                    case .cursor:
-                        if try valueDecoder.decodeNil() {
-                            if strict {
-                                throw CodingError.dataCorrupted(
-                                    at: valueDecoder.codingPath,
-                                    debugDescription: "Property 'cursor' must not be null"
-                                )
-                            }
-                            _nc_cursor = nil
+                        if (_ncSeen & (1 << 0)) != 0 {
+                            try _d._skipUnknownValue(&_c)
                         } else {
-                            switch valueDecoder.tryDecode({ d throws(CodingError.Decoding) in
-                                try d.decode(String.self)
-                            }) {
-                            case let .success(val):
-                                _nc_cursor = val
-                            case let .failure(err):
-                                if strict {
-                                    throw err
-                                }
-                                _LexiconDecodeDiagnostics.optionalPropertyDegraded("cursor", err)
-                                _nc_cursor = nil
-                            }
+                            _ncSeen |= 1 << 0
+                            _nc_uri = try _d.decode(ATProtocolURI.self)
+                        }
+                    case .cursor:
+                        if (_ncSeen & (1 << 1)) != 0 {
+                            try _d._skipUnknownValue(&_c)
+                        } else {
+                            _ncSeen |= 1 << 1
+                            _nc_cursor = try _LexiconNewCodableHelpers.decodeOptionalLenientNoExtraFast(String.self, name: "cursor", from: &_d, cursor: &_c, strict: strict, rejectingNull: true)
                         }
                     case .groups:
-                        _nc_groups = try valueDecoder.decode([BlueMojiFeedDefs.ReactionGroup].self)
+                        if (_ncSeen & (1 << 2)) != 0 {
+                            try _d._skipUnknownValue(&_c)
+                        } else {
+                            _ncSeen |= 1 << 2
+                            _nc_groups = try _d.decode([BlueMojiFeedDefs.ReactionGroup].self)
+                        }
                     case .reactions:
-                        _nc_reactions = try valueDecoder.decode([BlueMojiFeedDefs.ReactionView].self)
+                        if (_ncSeen & (1 << 3)) != 0 {
+                            try _d._skipUnknownValue(&_c)
+                        } else {
+                            _ncSeen |= 1 << 3
+                            _nc_reactions = try _d.decode([BlueMojiFeedDefs.ReactionView].self)
+                        }
                     case ._petrelDollarType:
-                        break
+                        try _d._skipUnknownValue(&_c)
                     case ._petrelUnknown:
-                        break
+                        try _d._skipUnknownValue(&_c)
                     }
+                    _c.hasMore = try _d._advanceObjectField(&_c)
                 }
-                guard let _nc_uri else {
-                    throw CodingError.keyNotFound(
-                        "uri",
-                        at: structDecoder.codingPath
-                    )
-                }
-                guard let _nc_groups else {
-                    throw CodingError.keyNotFound(
-                        "groups",
-                        at: structDecoder.codingPath
-                    )
-                }
-                guard let _nc_reactions else {
-                    throw CodingError.keyNotFound(
-                        "reactions",
-                        at: structDecoder.codingPath
+                if _slowPath((_ncSeen & 0xD) != 0xD) {
+                    try _LexiconNewCodableHelpers.throwMissingRequiredField(
+                        missingBit: (0xD & ~_ncSeen).trailingZeroBitCount,
+                        nulSeparatedNames: "uri\0\0groups\0reactions",
+                        at: _d.codingPath
                     )
                 }
                 return Self(
-                    uri: _nc_uri,
+                    uri: _nc_uri.unsafelyUnwrapped,
                     cursor: _nc_cursor,
-                    groups: _nc_groups,
-                    reactions: _nc_reactions
+                    groups: _nc_groups.unsafelyUnwrapped,
+                    reactions: _nc_reactions.unsafelyUnwrapped
                 )
             }
         }
 
         @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-        @inlinable
+        @_optimize(size)
         public func _encodeNewCodable(
             to encoder: inout JSONDirectEncoder,
             withTypeTag typeTag: String?
         ) throws(CodingError.Encoding) {
             try encoder.encodeDictionary { d throws(CodingError.Encoding) in
-                try d.encode(field: _NewCodableFields.uri, value: self.uri)
+                d._reserveCompactCapacity(92)
+                try d._encodePreformatted("\"uri\":", value: self.uri)
                 if let value = self.cursor {
-                    try d.encode(field: _NewCodableFields.cursor, value: value)
+                    try d._encodePreformatted(",\"cursor\":", value: value)
                 }
                 try d.encode(field: _NewCodableFields.groups, value: self.groups)
                 try d.encode(field: _NewCodableFields.reactions, value: self.reactions)
                 if let typeTag {
-                    try d.encode(field: _NewCodableFields._petrelDollarType, value: typeTag)
+                    try d._encodePreformatted(",\"$type\":", value: typeTag)
                 }
             }
-        }
-
-        public func toCBORValue() throws -> Any {
-            var map = OrderedCBORMap(minimumCapacity: 4)
-            let uriValue = try uri.toCBORValue()
-            map.append(key: "uri", value: uriValue)
-            if let value = cursor {
-                let cursorValue = try value.toCBORValue()
-                map.append(key: "cursor", value: cursorValue)
-            }
-            let groupsValue = try groups.toCBORValue()
-            map.append(key: "groups", value: groupsValue)
-            let reactionsValue = try reactions.toCBORValue()
-            map.append(key: "reactions", value: reactionsValue)
-            return map
-        }
-
-        private enum CodingKeys: String, CodingKey {
-            case uri
-            case cursor
-            case groups
-            case reactions
         }
     }
 }
@@ -313,3 +311,21 @@ extension BlueMojiFeedGetReactions.Output: XRPCCursorPaginatedOutput {}
 
 @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
 extension BlueMojiFeedGetReactions.Output: _LexiconObjectNewCodable {}
+
+extension BlueMojiFeedGetReactions.Output: _PetrelFastJSONCodable {
+    @_optimize(size)
+    public static func _petrelFastDecodeJSON(from data: Data) throws -> Self? {
+        if #available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *) {
+            return try PetrelJSON._fastDecodeHook(Self.self, from: data)
+        }
+        return nil
+    }
+
+    @_optimize(size)
+    public func _petrelFastEncodeJSON() throws -> Data? {
+        if #available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *) {
+            return try PetrelJSON._fastEncodeHook(self)
+        }
+        return nil
+    }
+}

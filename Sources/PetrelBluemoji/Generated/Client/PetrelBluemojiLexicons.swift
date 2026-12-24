@@ -6,6 +6,7 @@ import Petrel
 /// decoder registry so they decode eagerly into typed boxes when embedded in core responses.
 /// Call once at app startup, before decoding any responses containing these types.
 public enum PetrelBluemojiLexicons {
+    @_optimize(size)
     public static func register() {
         ATProtocolUnknown.registerDecoder(forType: "blue.moji.collection.defs#collectionView", as: BlueMojiCollectionDefs.CollectionView.self)
         ATProtocolUnknown.registerDecoder(forType: "blue.moji.collection.item", as: BlueMojiCollectionItem.self)
@@ -21,7 +22,6 @@ public enum PetrelBluemojiLexicons {
         ATProtocolUnknown.registerDecoder(forType: "blue.moji.embed.sticker#viewSticker", as: BlueMojiEmbedSticker.ViewSticker.self)
         ATProtocolUnknown.registerDecoder(forType: "blue.moji.feed.defs#reactionView", as: BlueMojiFeedDefs.ReactionView.self)
         ATProtocolUnknown.registerDecoder(forType: "blue.moji.feed.defs#reactionGroup", as: BlueMojiFeedDefs.ReactionGroup.self)
-        ATProtocolUnknown.registerDecoder(forType: "blue.moji.feed.getReactionCounts#subjectReactionCounts", as: BlueMojiFeedGetReactionCounts.SubjectReactionCounts.self)
         ATProtocolUnknown.registerDecoder(forType: "blue.moji.feed.reaction", as: BlueMojiFeedReaction.self)
         ATProtocolUnknown.registerDecoder(forType: "blue.moji.feed.reaction#emojiRef", as: BlueMojiFeedReaction.EmojiRef.self)
         ATProtocolUnknown.registerDecoder(forType: "blue.moji.packs.defs#packViewBasic", as: BlueMojiPacksDefs.PackViewBasic.self)

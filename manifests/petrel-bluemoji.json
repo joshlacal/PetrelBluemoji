@@ -6,5 +6,9 @@
     "reference": ["generator/lexicons"],
     "exclude_namespaces": ["tools.ozone"]
   },
-  "swift": { "output": "../PetrelBluemoji/Sources/PetrelBluemoji/Generated" }
+  "swift": {
+    "output": "../PetrelBluemoji/Sources/PetrelBluemoji/Generated",
+    "inlinable_new_codable": "none",
+    "concrete_new_codable_decode": true
+  }
 }
