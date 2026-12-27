@@ -2,15 +2,22 @@
 import Foundation
 import Petrel
 
+
 // lexicon: 1, id: blue.moji.collection.transcodeAnimation
 
 /// Server-side utility: transcodes an uploaded APNG (or other ffmpeg-readable animated image) into properly-sized animated WebP renditions, sidestepping imgproxy's lack of APNG support (see RFC 0001 / imgproxy#1222) by never storing raw APNG in the first place. Pure transcode — does not touch the PDS or write any record; the caller uploads the returned bytes via dev.hatk.uploadBlob itself, same as any other format. Input/output are base64 JSON, not raw bytes, because this AppView's custom-procedure dispatch always JSON-parses the request body (only the built-in dev.hatk.uploadBlob gets raw-body handling).
 public struct BlueMojiCollectionTranscodeAnimation {
+
     public static let typeIdentifier = "blue.moji.collection.transcodeAnimation"
     public static let typeNSID = NSID(_validatedNSID: "blue.moji.collection.transcodeAnimation", authority: "blue.moji.collection", name: "transcodeAnimation")
 
-    public struct Input: ATProtocolCodable, _LexiconObjectCodable {
-        /// Base64-encoded source file bytes (e.g. an APNG).
+
+
+
+
+public struct Input: ATProtocolCodable, _LexiconObjectCodable {
+
+        /// Base64-encoded source file bytes (e.g. an APNG). Bounded to the base64 expansion of the 1,000,000-byte original budget.
         public let data: String
 
         public init(
@@ -43,7 +50,7 @@ public struct BlueMojiCollectionTranscodeAnimation {
             strict _: Bool,
             hidingTypeTag _: Bool
         ) throws {
-            data = try container.decode(String.self, forKey: "data")
+            self.data = try container.decode(String.self, forKey: "data")
         }
 
         @_optimize(size)
@@ -54,11 +61,11 @@ public struct BlueMojiCollectionTranscodeAnimation {
         @_optimize(size)
         public func _encode(to encoder: Encoder, withTypeTag typeTag: String?) throws {
             var container = encoder.container(keyedBy: LexiconCodingKey.self)
-            try container.encode(data, forKey: "data")
+            try container.encode(self.data, forKey: "data")
         }
 
         @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-        enum _NewCodableFields: JSONOptimizedCodingField, _JSONRawKeyDecodingField, Equatable {
+        internal enum _NewCodableFields: JSONOptimizedCodingField, _JSONRawKeyDecodingField, Equatable {
             case data
             case _petrelDollarType
             case _petrelUnknown
@@ -77,23 +84,23 @@ public struct BlueMojiCollectionTranscodeAnimation {
             @inline(never)
             static func _fieldRawBytes(_ _base: UnsafePointer<UInt8>, count _count: Int) throws(CodingError.Decoding) -> _NewCodableFields {
                 #if _endian(little)
-                    switch _count {
-                    case 4:
-                        if _NewCodableMacroSupport.loadU32(_base) == 0x6174_6164 { return Self.data }
-                    case 5:
-                        if _NewCodableMacroSupport.loadPacked5to7(_base, count: 5) == 0x6570_7974_7079_7424 { return Self._petrelDollarType }
-                    default: break
-                    }
-                    return _petrelUnknown
+                switch _count {
+case 4:
+    if _NewCodableMacroSupport.loadU32(_base) == 0x61746164 { return Self.data }
+case 5:
+    if _NewCodableMacroSupport.loadPacked5to7(_base, count: 5) == 0x6570797470797424 { return Self._petrelDollarType }
+default: break
+}
+return Self._petrelUnknown
                 #else
-                    switch _count {
-                    case 4:
-                        if _NewCodableMacroSupport.rawBytesEqual(_base, "data", count: 4) { return Self.data }
-                    case 5:
-                        if _NewCodableMacroSupport.rawBytesEqual(_base, "$type", count: 5) { return Self._petrelDollarType }
-                    default: break
-                    }
-                    return _petrelUnknown
+                switch _count {
+case 4:
+    if _NewCodableMacroSupport.rawBytesEqual(_base, "data", count: 4) { return Self.data }
+case 5:
+    if _NewCodableMacroSupport.rawBytesEqual(_base, "$type", count: 5) { return Self._petrelDollarType }
+default: break
+}
+return Self._petrelUnknown
                 #endif
             }
         }
@@ -148,9 +155,10 @@ public struct BlueMojiCollectionTranscodeAnimation {
     }
 
     public struct Output: ATProtocolCodable, _LexiconObjectCodable {
-        /// Base64-encoded 128x128 animated WebP, for the inline formats_v1#webp_128 slot.
+
+        /// Base64-encoded 128x128 animated WebP, for the inline formats_v1#webp_128 slot. Bounded to the base64 expansion of the 128,000-byte blob_v1 budget.
         public let webp128: String?
-        /// Base64-encoded 512x512 animated WebP, for the stickerFormats_v0#webp_512 slot.
+        /// Base64-encoded 512x512 animated WebP, for the stickerFormats_v0#webp_512 slot. Bounded to the base64 expansion of the 512,000-byte blob_sticker budget.
         public let webp512: String?
 
         public init(
@@ -185,8 +193,8 @@ public struct BlueMojiCollectionTranscodeAnimation {
             strict: Bool,
             hidingTypeTag _: Bool
         ) throws {
-            webp128 = try container.decodeOptionalLenient(String.self, forKey: "webp128", strict: strict, rejectingNull: true)
-            webp512 = try container.decodeOptionalLenient(String.self, forKey: "webp512", strict: strict, rejectingNull: true)
+            self.webp128 = try container.decodeOptionalLenient(String.self, forKey: "webp128", strict: strict, rejectingNull: true)
+            self.webp512 = try container.decodeOptionalLenient(String.self, forKey: "webp512", strict: strict, rejectingNull: true)
         }
 
         @_optimize(size)
@@ -197,16 +205,16 @@ public struct BlueMojiCollectionTranscodeAnimation {
         @_optimize(size)
         public func _encode(to encoder: Encoder, withTypeTag typeTag: String?) throws {
             var container = encoder.container(keyedBy: LexiconCodingKey.self)
-            if let value = webp128 {
+            if let value = self.webp128 {
                 try container.encode(value, forKey: "webp128")
             }
-            if let value = webp512 {
+            if let value = self.webp512 {
                 try container.encode(value, forKey: "webp512")
             }
         }
 
         @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-        enum _NewCodableFields: JSONOptimizedCodingField, _JSONRawKeyDecodingField, Equatable {
+        internal enum _NewCodableFields: JSONOptimizedCodingField, _JSONRawKeyDecodingField, Equatable {
             case webp128
             case webp512
             case _petrelDollarType
@@ -227,28 +235,28 @@ public struct BlueMojiCollectionTranscodeAnimation {
             @inline(never)
             static func _fieldRawBytes(_ _base: UnsafePointer<UInt8>, count _count: Int) throws(CodingError.Decoding) -> _NewCodableFields {
                 #if _endian(little)
-                    switch _count {
-                    case 5:
-                        if _NewCodableMacroSupport.loadPacked5to7(_base, count: 5) == 0x6570_7974_7079_7424 { return Self._petrelDollarType }
-                    case 7:
-                        switch _NewCodableMacroSupport.loadPacked5to7(_base, count: 7) {
-                        case 0x3832_3170_7062_6577: return Self.webp128
-                        case 0x3231_3570_7062_6577: return Self.webp512
-                        default: break
-                        }
-                    default: break
-                    }
-                    return _petrelUnknown
+                switch _count {
+case 5:
+    if _NewCodableMacroSupport.loadPacked5to7(_base, count: 5) == 0x6570797470797424 { return Self._petrelDollarType }
+case 7:
+    switch _NewCodableMacroSupport.loadPacked5to7(_base, count: 7) {
+    case 0x3832317070626577: return Self.webp128
+    case 0x3231357070626577: return Self.webp512
+    default: break
+    }
+default: break
+}
+return Self._petrelUnknown
                 #else
-                    switch _count {
-                    case 5:
-                        if _NewCodableMacroSupport.rawBytesEqual(_base, "$type", count: 5) { return Self._petrelDollarType }
-                    case 7:
-                        if _NewCodableMacroSupport.rawBytesEqual(_base, "webp128", count: 7) { return Self.webp128 }
-                        if _NewCodableMacroSupport.rawBytesEqual(_base, "webp512", count: 7) { return Self.webp512 }
-                    default: break
-                    }
-                    return _petrelUnknown
+                switch _count {
+case 5:
+    if _NewCodableMacroSupport.rawBytesEqual(_base, "$type", count: 5) { return Self._petrelDollarType }
+case 7:
+    if _NewCodableMacroSupport.rawBytesEqual(_base, "webp128", count: 7) { return Self.webp128 }
+    if _NewCodableMacroSupport.rawBytesEqual(_base, "webp512", count: 7) { return Self.webp512 }
+default: break
+}
+return Self._petrelUnknown
                 #endif
             }
         }
@@ -313,31 +321,43 @@ public struct BlueMojiCollectionTranscodeAnimation {
             }
         }
     }
+
+
+
+
+
+
+
+
 }
 
-public extension ATProtoClient.Blue.Moji.Collection {
+extension ATProtoClient.Blue.Moji.Collection {
     // MARK: - transcodeAnimation
-
     /// Server-side utility: transcodes an uploaded APNG (or other ffmpeg-readable animated image) into properly-sized animated WebP renditions, sidestepping imgproxy's lack of APNG support (see RFC 0001 / imgproxy#1222) by never storing raw APNG in the first place. Pure transcode — does not touch the PDS or write any record; the caller uploads the returned bytes via dev.hatk.uploadBlob itself, same as any other format. Input/output are base64 JSON, not raw bytes, because this AppView's custom-procedure dispatch always JSON-parses the request body (only the built-in dev.hatk.uploadBlob gets raw-body handling).
     ///
     /// - Parameters:
     ///   - input: The request body
     /// - Returns: The HTTP status code (always 2xx) and the decoded response body.
     /// - Throws: `ATProtoXRPCError` for a non-2xx response (its `error` and `message` are the server's `{error, message}` body), `XRPCResponseDecodingError` when a 2xx body does not match the output schema, and `NetworkError` for transport failures.
-    func transcodeAnimation(
+    public func transcodeAnimation(
+        
         input: BlueMojiCollectionTranscodeAnimation.Input
-
+        
     ) async throws -> (responseCode: Int, data: BlueMojiCollectionTranscodeAnimation.Output?) {
         let endpoint = "blue.moji.collection.transcodeAnimation"
-
+        
         var headers: [String: String] = [:]
-
+        
         headers["Content-Type"] = "application/json"
-
+        
+        
+        
         headers["Accept"] = "application/json"
+        
 
+        
         let requestData: Data?
-
+        
         if #available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *),
            _PetrelSerializationBackendControl.shouldUseNewCodable
         {
@@ -345,9 +365,11 @@ public extension ATProtoClient.Blue.Moji.Collection {
         } else {
             requestData = try JSONEncoder().encode(input)
         }
-
+        
+        
+        
         let queryItems: [URLQueryItem]? = nil
-
+        
         let urlRequest = try await networkService.createURLRequest(
             endpoint: endpoint,
             method: "POST",
@@ -362,10 +384,12 @@ public extension ATProtoClient.Blue.Moji.Collection {
         let (responseData, response) = try await networkService.performRequestReturningHTTPErrorResponses(urlRequest, skipTokenRefresh: false, additionalHeaders: proxyHeaders)
         let responseCode = response.statusCode
 
-        guard (200 ... 299).contains(responseCode) else {
+        guard (200...299).contains(responseCode) else {
             throw ATProtoErrorParser.xrpcError(data: responseData, response: response)
         }
 
+        
+        
         guard let contentType = response.value(forHTTPHeaderField: "Content-Type") else {
             throw NetworkError.invalidContentType(expected: "application/json", actual: "nil")
         }
@@ -373,6 +397,7 @@ public extension ATProtoClient.Blue.Moji.Collection {
         if !contentType.lowercased().contains("application/json") {
             throw NetworkError.invalidContentType(expected: "application/json", actual: contentType)
         }
+        
 
         do {
             let decodedData: BlueMojiCollectionTranscodeAnimation.Output
@@ -387,8 +412,11 @@ public extension ATProtoClient.Blue.Moji.Collection {
         } catch {
             throw XRPCResponseDecodingError(endpoint: endpoint, statusCode: responseCode, underlying: error)
         }
+        
     }
 }
+
+
 
 @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
 extension BlueMojiCollectionTranscodeAnimation.Input: _LexiconObjectNewCodable {}

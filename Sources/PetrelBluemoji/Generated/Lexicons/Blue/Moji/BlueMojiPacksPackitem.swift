@@ -2,388 +2,405 @@
 import Foundation
 import Petrel
 
+
 // lexicon: 1, id: blue.moji.packs.packitem
 
 /// Record representing a Bluemoji's inclusion in a specific pack. The AppView will ignore duplicate item records.
 public struct BlueMojiPacksPackitem: ATProtocolCodable, ATProtocolValue, _LexiconObjectCodable {
+
     public static let typeIdentifier = "blue.moji.packs.packitem"
     public static let typeNSID = NSID(_validatedNSID: "blue.moji.packs.packitem", authority: "blue.moji.packs", name: "packitem")
 
-    /// The record key type this collection declares (`key` in the Lexicon).
-    public static let recordKeyType = LexiconRecordKeyType(lexiconValue: "tid")
 
-    /// Reference (AT-URI) to the Bluemoji item record (blue.moji.collection.item).
-    public let subject: ATProtocolURI
-    /// Reference (AT-URI) to the pack record (blue.moji.packs.pack).
-    public let pack: ATProtocolURI
-    public let createdAt: ATProtocolDate
-    /// Wire fields this Lexicon revision does not declare. They are kept on decode and
-    /// written back on encode, so re-serializing data never drops them.
-    public let extraFields: [String: ATProtoData]
+/// The record key type this collection declares (`key` in the Lexicon).
+        public static let recordKeyType = LexiconRecordKeyType(lexiconValue: "tid")
 
-    public init(
-        subject: ATProtocolURI,
-        pack: ATProtocolURI,
-        createdAt: ATProtocolDate,
-        extraFields: [String: ATProtoData] = [:]
-    ) {
-        self.subject = subject
-        self.pack = pack
-        self.createdAt = createdAt
-        self.extraFields = extraFields
-    }
+        /// Reference (AT-URI) to the Bluemoji item record (blue.moji.collection.item).
+        public let subject: ATProtocolURI
+        /// Reference (AT-URI) to the pack record (blue.moji.packs.pack).
+        public let pack: ATProtocolURI
+        public let createdAt: ATProtocolDate
+        /// Wire fields this Lexicon revision does not declare. They are kept on decode and
+        /// written back on encode, so re-serializing data never drops them.
+        public let extraFields: [String: ATProtoData]
 
-    @_optimize(size)
-    public init(from decoder: Decoder) throws {
-        let strict = decoder.isATProtoStrictDecoding
-        if let unionDecoder = decoder as? ATProtoUnionMemberDecoder {
-            self = try .init(
-                _lexiconContainer: unionDecoder._baseContainer(keyedBy: LexiconCodingKey.self),
-                strict: strict,
-                hidingTypeTag: true
-            )
-        } else {
-            self = try .init(
-                _lexiconContainer: decoder.container(keyedBy: LexiconCodingKey.self),
-                strict: strict,
-                hidingTypeTag: false
-            )
-        }
-    }
-
-    @_optimize(size)
-    public init(
-        _lexiconContainer container: KeyedDecodingContainer<LexiconCodingKey>,
-        strict _: Bool,
-        hidingTypeTag _: Bool
-    ) throws {
-        subject = try container.decode(ATProtocolURI.self, forKey: "subject")
-        pack = try container.decode(ATProtocolURI.self, forKey: "pack")
-        createdAt = try container.decode(ATProtocolDate.self, forKey: "createdAt")
-        extraFields = try ATProtoData._decodeExtraFields(from: container, knownKeys: Self.knownFieldKeys)
-    }
-
-    @_optimize(size)
-    public func encode(to encoder: Encoder) throws {
-        try _encode(to: encoder, withTypeTag: nil)
-    }
-
-    @_optimize(size)
-    public func _encode(to encoder: Encoder, withTypeTag _: String?) throws {
-        var container = encoder.container(keyedBy: LexiconCodingKey.self)
-        try container.encode(Self.typeIdentifier, forKey: "$type")
-        try container.encode(subject, forKey: "subject")
-        try container.encode(pack, forKey: "pack")
-        try container.encode(createdAt, forKey: "createdAt")
-        if !extraFields.isEmpty {
-            try ATProtoData.encodeExtraFields(extraFields, to: encoder)
-        }
-    }
-
-    @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-    enum _NewCodableFields: JSONOptimizedCodingField, _JSONRawKeyDecodingField, Equatable {
-        case subject
-        case pack
-        case createdAt
-        case _petrelDollarType
-        case _petrelUnknown
-
-        @_transparent
-        var staticString: StaticString {
-            switch self {
-            case .subject: "subject"
-            case .pack: "pack"
-            case .createdAt: "createdAt"
-            case ._petrelDollarType: "$type"
-            // Decode-only classification: decode reads raw keys, and generated encoders never
-            // encode `._petrelUnknown` (generator test `test_no_reachable_fatal_errors`).
-            case ._petrelUnknown: "$petrelUnknownField"
-            }
+        public init(
+            subject: ATProtocolURI,
+            pack: ATProtocolURI,
+            createdAt: ATProtocolDate,
+            extraFields: [String: ATProtoData] = [:]
+        ) {
+            self.subject = subject
+            self.pack = pack
+            self.createdAt = createdAt
+            self.extraFields = extraFields
         }
 
-        @inline(never)
-        static func _fieldRawBytes(_ _base: UnsafePointer<UInt8>, count _count: Int) throws(CodingError.Decoding) -> _NewCodableFields {
-            #if _endian(little)
-                switch _count {
-                case 4:
-                    if _NewCodableMacroSupport.loadU32(_base) == 0x6B63_6170 { return Self.pack }
-                case 5:
-                    if _NewCodableMacroSupport.loadPacked5to7(_base, count: 5) == 0x6570_7974_7079_7424 { return Self._petrelDollarType }
-                case 7:
-                    if _NewCodableMacroSupport.loadPacked5to7(_base, count: 7) == 0x7463_656A_6A62_7573 { return Self.subject }
-                case 9:
-                    if ((_NewCodableMacroSupport.loadU64(_base) ^ 0x4164_6574_6165_7263) | (_NewCodableMacroSupport.loadU64(_base, offset: 1) ^ 0x7441_6465_7461_6572)) == 0 { return Self.createdAt }
-                default: break
-                }
-                return _petrelUnknown
-            #else
-                switch _count {
-                case 4:
-                    if _NewCodableMacroSupport.rawBytesEqual(_base, "pack", count: 4) { return Self.pack }
-                case 5:
-                    if _NewCodableMacroSupport.rawBytesEqual(_base, "$type", count: 5) { return Self._petrelDollarType }
-                case 7:
-                    if _NewCodableMacroSupport.rawBytesEqual(_base, "subject", count: 7) { return Self.subject }
-                case 9:
-                    if _NewCodableMacroSupport.rawBytesEqual(_base, "createdAt", count: 9) { return Self.createdAt }
-                default: break
-                }
-                return _petrelUnknown
-            #endif
-        }
-    }
-
-    @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-    @_optimize(size)
-    public static func _decodeNewCodable(
-        from decoder: inout JSONParserDecoder,
-        hidingTypeTag _: Bool
-    ) throws(CodingError.Decoding) -> Self {
-        return try decoder._decodeStructFast { _d, _c throws(CodingError.Decoding) in
-            var _nc_subject: ATProtocolURI?
-            var _nc_pack: ATProtocolURI?
-            var _nc_createdAt: ATProtocolDate?
-            var _ncExtraFields: [String: ATProtoData] = [:]
-            var _ncSeen: UInt32 = 0
-            while _c.hasMore {
-                switch try _d._readFieldKey(_NewCodableFields.self) {
-                case .subject:
-                    if (_ncSeen & (1 << 0)) != 0 {
-                        try _d._skipUnknownValue(&_c)
-                    } else {
-                        _ncSeen |= 1 << 0
-                        _nc_subject = try _d.decode(ATProtocolURI.self)
-                    }
-                case .pack:
-                    if (_ncSeen & (1 << 1)) != 0 {
-                        try _d._skipUnknownValue(&_c)
-                    } else {
-                        _ncSeen |= 1 << 1
-                        _nc_pack = try _d.decode(ATProtocolURI.self)
-                    }
-                case .createdAt:
-                    if (_ncSeen & (1 << 2)) != 0 {
-                        try _d._skipUnknownValue(&_c)
-                    } else {
-                        _ncSeen |= 1 << 2
-                        _nc_createdAt = try _d.decode(ATProtocolDate.self)
-                    }
-                case ._petrelDollarType:
-                    try _d._skipUnknownValue(&_c)
-                case ._petrelUnknown:
-                    try _LexiconNewCodableHelpers.decodeUnknownExtraFieldFast(from: &_d, cursor: &_c, extraFields: &_ncExtraFields)
-                }
-                _c.hasMore = try _d._advanceObjectField(&_c)
-            }
-            if _slowPath((_ncSeen & 0x7) != 0x7) {
-                try _LexiconNewCodableHelpers.throwMissingRequiredField(
-                    missingBit: (0x7 & ~_ncSeen).trailingZeroBitCount,
-                    nulSeparatedNames: "subject\0pack\0createdAt",
-                    at: _d.codingPath
+        @_optimize(size)
+        public init(from decoder: Decoder) throws {
+            let strict = decoder.isATProtoStrictDecoding
+            if let unionDecoder = decoder as? ATProtoUnionMemberDecoder {
+                self = try .init(
+                    _lexiconContainer: unionDecoder._baseContainer(keyedBy: LexiconCodingKey.self),
+                    strict: strict,
+                    hidingTypeTag: true
+                )
+            } else {
+                self = try .init(
+                    _lexiconContainer: decoder.container(keyedBy: LexiconCodingKey.self),
+                    strict: strict,
+                    hidingTypeTag: false
                 )
             }
-            return Self(
-                subject: _nc_subject.unsafelyUnwrapped,
-                pack: _nc_pack.unsafelyUnwrapped,
-                createdAt: _nc_createdAt.unsafelyUnwrapped,
-                extraFields: _ncExtraFields
-            )
         }
-    }
 
-    @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-    @_optimize(size)
-    public func _encodeNewCodable(
-        to encoder: inout JSONDirectEncoder,
-        withTypeTag _: String?
-    ) throws(CodingError.Encoding) {
-        try encoder.encodeDictionary { d throws(CodingError.Encoding) in
-            d._reserveCompactCapacity(112)
-            try d._encodePreformatted("\"$type\":", value: Self.typeIdentifier)
-            try d._encodePreformatted(",\"subject\":", value: self.subject)
-            try d._encodePreformatted(",\"pack\":", value: self.pack)
-            try d.encode(field: _NewCodableFields.createdAt, value: self.createdAt)
+        @_optimize(size)
+        public init(
+            _lexiconContainer container: KeyedDecodingContainer<LexiconCodingKey>,
+            strict _: Bool,
+            hidingTypeTag _: Bool
+        ) throws {
+            self.subject = try container.decode(ATProtocolURI.self, forKey: "subject")
+            self.pack = try container.decode(ATProtocolURI.self, forKey: "pack")
+            self.createdAt = try container.decode(ATProtocolDate.self, forKey: "createdAt")
+            self.extraFields = try ATProtoData._decodeExtraFields(from: container, knownKeys: Self.knownFieldKeys)
+        }
+
+        @_optimize(size)
+        public func encode(to encoder: Encoder) throws {
+            try _encode(to: encoder, withTypeTag: nil)
+        }
+
+        @_optimize(size)
+        public func _encode(to encoder: Encoder, withTypeTag _: String?) throws {
+            var container = encoder.container(keyedBy: LexiconCodingKey.self)
+            try container.encode(Self.typeIdentifier, forKey: "$type")
+            try container.encode(self.subject, forKey: "subject")
+            try container.encode(self.pack, forKey: "pack")
+            try container.encode(self.createdAt, forKey: "createdAt")
             if !extraFields.isEmpty {
-                for (key, value) in extraFields {
-                    try d.encode(key: key, value: value)
-                }
+                try ATProtoData.encodeExtraFields(extraFields, to: encoder)
             }
         }
-    }
 
-    @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-    public static func _decodeDAGCBOR(
-        from decoder: inout CBORParserDecoder,
-        hidingTypeTag _: Bool
-    ) throws(CodingError.Decoding) -> Self {
-        return try decoder._decodeStructFast { _d, _c throws(CodingError.Decoding) in
-            var _nc_subject: ATProtocolURI?
-            var _nc_pack: ATProtocolURI?
-            var _nc_createdAt: ATProtocolDate?
-            var _ncExtraFields: [String: ATProtoData] = [:]
-            var _ncSeen: UInt32 = 0
-            if _c.hasMore {
-                spec: do {
-                    if _d._tryMatchCanonicalCBORKey("\u{64}pack", cursor: &_c) {
-                        _ncSeen |= 1 << 1
-                        _nc_pack = try _d.decode(ATProtocolURI.self)
-                        _c.hasMore = try _d._advanceObjectField(&_c)
-                        if !_c.hasMore { break spec }
-                    } else {
-                        break spec
-                    }
-                    if _d._tryMatchCanonicalCBORKey("\u{65}$type", cursor: &_c) {
-                        try _d._skipUnknownValue(&_c)
-                        _c.hasMore = try _d._advanceObjectField(&_c)
-                        if !_c.hasMore { break spec }
-                    }
-                    if _d._tryMatchCanonicalCBORKey("\u{67}subject", cursor: &_c) {
-                        _ncSeen |= 1 << 0
-                        _nc_subject = try _d.decode(ATProtocolURI.self)
-                        _c.hasMore = try _d._advanceObjectField(&_c)
-                        if !_c.hasMore { break spec }
-                    } else {
-                        break spec
-                    }
-                    if _d._tryMatchCanonicalCBORKey("\u{69}createdAt", cursor: &_c) {
-                        _ncSeen |= 1 << 2
-                        _nc_createdAt = try _d.decode(ATProtocolDate.self)
-                        _c.hasMore = try _d._advanceObjectField(&_c)
-                        if !_c.hasMore { break spec }
-                    } else {
-                        break spec
-                    }
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        internal enum _NewCodableFields: JSONOptimizedCodingField, _JSONRawKeyDecodingField, Equatable {
+            case subject
+            case pack
+            case createdAt
+            case _petrelDollarType
+            case _petrelUnknown
+
+            @_transparent
+            var staticString: StaticString {
+                switch self {
+                case .subject: "subject"
+                case .pack: "pack"
+                case .createdAt: "createdAt"
+                case ._petrelDollarType: "$type"
+                // Decode-only classification: decode reads raw keys, and generated encoders never
+                // encode `._petrelUnknown` (generator test `test_no_reachable_fatal_errors`).
+                case ._petrelUnknown: "$petrelUnknownField"
                 }
             }
-            while _c.hasMore {
-                switch try _d._readFieldKey(_NewCodableFields.self, cursor: &_c) {
-                case .subject:
-                    if (_ncSeen & (1 << 0)) != 0 {
-                        try _d._skipUnknownValue(&_c)
-                    } else {
-                        _ncSeen |= 1 << 0
-                        _nc_subject = try _d.decode(ATProtocolURI.self)
-                    }
-                case .pack:
-                    if (_ncSeen & (1 << 1)) != 0 {
-                        try _d._skipUnknownValue(&_c)
-                    } else {
-                        _ncSeen |= 1 << 1
-                        _nc_pack = try _d.decode(ATProtocolURI.self)
-                    }
-                case .createdAt:
-                    if (_ncSeen & (1 << 2)) != 0 {
-                        try _d._skipUnknownValue(&_c)
-                    } else {
-                        _ncSeen |= 1 << 2
-                        _nc_createdAt = try _d.decode(ATProtocolDate.self)
-                    }
-                case ._petrelDollarType:
-                    try _d._skipUnknownValue(&_c)
-                case ._petrelUnknown:
-                    try _LexiconCBORHelpers.decodeUnknownExtraFieldFast(from: &_d, cursor: &_c, extraFields: &_ncExtraFields)
-                }
-                _c.hasMore = try _d._advanceObjectField(&_c)
+
+            @inline(never)
+            static func _fieldRawBytes(_ _base: UnsafePointer<UInt8>, count _count: Int) throws(CodingError.Decoding) -> _NewCodableFields {
+                #if _endian(little)
+                switch _count {
+case 4:
+    if _NewCodableMacroSupport.loadU32(_base) == 0x6B636170 { return Self.pack }
+case 5:
+    if _NewCodableMacroSupport.loadPacked5to7(_base, count: 5) == 0x6570797470797424 { return Self._petrelDollarType }
+case 7:
+    if _NewCodableMacroSupport.loadPacked5to7(_base, count: 7) == 0x7463656A6A627573 { return Self.subject }
+case 9:
+    if ((_NewCodableMacroSupport.loadU64(_base) ^ 0x4164657461657263) | (_NewCodableMacroSupport.loadU64(_base, offset: 1) ^ 0x7441646574616572)) == 0 { return Self.createdAt }
+default: break
+}
+return Self._petrelUnknown
+                #else
+                switch _count {
+case 4:
+    if _NewCodableMacroSupport.rawBytesEqual(_base, "pack", count: 4) { return Self.pack }
+case 5:
+    if _NewCodableMacroSupport.rawBytesEqual(_base, "$type", count: 5) { return Self._petrelDollarType }
+case 7:
+    if _NewCodableMacroSupport.rawBytesEqual(_base, "subject", count: 7) { return Self.subject }
+case 9:
+    if _NewCodableMacroSupport.rawBytesEqual(_base, "createdAt", count: 9) { return Self.createdAt }
+default: break
+}
+return Self._petrelUnknown
+                #endif
             }
-            if _slowPath((_ncSeen & 0x7) != 0x7) {
-                try _LexiconCBORHelpers.throwMissingRequiredField(
-                    missingBit: (0x7 & ~_ncSeen).trailingZeroBitCount,
-                    nulSeparatedNames: "subject\0pack\0createdAt",
-                    at: _d.codingPath
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @_optimize(size)
+        public static func _decodeNewCodable(
+            from decoder: inout JSONParserDecoder,
+            hidingTypeTag _: Bool
+        ) throws(CodingError.Decoding) -> Self {
+            return try decoder._decodeStructFast { _d, _c throws(CodingError.Decoding) in
+                var _nc_subject: ATProtocolURI?
+                var _nc_pack: ATProtocolURI?
+                var _nc_createdAt: ATProtocolDate?
+                var _ncExtraFields: [String: ATProtoData] = [:]
+                var _ncSeen: UInt32 = 0
+                while _c.hasMore {
+                    switch try _d._readFieldKey(_NewCodableFields.self) {
+                    case .subject:
+                        if (_ncSeen & (1 << 0)) != 0 {
+                            try _d._skipUnknownValue(&_c)
+                        } else {
+                            _ncSeen |= 1 << 0
+                            _nc_subject = try _d.decode(ATProtocolURI.self)
+                        }
+                    case .pack:
+                        if (_ncSeen & (1 << 1)) != 0 {
+                            try _d._skipUnknownValue(&_c)
+                        } else {
+                            _ncSeen |= 1 << 1
+                            _nc_pack = try _d.decode(ATProtocolURI.self)
+                        }
+                    case .createdAt:
+                        if (_ncSeen & (1 << 2)) != 0 {
+                            try _d._skipUnknownValue(&_c)
+                        } else {
+                            _ncSeen |= 1 << 2
+                            _nc_createdAt = try _d.decode(ATProtocolDate.self)
+                        }
+                    case ._petrelDollarType:
+                        try _d._skipUnknownValue(&_c)
+                    case ._petrelUnknown:
+                        try _LexiconNewCodableHelpers.decodeUnknownExtraFieldFast(from: &_d, cursor: &_c, extraFields: &_ncExtraFields)
+                    }
+                    _c.hasMore = try _d._advanceObjectField(&_c)
+                }
+                if _slowPath((_ncSeen & 0x7) != 0x7) {
+                    try _LexiconNewCodableHelpers.throwMissingRequiredField(
+                        missingBit: (0x7 & ~_ncSeen).trailingZeroBitCount,
+                        nulSeparatedNames: "subject\0pack\0createdAt",
+                        at: _d.codingPath
+                    )
+                }
+                return Self(
+                    subject: _nc_subject.unsafelyUnwrapped,
+                    pack: _nc_pack.unsafelyUnwrapped,
+                    createdAt: _nc_createdAt.unsafelyUnwrapped,
+                    extraFields: _ncExtraFields
                 )
             }
-            return Self(
-                subject: _nc_subject.unsafelyUnwrapped,
-                pack: _nc_pack.unsafelyUnwrapped,
-                createdAt: _nc_createdAt.unsafelyUnwrapped,
-                extraFields: _ncExtraFields
-            )
         }
-    }
 
-    @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-    public func _encodeDAGCBOR(
-        to encoder: inout CBORDirectEncoder,
-        withTypeTag _: String?
-    ) throws(CodingError.Encoding) {
-        let _cborDynamic = _slowPath(!extraFields.isEmpty)
-        var _cborDynHdr = 0
-        if _cborDynamic {
-            _cborDynHdr = try encoder._beginDynamicCanonicalMap(estimatedCapacity: 96)
-        } else {
-            try encoder._beginCanonicalMap(count: 4, estimatedCapacity: 96)
-        }
-        do throws(CodingError.Encoding) {
-            encoder._appendPreformattedCBOR("\u{64}pack")
-            try encoder.encode(self.pack)
-            encoder._appendPreformattedCBOR("\u{65}$type\u{78}\u{18}blue.moji.packs.packitem")
-            encoder._appendPreformattedCBOR("\u{67}subject")
-            try encoder.encode(self.subject)
-            encoder._appendPreformattedCBOR("\u{69}createdAt")
-            try encoder.encode(self.createdAt)
-            if _cborDynamic {
-                for (key, value) in extraFields {
-                    try encoder._encodeDynamicMapEntry(key: key, value: value)
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @_optimize(size)
+        public func _encodeNewCodable(
+            to encoder: inout JSONDirectEncoder,
+            withTypeTag _: String?
+        ) throws(CodingError.Encoding) {
+            try encoder.encodeDictionary { d throws(CodingError.Encoding) in
+                d._reserveCompactCapacity(112)
+                try d._encodePreformatted("\"$type\":", value: Self.typeIdentifier)
+                try d._encodePreformatted(",\"subject\":", value: self.subject)
+                try d._encodePreformatted(",\"pack\":", value: self.pack)
+                try d.encode(field: _NewCodableFields.createdAt, value: self.createdAt)
+                if !extraFields.isEmpty {
+                    for (key, value) in extraFields {
+                        try d.encode(key: key, value: value)
+                    }
                 }
             }
-        } catch {
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        public static func _decodeDAGCBOR(
+            from decoder: inout CBORParserDecoder,
+            hidingTypeTag _: Bool
+        ) throws(CodingError.Decoding) -> Self {
+            return try decoder._decodeStructFast { _d, _c throws(CodingError.Decoding) in
+                var _nc_subject: ATProtocolURI?
+                var _nc_pack: ATProtocolURI?
+                var _nc_createdAt: ATProtocolDate?
+                var _ncExtraFields: [String: ATProtoData] = [:]
+                var _ncSeen: UInt32 = 0
+                if _c.hasMore {
+                    spec: do {
+                        if _d._tryMatchCanonicalCBORKey("\u{64}pack", cursor: &_c) {
+                            _ncSeen |= 1 << 1
+                            _nc_pack = try _d.decode(ATProtocolURI.self)
+                            _c.hasMore = try _d._advanceObjectField(&_c)
+                            if !_c.hasMore { break spec }
+                        } else {
+                            break spec
+                        }
+                        if _d._tryMatchCanonicalCBORKey("\u{65}$type", cursor: &_c) {
+                            try _d._skipUnknownValue(&_c)
+                            _c.hasMore = try _d._advanceObjectField(&_c)
+                            if !_c.hasMore { break spec }
+                        }
+                        if _d._tryMatchCanonicalCBORKey("\u{67}subject", cursor: &_c) {
+                            _ncSeen |= 1 << 0
+                            _nc_subject = try _d.decode(ATProtocolURI.self)
+                            _c.hasMore = try _d._advanceObjectField(&_c)
+                            if !_c.hasMore { break spec }
+                        } else {
+                            break spec
+                        }
+                        if _d._tryMatchCanonicalCBORKey("\u{69}createdAt", cursor: &_c) {
+                            _ncSeen |= 1 << 2
+                            _nc_createdAt = try _d.decode(ATProtocolDate.self)
+                            _c.hasMore = try _d._advanceObjectField(&_c)
+                            if !_c.hasMore { break spec }
+                        } else {
+                            break spec
+                        }
+                    }
+                }
+                while _c.hasMore {
+                    switch try _d._readFieldKey(_NewCodableFields.self, cursor: &_c) {
+                    case .subject:
+                        if (_ncSeen & (1 << 0)) != 0 {
+                            try _d._skipUnknownValue(&_c)
+                        } else {
+                            _ncSeen |= 1 << 0
+                            _nc_subject = try _d.decode(ATProtocolURI.self)
+                        }
+                    case .pack:
+                        if (_ncSeen & (1 << 1)) != 0 {
+                            try _d._skipUnknownValue(&_c)
+                        } else {
+                            _ncSeen |= 1 << 1
+                            _nc_pack = try _d.decode(ATProtocolURI.self)
+                        }
+                    case .createdAt:
+                        if (_ncSeen & (1 << 2)) != 0 {
+                            try _d._skipUnknownValue(&_c)
+                        } else {
+                            _ncSeen |= 1 << 2
+                            _nc_createdAt = try _d.decode(ATProtocolDate.self)
+                        }
+                    case ._petrelDollarType:
+                        try _d._skipUnknownValue(&_c)
+                    case ._petrelUnknown:
+                        try _LexiconCBORHelpers.decodeUnknownExtraFieldFast(from: &_d, cursor: &_c, extraFields: &_ncExtraFields)
+                    }
+                    _c.hasMore = try _d._advanceObjectField(&_c)
+                }
+                if _slowPath((_ncSeen & 0x7) != 0x7) {
+                    try _LexiconCBORHelpers.throwMissingRequiredField(
+                        missingBit: (0x7 & ~_ncSeen).trailingZeroBitCount,
+                        nulSeparatedNames: "subject\0pack\0createdAt",
+                        at: _d.codingPath
+                    )
+                }
+                return Self(
+                    subject: _nc_subject.unsafelyUnwrapped,
+                    pack: _nc_pack.unsafelyUnwrapped,
+                    createdAt: _nc_createdAt.unsafelyUnwrapped,
+                    extraFields: _ncExtraFields
+                )
+            }
+        }
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        public func _encodeDAGCBOR(
+            to encoder: inout CBORDirectEncoder,
+            withTypeTag _: String?
+        ) throws(CodingError.Encoding) {
+            let _cborDynamic = _slowPath(!extraFields.isEmpty)
+            var _cborDynHdr = 0
             if _cborDynamic {
-                encoder._abortDynamicCanonicalMap(headerOffset: _cborDynHdr)
+                _cborDynHdr = try encoder._beginDynamicCanonicalMap(estimatedCapacity: 96)
+            } else {
+                try encoder._beginCanonicalMap(count: 4, estimatedCapacity: 96)
+            }
+            do throws(CodingError.Encoding) {
+                encoder._appendPreformattedCBOR("\u{64}pack")
+                try encoder.encode(self.pack)
+                encoder._appendPreformattedCBOR("\u{65}$type\u{78}\u{18}blue.moji.packs.packitem")
+                encoder._appendPreformattedCBOR("\u{67}subject")
+                try encoder.encode(self.subject)
+                encoder._appendPreformattedCBOR("\u{69}createdAt")
+                try encoder.encode(self.createdAt)
+                if _cborDynamic {
+                    for (key, value) in extraFields {
+                        try encoder._encodeDynamicMapEntry(key: key, value: value)
+                    }
+                }
+            } catch {
+                if _cborDynamic {
+                    encoder._abortDynamicCanonicalMap(headerOffset: _cborDynHdr)
+                } else {
+                    encoder._endCanonicalMap()
+                }
+                throw error
+            }
+            if _cborDynamic {
+                try encoder._endDynamicCanonicalMap(headerOffset: _cborDynHdr)
             } else {
                 encoder._endCanonicalMap()
             }
-            throw error
         }
-        if _cborDynamic {
-            try encoder._endDynamicCanonicalMap(headerOffset: _cborDynHdr)
-        } else {
-            encoder._endCanonicalMap()
-        }
-    }
 
-    public func hash(into hasher: inout Hasher) {
-        hasher.combine(subject)
-        hasher.combine(pack)
-        hasher.combine(createdAt)
-        hasher.combine(extraFields)
-    }
-
-    public func isEqual(to other: any ATProtocolValue) -> Bool {
-        guard let other = other as? Self else { return false }
-        return self == other
-    }
-
-    public static func == (lhs: Self, rhs: Self) -> Bool {
-        if lhs.subject != rhs.subject {
-            return false
+        public func hash(into hasher: inout Hasher) {
+            hasher.combine(self.subject)
+            hasher.combine(self.pack)
+            hasher.combine(self.createdAt)
+            hasher.combine(extraFields)
         }
-        if lhs.pack != rhs.pack {
-            return false
-        }
-        if lhs.createdAt != rhs.createdAt {
-            return false
-        }
-        return lhs.extraFields == rhs.extraFields
-    }
 
-    @_optimize(size)
-    public func toCBORValue() throws -> Any {
-        var map = OrderedCBORMap(minimumCapacity: 4)
-        map.append(key: "$type", value: Self.typeIdentifier)
-        let subjectValue = try subject.toCBORValue()
-        map.append(key: "subject", value: subjectValue)
-        let packValue = try pack.toCBORValue()
-        map.append(key: "pack", value: packValue)
-        let createdAtValue = try createdAt.toCBORValue()
-        map.append(key: "createdAt", value: createdAtValue)
-        if extraFields.isEmpty {
-            return map
+        public func isEqual(to other: any ATProtocolValue) -> Bool {
+            guard let other = other as? Self else { return false }
+            return self == other
         }
-        return try ATProtoData.addingExtraFields(extraFields, to: map)
-    }
 
-    private static let knownFieldKeys: Swift.Set<String> = ["$type", "subject", "pack", "createdAt"]
+        public static func == (lhs: Self, rhs: Self) -> Bool {
+            if lhs.subject != rhs.subject {
+                return false
+            }
+            if lhs.pack != rhs.pack {
+                return false
+            }
+            if lhs.createdAt != rhs.createdAt {
+                return false
+            }
+            return lhs.extraFields == rhs.extraFields
+        }
+
+        @_optimize(size)
+        public func toCBORValue() throws -> Any {
+            var map = OrderedCBORMap(minimumCapacity: 4)
+            map.append(key: "$type", value: Self.typeIdentifier)
+            let subjectValue = try self.subject.toCBORValue()
+            map.append(key: "subject", value: subjectValue)
+            let packValue = try self.pack.toCBORValue()
+            map.append(key: "pack", value: packValue)
+            let createdAtValue = try self.createdAt.toCBORValue()
+            map.append(key: "createdAt", value: createdAtValue)
+            if extraFields.isEmpty {
+                return map
+            }
+            return try ATProtoData.addingExtraFields(extraFields, to: map)
+        }
+
+        private static let knownFieldKeys: Swift.Set<String> = ["$type", "subject", "pack", "createdAt"]
+
+
+
+
+
+
+
+
+
+
+
 }
+
+
+
+
 
 @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
 extension BlueMojiPacksPackitem: _LexiconObjectNewCodable, _LexiconObjectCBORCodable {}

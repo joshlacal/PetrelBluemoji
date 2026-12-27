@@ -2,23 +2,29 @@
 import Foundation
 import Petrel
 
+
 // lexicon: 1, id: blue.moji.collection.getItem
 
 /// Get a single emoji from a repository. Requires auth.
 public struct BlueMojiCollectionGetItem {
+
     public static let typeIdentifier = "blue.moji.collection.getItem"
     public static let typeNSID = NSID(_validatedNSID: "blue.moji.collection.getItem", authority: "blue.moji.collection", name: "getItem")
+
+
+
 
     public struct Parameters: Parametrizable {
         public let repo: ATIdentifier
         public let name: String
-
+        
         public init(
-            repo: ATIdentifier,
+            repo: ATIdentifier, 
             name: String
-        ) {
+            ) {
             self.repo = repo
             self.name = name
+            
         }
 
         public func asQueryItems() -> [URLQueryItem] {
@@ -30,7 +36,9 @@ public struct BlueMojiCollectionGetItem {
         }
     }
 
+
     public struct Output: ATProtocolCodable, _LexiconObjectCodable {
+
         public let uri: ATProtocolURI
         public let item: BlueMojiCollectionItem.ItemView
 
@@ -66,8 +74,8 @@ public struct BlueMojiCollectionGetItem {
             strict _: Bool,
             hidingTypeTag _: Bool
         ) throws {
-            uri = try container.decode(ATProtocolURI.self, forKey: "uri")
-            item = try container.decode(BlueMojiCollectionItem.ItemView.self, forKey: "item")
+            self.uri = try container.decode(ATProtocolURI.self, forKey: "uri")
+            self.item = try container.decode(BlueMojiCollectionItem.ItemView.self, forKey: "item")
         }
 
         @_optimize(size)
@@ -78,12 +86,12 @@ public struct BlueMojiCollectionGetItem {
         @_optimize(size)
         public func _encode(to encoder: Encoder, withTypeTag typeTag: String?) throws {
             var container = encoder.container(keyedBy: LexiconCodingKey.self)
-            try container.encode(uri, forKey: "uri")
-            try container.encode(item, forKey: "item")
+            try container.encode(self.uri, forKey: "uri")
+            try container.encode(self.item, forKey: "item")
         }
 
         @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-        enum _NewCodableFields: JSONOptimizedCodingField, _JSONRawKeyDecodingField, Equatable {
+        internal enum _NewCodableFields: JSONOptimizedCodingField, _JSONRawKeyDecodingField, Equatable {
             case uri
             case item
             case _petrelDollarType
@@ -104,27 +112,27 @@ public struct BlueMojiCollectionGetItem {
             @inline(never)
             static func _fieldRawBytes(_ _base: UnsafePointer<UInt8>, count _count: Int) throws(CodingError.Decoding) -> _NewCodableFields {
                 #if _endian(little)
-                    switch _count {
-                    case 3:
-                        if _NewCodableMacroSupport.loadU24(_base) == 0x697275 { return Self.uri }
-                    case 4:
-                        if _NewCodableMacroSupport.loadU32(_base) == 0x6D65_7469 { return Self.item }
-                    case 5:
-                        if _NewCodableMacroSupport.loadPacked5to7(_base, count: 5) == 0x6570_7974_7079_7424 { return Self._petrelDollarType }
-                    default: break
-                    }
-                    return _petrelUnknown
+                switch _count {
+case 3:
+    if _NewCodableMacroSupport.loadU24(_base) == 0x697275 { return Self.uri }
+case 4:
+    if _NewCodableMacroSupport.loadU32(_base) == 0x6D657469 { return Self.item }
+case 5:
+    if _NewCodableMacroSupport.loadPacked5to7(_base, count: 5) == 0x6570797470797424 { return Self._petrelDollarType }
+default: break
+}
+return Self._petrelUnknown
                 #else
-                    switch _count {
-                    case 3:
-                        if _NewCodableMacroSupport.rawBytesEqual(_base, "uri", count: 3) { return Self.uri }
-                    case 4:
-                        if _NewCodableMacroSupport.rawBytesEqual(_base, "item", count: 4) { return Self.item }
-                    case 5:
-                        if _NewCodableMacroSupport.rawBytesEqual(_base, "$type", count: 5) { return Self._petrelDollarType }
-                    default: break
-                    }
-                    return _petrelUnknown
+                switch _count {
+case 3:
+    if _NewCodableMacroSupport.rawBytesEqual(_base, "uri", count: 3) { return Self.uri }
+case 4:
+    if _NewCodableMacroSupport.rawBytesEqual(_base, "item", count: 4) { return Self.item }
+case 5:
+    if _NewCodableMacroSupport.rawBytesEqual(_base, "$type", count: 5) { return Self._petrelDollarType }
+default: break
+}
+return Self._petrelUnknown
                 #endif
             }
         }
@@ -191,21 +199,31 @@ public struct BlueMojiCollectionGetItem {
             }
         }
     }
+
+
+
+
+
+
+
+
 }
 
-public extension ATProtoClient.Blue.Moji.Collection {
-    // MARK: - getItem
 
+
+extension ATProtoClient.Blue.Moji.Collection {
+    // MARK: - getItem
     /// Get a single emoji from a repository. Requires auth.
     ///
     /// - Parameter input: The input parameters for the request
     /// - Returns: The HTTP status code (always 2xx) and the decoded response body.
     /// - Throws: `ATProtoXRPCError` for a non-2xx response (its `error` and `message` are the server's `{error, message}` body), `XRPCResponseDecodingError` when a 2xx body does not match the output schema, and `NetworkError` for transport failures.
-    func getItem(input: BlueMojiCollectionGetItem.Parameters) async throws -> (responseCode: Int, data: BlueMojiCollectionGetItem.Output?) {
+    public func getItem(input: BlueMojiCollectionGetItem.Parameters) async throws -> (responseCode: Int, data: BlueMojiCollectionGetItem.Output?) {
         let endpoint = "blue.moji.collection.getItem"
 
+        
         let queryItems = input.asQueryItems()
-
+        
         let urlRequest = try await networkService.createURLRequest(
             endpoint: endpoint,
             method: "GET",
@@ -220,10 +238,12 @@ public extension ATProtoClient.Blue.Moji.Collection {
         let (responseData, response) = try await networkService.performRequestReturningHTTPErrorResponses(urlRequest, skipTokenRefresh: false, additionalHeaders: proxyHeaders)
         let responseCode = response.statusCode
 
-        guard (200 ... 299).contains(responseCode) else {
+        guard (200...299).contains(responseCode) else {
             throw ATProtoErrorParser.xrpcError(data: responseData, response: response)
         }
 
+        
+        
         guard let contentType = response.value(forHTTPHeaderField: "Content-Type") else {
             throw NetworkError.invalidContentType(expected: "application/json", actual: "nil")
         }
@@ -231,6 +251,7 @@ public extension ATProtoClient.Blue.Moji.Collection {
         if !contentType.lowercased().contains("application/json") {
             throw NetworkError.invalidContentType(expected: "application/json", actual: contentType)
         }
+        
 
         do {
             let decodedData: BlueMojiCollectionGetItem.Output
@@ -245,8 +266,12 @@ public extension ATProtoClient.Blue.Moji.Collection {
         } catch {
             throw XRPCResponseDecodingError(endpoint: endpoint, statusCode: responseCode, underlying: error)
         }
+        
     }
 }
+
+
+
 
 @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
 extension BlueMojiCollectionGetItem.Output: _LexiconObjectNewCodable {}

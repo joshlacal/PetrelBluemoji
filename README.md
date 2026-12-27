@@ -8,12 +8,16 @@ Add `https://github.com/joshlacal/PetrelBluemoji.git` as a Swift package depende
 
 Import `PetrelBluemoji` where you call methods such as `client.blue.moji.packs.getPack(input:)`. Call `PetrelBluemojiLexicons.register()` once at startup before decoding core responses that may contain Bluemoji records. This lets Petrel decode those records as their generated Swift types. [API reference](https://joshlacal.github.io/PetrelBluemoji/documentation/petrelbluemoji/)
 
+## Validate records and parameters
+
+Constrained Bluemoji models, records, and XRPC parameter structs conform to `BluemojiValidatable`. Call `try value.validate()` before uploading payloads or rendering untrusted records to enforce schema `maxSize`, `accept` MIME patterns, UTF-8 `minLength`/`maxLength`, `maxGraphemes`, array lengths, and integer ranges without preventing `Codable` inspection of historical records.
+
 ## Update a schema
 
-Edit the corresponding JSON file under `lexicons/blue/moji/`. With `Petrel` and `PetrelBluemoji` checked out as siblings, checkpoint the overlay and run the generator from the Petrel checkout:
+Edit the corresponding JSON file under `lexicons/blue/moji/`. With `Petrel` and `PetrelBluemoji` checked out as siblings, run the Swift lexicon generator from the Petrel checkout:
 
 ```sh
-python3 run.py --manifest ../PetrelBluemoji/manifests/petrel-bluemoji.json --language swift
+swift run --package-path SwiftGenerator petrel-gen-swift --manifest ../PetrelBluemoji/manifests/petrel-bluemoji.json
 ```
 
-Review the changes under `Sources/PetrelBluemoji/Generated/`. The manifest lists the Bluemoji schemas to emit and the Petrel core schemas used to resolve references. [Generator manifest](manifests/petrel-bluemoji.json)
+Review the changes under `Sources/PetrelBluemoji/Generated/` (hand-written validation code lives under `Sources/PetrelBluemoji/Validation/` and is preserved across regenerations). The manifest lists the Bluemoji schemas to emit and the Petrel core schemas used to resolve references. [Generator manifest](manifests/petrel-bluemoji.json)

@@ -150,7 +150,7 @@
       "required": ["did", "handle"],
       "properties": {
         "did": { "type": "string", "format": "did" },
-        "handle": { "type": "string" }
+        "handle": { "type": "string", "format": "handle" }
       }
     }
   }

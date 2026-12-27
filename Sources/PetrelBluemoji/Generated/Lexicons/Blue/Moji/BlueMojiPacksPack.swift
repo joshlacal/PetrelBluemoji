@@ -2,853 +2,870 @@
 import Foundation
 import Petrel
 
+
 // lexicon: 1, id: blue.moji.packs.pack
 
 /// A shareable Bluemoji pack
 public struct BlueMojiPacksPack: ATProtocolCodable, ATProtocolValue, _LexiconObjectCodable {
+
     public static let typeIdentifier = "blue.moji.packs.pack"
     public static let typeNSID = NSID(_validatedNSID: "blue.moji.packs.pack", authority: "blue.moji.packs", name: "pack")
 
-    /// The record key type this collection declares (`key` in the Lexicon).
-    public static let recordKeyType = LexiconRecordKeyType(lexiconValue: "tid")
 
-    public let name: String
-    public let description: String?
-    public let descriptionFacets: [BlueMojiRichtextFacet]?
-    public let icon: Blob?
-    public let adultOnly: Bool?
-    public let createdAt: ATProtocolDate
-    /// Self-label values for this emoji. Effectively content warnings.
-    public let labels: BlueMojiPacksPackLabelsUnion?
-    /// Wire fields this Lexicon revision does not declare. They are kept on decode and
-    /// written back on encode, so re-serializing data never drops them.
-    public let extraFields: [String: ATProtoData]
+/// The record key type this collection declares (`key` in the Lexicon).
+        public static let recordKeyType = LexiconRecordKeyType(lexiconValue: "tid")
 
-    public init(
-        name: String,
-        description: String? = nil,
-        descriptionFacets: [BlueMojiRichtextFacet]? = nil,
-        icon: Blob? = nil,
-        adultOnly: Bool? = nil,
-        createdAt: ATProtocolDate,
-        labels: BlueMojiPacksPackLabelsUnion? = nil,
-        extraFields: [String: ATProtoData] = [:]
-    ) {
-        self.name = name
-        self.description = description
-        self.descriptionFacets = descriptionFacets
-        self.icon = icon
-        self.adultOnly = adultOnly
-        self.createdAt = createdAt
-        self.labels = labels
-        self.extraFields = extraFields
-    }
+        public let name: String
+        public let description: String?
+        public let descriptionFacets: [BlueMojiRichtextFacet]?
+        public let icon: Blob?
+        public let adultOnly: Bool?
+        public let createdAt: ATProtocolDate
+        /// Self-label values for this emoji. Effectively content warnings.
+        public let labels: BlueMojiPacksPackLabelsUnion?
+        /// Wire fields this Lexicon revision does not declare. They are kept on decode and
+        /// written back on encode, so re-serializing data never drops them.
+        public let extraFields: [String: ATProtoData]
 
-    @_optimize(size)
-    public init(from decoder: Decoder) throws {
-        let strict = decoder.isATProtoStrictDecoding
-        if let unionDecoder = decoder as? ATProtoUnionMemberDecoder {
-            self = try .init(
-                _lexiconContainer: unionDecoder._baseContainer(keyedBy: LexiconCodingKey.self),
-                strict: strict,
-                hidingTypeTag: true
-            )
-        } else {
-            self = try .init(
-                _lexiconContainer: decoder.container(keyedBy: LexiconCodingKey.self),
-                strict: strict,
-                hidingTypeTag: false
-            )
-        }
-    }
-
-    @_optimize(size)
-    public init(
-        _lexiconContainer container: KeyedDecodingContainer<LexiconCodingKey>,
-        strict: Bool,
-        hidingTypeTag _: Bool
-    ) throws {
-        var malformedFields: Swift.Set<String> = []
-        name = try container.decode(String.self, forKey: "name")
-        description = try container.decodeOptionalLenient(String.self, forKey: "description", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
-        descriptionFacets = try container.decodeOptionalLenient([BlueMojiRichtextFacet].self, forKey: "descriptionFacets", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
-        icon = try container.decodeOptionalLenient(Blob.self, forKey: "icon", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
-        adultOnly = try container.decodeOptionalLenient(Bool.self, forKey: "adultOnly", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
-        createdAt = try container.decode(ATProtocolDate.self, forKey: "createdAt")
-        labels = try container.decodeOptionalLenient(BlueMojiPacksPackLabelsUnion.self, forKey: "labels", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
-        extraFields = try ATProtoData._decodeExtraFields(from: container, knownKeys: Self.knownFieldKeys, keepingMalformed: malformedFields)
-    }
-
-    @_optimize(size)
-    public func encode(to encoder: Encoder) throws {
-        try _encode(to: encoder, withTypeTag: nil)
-    }
-
-    @_optimize(size)
-    public func _encode(to encoder: Encoder, withTypeTag _: String?) throws {
-        var container = encoder.container(keyedBy: LexiconCodingKey.self)
-        try container.encode(Self.typeIdentifier, forKey: "$type")
-        try container.encode(name, forKey: "name")
-        if let value = description {
-            try container.encode(value, forKey: "description")
-        }
-        if let value = descriptionFacets {
-            try container.encode(value, forKey: "descriptionFacets")
-        }
-        if let value = icon {
-            try container.encode(value, forKey: "icon")
-        }
-        if let value = adultOnly {
-            try container.encode(value, forKey: "adultOnly")
-        }
-        try container.encode(createdAt, forKey: "createdAt")
-        if let value = labels {
-            try container.encode(value, forKey: "labels")
-        }
-        if !extraFields.isEmpty {
-            try ATProtoData.encodeExtraFields(extraFields, to: encoder, unlessSet: hasValue(forField:))
-        }
-    }
-
-    @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-    enum _NewCodableFields: JSONOptimizedCodingField, _JSONRawKeyDecodingField, Equatable {
-        case name
-        case description
-        case descriptionFacets
-        case icon
-        case adultOnly
-        case createdAt
-        case labels
-        case _petrelDollarType
-        case _petrelUnknown
-
-        @_transparent
-        var staticString: StaticString {
-            switch self {
-            case .name: "name"
-            case .description: "description"
-            case .descriptionFacets: "descriptionFacets"
-            case .icon: "icon"
-            case .adultOnly: "adultOnly"
-            case .createdAt: "createdAt"
-            case .labels: "labels"
-            case ._petrelDollarType: "$type"
-            // Decode-only classification: decode reads raw keys, and generated encoders never
-            // encode `._petrelUnknown` (generator test `test_no_reachable_fatal_errors`).
-            case ._petrelUnknown: "$petrelUnknownField"
-            }
-        }
-
-        @inline(never)
-        static func _fieldRawBytes(_ _base: UnsafePointer<UInt8>, count _count: Int) throws(CodingError.Decoding) -> _NewCodableFields {
-            #if _endian(little)
-                switch _count {
-                case 4:
-                    switch _NewCodableMacroSupport.loadU32(_base) {
-                    case 0x656D_616E: return Self.name
-                    case 0x6E6F_6369: return Self.icon
-                    default: break
-                    }
-                case 5:
-                    if _NewCodableMacroSupport.loadPacked5to7(_base, count: 5) == 0x6570_7974_7079_7424 { return Self._petrelDollarType }
-                case 6:
-                    if _NewCodableMacroSupport.loadPacked5to7(_base, count: 6) == 0x736C_6562_6562_616C { return Self.labels }
-                case 9:
-                    switch _NewCodableMacroSupport.loadU64(_base) {
-                    case 0x6C6E_4F74_6C75_6461:
-                        if _NewCodableMacroSupport.loadU64(_base, offset: 1) == 0x796C_6E4F_746C_7564 { return Self.adultOnly }
-                    case 0x4164_6574_6165_7263:
-                        if _NewCodableMacroSupport.loadU64(_base, offset: 1) == 0x7441_6465_7461_6572 { return Self.createdAt }
-                    default: break
-                    }
-                case 11:
-                    if ((_NewCodableMacroSupport.loadU64(_base) ^ 0x7470_6972_6373_6564) | (_NewCodableMacroSupport.loadU64(_base, offset: 3) ^ 0x6E6F_6974_7069_7263)) == 0 { return Self.description }
-                case 17:
-                    if _NewCodableMacroSupport.rawBytesEqual(_base, "descriptionFacets", count: 17) { return Self.descriptionFacets }
-                default: break
-                }
-                return _petrelUnknown
-            #else
-                switch _count {
-                case 4:
-                    if _NewCodableMacroSupport.rawBytesEqual(_base, "name", count: 4) { return Self.name }
-                    if _NewCodableMacroSupport.rawBytesEqual(_base, "icon", count: 4) { return Self.icon }
-                case 5:
-                    if _NewCodableMacroSupport.rawBytesEqual(_base, "$type", count: 5) { return Self._petrelDollarType }
-                case 6:
-                    if _NewCodableMacroSupport.rawBytesEqual(_base, "labels", count: 6) { return Self.labels }
-                case 9:
-                    if _NewCodableMacroSupport.rawBytesEqual(_base, "adultOnly", count: 9) { return Self.adultOnly }
-                    if _NewCodableMacroSupport.rawBytesEqual(_base, "createdAt", count: 9) { return Self.createdAt }
-                case 11:
-                    if _NewCodableMacroSupport.rawBytesEqual(_base, "description", count: 11) { return Self.description }
-                case 17:
-                    if _NewCodableMacroSupport.rawBytesEqual(_base, "descriptionFacets", count: 17) { return Self.descriptionFacets }
-                default: break
-                }
-                return _petrelUnknown
-            #endif
-        }
-    }
-
-    @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-    @_optimize(size)
-    public static func _decodeNewCodable(
-        from decoder: inout JSONParserDecoder,
-        hidingTypeTag _: Bool
-    ) throws(CodingError.Decoding) -> Self {
-        let strict = _PetrelNewCodableStrictScope.isStrict
-        return try decoder._decodeStructFast { _d, _c throws(CodingError.Decoding) in
-            var _nc_name: String?
-            var _nc_description: String?
-            var _nc_descriptionFacets: [BlueMojiRichtextFacet]?
-            var _nc_icon: Blob?
-            var _nc_adultOnly: Bool?
-            var _nc_createdAt: ATProtocolDate?
-            var _nc_labels: BlueMojiPacksPackLabelsUnion?
-            var _ncExtraFields: [String: ATProtoData] = [:]
-            var _ncSeen: UInt32 = 0
-            while _c.hasMore {
-                switch try _d._readFieldKey(_NewCodableFields.self) {
-                case .name:
-                    if (_ncSeen & (1 << 0)) != 0 {
-                        try _d._skipUnknownValue(&_c)
-                    } else {
-                        _ncSeen |= 1 << 0
-                        try _d._decodeField(into: &_nc_name)
-                    }
-                case .description:
-                    if (_ncSeen & (1 << 1)) != 0 {
-                        try _d._skipUnknownValue(&_c)
-                    } else {
-                        _ncSeen |= 1 << 1
-                        _nc_description = try _LexiconNewCodableHelpers.decodeOptionalLenientFast(String.self, name: "description", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
-                    }
-                case .descriptionFacets:
-                    if (_ncSeen & (1 << 2)) != 0 {
-                        try _d._skipUnknownValue(&_c)
-                    } else {
-                        _ncSeen |= 1 << 2
-                        _nc_descriptionFacets = try _LexiconNewCodableHelpers.decodeOptionalLenientFast([BlueMojiRichtextFacet].self, name: "descriptionFacets", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
-                    }
-                case .icon:
-                    if (_ncSeen & (1 << 3)) != 0 {
-                        try _d._skipUnknownValue(&_c)
-                    } else {
-                        _ncSeen |= 1 << 3
-                        _nc_icon = try _LexiconNewCodableHelpers.decodeOptionalLenientFast(Blob.self, name: "icon", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
-                    }
-                case .adultOnly:
-                    if (_ncSeen & (1 << 4)) != 0 {
-                        try _d._skipUnknownValue(&_c)
-                    } else {
-                        _ncSeen |= 1 << 4
-                        _nc_adultOnly = try _LexiconNewCodableHelpers.decodeOptionalLenientFast(Bool.self, name: "adultOnly", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
-                    }
-                case .createdAt:
-                    if (_ncSeen & (1 << 5)) != 0 {
-                        try _d._skipUnknownValue(&_c)
-                    } else {
-                        _ncSeen |= 1 << 5
-                        _nc_createdAt = try _d.decode(ATProtocolDate.self)
-                    }
-                case .labels:
-                    if (_ncSeen & (1 << 6)) != 0 {
-                        try _d._skipUnknownValue(&_c)
-                    } else {
-                        _ncSeen |= 1 << 6
-                        _nc_labels = try _LexiconNewCodableHelpers.decodeOptionalLenientFast(BlueMojiPacksPackLabelsUnion.self, name: "labels", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
-                    }
-                case ._petrelDollarType:
-                    try _d._skipUnknownValue(&_c)
-                case ._petrelUnknown:
-                    try _LexiconNewCodableHelpers.decodeUnknownExtraFieldFast(from: &_d, cursor: &_c, extraFields: &_ncExtraFields)
-                }
-                _c.hasMore = try _d._advanceObjectField(&_c)
-            }
-            if _slowPath((_ncSeen & 0x21) != 0x21) {
-                try _LexiconNewCodableHelpers.throwMissingRequiredField(
-                    missingBit: (0x21 & ~_ncSeen).trailingZeroBitCount,
-                    nulSeparatedNames: "name\0\0\0\0\0createdAt",
-                    at: _d.codingPath
-                )
-            }
-            return Self(
-                name: _nc_name.unsafelyUnwrapped,
-                description: _nc_description,
-                descriptionFacets: _nc_descriptionFacets,
-                icon: _nc_icon,
-                adultOnly: _nc_adultOnly,
-                createdAt: _nc_createdAt.unsafelyUnwrapped,
-                labels: _nc_labels,
-                extraFields: _ncExtraFields
-            )
-        }
-    }
-
-    @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-    @_optimize(size)
-    public func _encodeNewCodable(
-        to encoder: inout JSONDirectEncoder,
-        withTypeTag _: String?
-    ) throws(CodingError.Encoding) {
-        try encoder.encodeDictionary { d throws(CodingError.Encoding) in
-            d._reserveCompactCapacity(216)
-            try d._encodePreformatted("\"$type\":", value: Self.typeIdentifier)
-            try d._encodePreformatted(",\"name\":", value: self.name)
-            if let value = self.description {
-                try d._encodePreformatted(",\"description\":", value: value)
-            }
-            if let value = self.descriptionFacets {
-                try d.encode(field: _NewCodableFields.descriptionFacets, value: value)
-            }
-            if let value = self.icon {
-                try d.encode(field: _NewCodableFields.icon, value: value)
-            }
-            if let value = self.adultOnly {
-                try d._encodePreformatted(",\"adultOnly\":", value: value)
-            }
-            try d.encode(field: _NewCodableFields.createdAt, value: self.createdAt)
-            if let value = self.labels {
-                try d.encode(field: _NewCodableFields.labels, value: value)
-            }
-            if !extraFields.isEmpty {
-                for (key, value) in extraFields {
-                    if hasValue(forField: key) { continue }
-                    try d.encode(key: key, value: value)
-                }
-            }
-        }
-    }
-
-    @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-    public static func _decodeDAGCBOR(
-        from decoder: inout CBORParserDecoder,
-        hidingTypeTag _: Bool
-    ) throws(CodingError.Decoding) -> Self {
-        let strict = _PetrelNewCodableStrictScope.isStrict
-        return try decoder._decodeStructFast { _d, _c throws(CodingError.Decoding) in
-            var _nc_name: String?
-            var _nc_description: String?
-            var _nc_descriptionFacets: [BlueMojiRichtextFacet]?
-            var _nc_icon: Blob?
-            var _nc_adultOnly: Bool?
-            var _nc_createdAt: ATProtocolDate?
-            var _nc_labels: BlueMojiPacksPackLabelsUnion?
-            var _ncExtraFields: [String: ATProtoData] = [:]
-            var _ncSeen: UInt32 = 0
-            if _c.hasMore {
-                spec: do {
-                    if _d._tryMatchCanonicalCBORKey("\u{64}icon", cursor: &_c) {
-                        _ncSeen |= 1 << 3
-                        _nc_icon = try _LexiconCBORHelpers.decodeOptionalLenientFast(Blob.self, name: "icon", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
-                        _c.hasMore = try _d._advanceObjectField(&_c)
-                        if !_c.hasMore { break spec }
-                    }
-                    if try _d._trySpecField("\u{64}name", into: &_nc_name, cursor: &_c) {
-                        _ncSeen |= 1 << 0
-                        if !_c.hasMore { break spec }
-                    } else {
-                        break spec
-                    }
-                    if _d._tryMatchCanonicalCBORKey("\u{65}$type", cursor: &_c) {
-                        try _d._skipUnknownValue(&_c)
-                        _c.hasMore = try _d._advanceObjectField(&_c)
-                        if !_c.hasMore { break spec }
-                    }
-                    if _d._tryMatchCanonicalCBORKey("\u{66}labels", cursor: &_c) {
-                        _ncSeen |= 1 << 6
-                        _nc_labels = try _LexiconCBORHelpers.decodeOptionalLenientFast(BlueMojiPacksPackLabelsUnion.self, name: "labels", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
-                        _c.hasMore = try _d._advanceObjectField(&_c)
-                        if !_c.hasMore { break spec }
-                    }
-                    if _d._tryMatchCanonicalCBORKey("\u{69}adultOnly", cursor: &_c) {
-                        _ncSeen |= 1 << 4
-                        _nc_adultOnly = try _LexiconCBORHelpers.decodeOptionalLenientFast(Bool.self, name: "adultOnly", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
-                        _c.hasMore = try _d._advanceObjectField(&_c)
-                        if !_c.hasMore { break spec }
-                    }
-                    if _d._tryMatchCanonicalCBORKey("\u{69}createdAt", cursor: &_c) {
-                        _ncSeen |= 1 << 5
-                        _nc_createdAt = try _d.decode(ATProtocolDate.self)
-                        _c.hasMore = try _d._advanceObjectField(&_c)
-                        if !_c.hasMore { break spec }
-                    } else {
-                        break spec
-                    }
-                    if _d._tryMatchCanonicalCBORKey("\u{6b}description", cursor: &_c) {
-                        _ncSeen |= 1 << 1
-                        _nc_description = try _LexiconCBORHelpers.decodeOptionalLenientFast(String.self, name: "description", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
-                        _c.hasMore = try _d._advanceObjectField(&_c)
-                        if !_c.hasMore { break spec }
-                    }
-                    if _d._tryMatchCanonicalCBORKey("\u{71}descriptionFacets", cursor: &_c) {
-                        _ncSeen |= 1 << 2
-                        _nc_descriptionFacets = try _LexiconCBORHelpers.decodeOptionalLenientFast([BlueMojiRichtextFacet].self, name: "descriptionFacets", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
-                        _c.hasMore = try _d._advanceObjectField(&_c)
-                        if !_c.hasMore { break spec }
-                    }
-                }
-            }
-            while _c.hasMore {
-                switch try _d._readFieldKey(_NewCodableFields.self, cursor: &_c) {
-                case .name:
-                    if (_ncSeen & (1 << 0)) != 0 {
-                        try _d._skipUnknownValue(&_c)
-                    } else {
-                        _ncSeen |= 1 << 0
-                        try _d._decodeField(into: &_nc_name)
-                    }
-                case .description:
-                    if (_ncSeen & (1 << 1)) != 0 {
-                        try _d._skipUnknownValue(&_c)
-                    } else {
-                        _ncSeen |= 1 << 1
-                        _nc_description = try _LexiconCBORHelpers.decodeOptionalLenientFast(String.self, name: "description", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
-                    }
-                case .descriptionFacets:
-                    if (_ncSeen & (1 << 2)) != 0 {
-                        try _d._skipUnknownValue(&_c)
-                    } else {
-                        _ncSeen |= 1 << 2
-                        _nc_descriptionFacets = try _LexiconCBORHelpers.decodeOptionalLenientFast([BlueMojiRichtextFacet].self, name: "descriptionFacets", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
-                    }
-                case .icon:
-                    if (_ncSeen & (1 << 3)) != 0 {
-                        try _d._skipUnknownValue(&_c)
-                    } else {
-                        _ncSeen |= 1 << 3
-                        _nc_icon = try _LexiconCBORHelpers.decodeOptionalLenientFast(Blob.self, name: "icon", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
-                    }
-                case .adultOnly:
-                    if (_ncSeen & (1 << 4)) != 0 {
-                        try _d._skipUnknownValue(&_c)
-                    } else {
-                        _ncSeen |= 1 << 4
-                        _nc_adultOnly = try _LexiconCBORHelpers.decodeOptionalLenientFast(Bool.self, name: "adultOnly", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
-                    }
-                case .createdAt:
-                    if (_ncSeen & (1 << 5)) != 0 {
-                        try _d._skipUnknownValue(&_c)
-                    } else {
-                        _ncSeen |= 1 << 5
-                        _nc_createdAt = try _d.decode(ATProtocolDate.self)
-                    }
-                case .labels:
-                    if (_ncSeen & (1 << 6)) != 0 {
-                        try _d._skipUnknownValue(&_c)
-                    } else {
-                        _ncSeen |= 1 << 6
-                        _nc_labels = try _LexiconCBORHelpers.decodeOptionalLenientFast(BlueMojiPacksPackLabelsUnion.self, name: "labels", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
-                    }
-                case ._petrelDollarType:
-                    try _d._skipUnknownValue(&_c)
-                case ._petrelUnknown:
-                    try _LexiconCBORHelpers.decodeUnknownExtraFieldFast(from: &_d, cursor: &_c, extraFields: &_ncExtraFields)
-                }
-                _c.hasMore = try _d._advanceObjectField(&_c)
-            }
-            if _slowPath((_ncSeen & 0x21) != 0x21) {
-                try _LexiconCBORHelpers.throwMissingRequiredField(
-                    missingBit: (0x21 & ~_ncSeen).trailingZeroBitCount,
-                    nulSeparatedNames: "name\0\0\0\0\0createdAt",
-                    at: _d.codingPath
-                )
-            }
-            return Self(
-                name: _nc_name.unsafelyUnwrapped,
-                description: _nc_description,
-                descriptionFacets: _nc_descriptionFacets,
-                icon: _nc_icon,
-                adultOnly: _nc_adultOnly,
-                createdAt: _nc_createdAt.unsafelyUnwrapped,
-                labels: _nc_labels,
-                extraFields: _ncExtraFields
-            )
-        }
-    }
-
-    @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-    public func _encodeDAGCBOR(
-        to encoder: inout CBORDirectEncoder,
-        withTypeTag _: String?
-    ) throws(CodingError.Encoding) {
-        let _cborDynamic = _slowPath(!extraFields.isEmpty)
-        var _cborDynHdr = 0
-        if _cborDynamic {
-            _cborDynHdr = try encoder._beginDynamicCanonicalMap(estimatedCapacity: 184)
-        } else {
-            var _mapCount = 3
-            _mapCount &+= (description != nil ? 1 : 0)
-            _mapCount &+= (descriptionFacets != nil ? 1 : 0)
-            _mapCount &+= (icon != nil ? 1 : 0)
-            _mapCount &+= (adultOnly != nil ? 1 : 0)
-            _mapCount &+= (labels != nil ? 1 : 0)
-            try encoder._beginCanonicalMap(count: _mapCount, estimatedCapacity: 184)
-        }
-        do throws(CodingError.Encoding) {
-            if let value = self.icon {
-                encoder._appendPreformattedCBOR("\u{64}icon")
-                try encoder.encode(value)
-            }
-            encoder._appendPreformattedCBOR("\u{64}name")
-            try encoder.encode(self.name)
-            encoder._appendPreformattedCBOR("\u{65}$type\u{74}blue.moji.packs.pack")
-            if let value = self.labels {
-                encoder._appendPreformattedCBOR("\u{66}labels")
-                try encoder.encode(value)
-            }
-            if let value = self.adultOnly {
-                encoder._appendPreformattedCBOR("\u{69}adultOnly")
-                try encoder.encode(value)
-            }
-            encoder._appendPreformattedCBOR("\u{69}createdAt")
-            try encoder.encode(self.createdAt)
-            if let value = self.description {
-                encoder._appendPreformattedCBOR("\u{6b}description")
-                try encoder.encode(value)
-            }
-            if let value = self.descriptionFacets {
-                encoder._appendPreformattedCBOR("\u{71}descriptionFacets")
-                try encoder.encode(value)
-            }
-            if _cborDynamic {
-                for (key, value) in extraFields {
-                    if hasValue(forField: key) { continue }
-                    try encoder._encodeDynamicMapEntry(key: key, value: value)
-                }
-            }
-        } catch {
-            if _cborDynamic {
-                encoder._abortDynamicCanonicalMap(headerOffset: _cborDynHdr)
-            } else {
-                encoder._endCanonicalMap()
-            }
-            throw error
-        }
-        if _cborDynamic {
-            try encoder._endDynamicCanonicalMap(headerOffset: _cborDynHdr)
-        } else {
-            encoder._endCanonicalMap()
-        }
-    }
-
-    public func hash(into hasher: inout Hasher) {
-        hasher.combine(name)
-        if let value = description {
-            hasher.combine(value)
-        } else {
-            hasher.combine(nil as Int?)
-        }
-        if let value = descriptionFacets {
-            hasher.combine(value)
-        } else {
-            hasher.combine(nil as Int?)
-        }
-        if let value = icon {
-            hasher.combine(value)
-        } else {
-            hasher.combine(nil as Int?)
-        }
-        if let value = adultOnly {
-            hasher.combine(value)
-        } else {
-            hasher.combine(nil as Int?)
-        }
-        hasher.combine(createdAt)
-        if let value = labels {
-            hasher.combine(value)
-        } else {
-            hasher.combine(nil as Int?)
-        }
-        hasher.combine(extraFields)
-    }
-
-    public func isEqual(to other: any ATProtocolValue) -> Bool {
-        guard let other = other as? Self else { return false }
-        return self == other
-    }
-
-    public static func == (lhs: Self, rhs: Self) -> Bool {
-        if lhs.name != rhs.name {
-            return false
-        }
-        if lhs.description != rhs.description {
-            return false
-        }
-        if lhs.descriptionFacets != rhs.descriptionFacets {
-            return false
-        }
-        if lhs.icon != rhs.icon {
-            return false
-        }
-        if lhs.adultOnly != rhs.adultOnly {
-            return false
-        }
-        if lhs.createdAt != rhs.createdAt {
-            return false
-        }
-        if lhs.labels != rhs.labels {
-            return false
-        }
-        return lhs.extraFields == rhs.extraFields
-    }
-
-    @_optimize(size)
-    public func toCBORValue() throws -> Any {
-        var map = OrderedCBORMap(minimumCapacity: 8)
-        map.append(key: "$type", value: Self.typeIdentifier)
-        let nameValue = try name.toCBORValue()
-        map.append(key: "name", value: nameValue)
-        if let value = description {
-            let descriptionValue = try value.toCBORValue()
-            map.append(key: "description", value: descriptionValue)
-        }
-        if let value = descriptionFacets {
-            let descriptionFacetsValue = try value.toCBORValue()
-            map.append(key: "descriptionFacets", value: descriptionFacetsValue)
-        }
-        if let value = icon {
-            let iconValue = try value.toCBORValue()
-            map.append(key: "icon", value: iconValue)
-        }
-        if let value = adultOnly {
-            let adultOnlyValue = try value.toCBORValue()
-            map.append(key: "adultOnly", value: adultOnlyValue)
-        }
-        let createdAtValue = try createdAt.toCBORValue()
-        map.append(key: "createdAt", value: createdAtValue)
-        if let value = labels {
-            let labelsValue = try value.toCBORValue()
-            map.append(key: "labels", value: labelsValue)
-        }
-        if extraFields.isEmpty {
-            return map
-        }
-        return try ATProtoData.addingExtraFields(extraFields, to: map, unlessSet: hasValue(forField:))
-    }
-
-    private static let knownFieldKeys: Swift.Set<String> = ["$type", "name", "description", "descriptionFacets", "icon", "adultOnly", "createdAt", "labels"]
-
-    /// Whether this value writes the wire field `name` itself. An extra field of the
-    /// same name (a malformed value kept from decoding) is written only when it is not.
-    @_optimize(size)
-    func hasValue(forField name: String) -> Bool {
-        switch name {
-        case "$type": return true
-        case "name": return true
-        case "description": return description != nil
-        case "descriptionFacets": return descriptionFacets != nil
-        case "icon": return icon != nil
-        case "adultOnly": return adultOnly != nil
-        case "createdAt": return true
-        case "labels": return labels != nil
-        default: return false
-        }
-    }
-
-    public enum BlueMojiPacksPackLabelsUnion: Codable, ATProtocolCodable, ATProtocolValue, Sendable, Equatable {
-        case comAtprotoLabelDefsSelfLabels(ComAtprotoLabelDefs.SelfLabels)
-        /// A value whose `$type` this union does not declare. Open unions accept and
-        /// re-encode such values unchanged.
-        case unexpected(ATProtocolUnknown)
-        public init(_ value: ComAtprotoLabelDefs.SelfLabels) {
-            self = .comAtprotoLabelDefsSelfLabels(value)
+        public init(
+            name: String,
+            description: String? = nil,
+            descriptionFacets: [BlueMojiRichtextFacet]? = nil,
+            icon: Blob? = nil,
+            adultOnly: Bool? = nil,
+            createdAt: ATProtocolDate,
+            labels: BlueMojiPacksPackLabelsUnion? = nil,
+            extraFields: [String: ATProtoData] = [:]
+        ) {
+            self.name = name
+            self.description = description
+            self.descriptionFacets = descriptionFacets
+            self.icon = icon
+            self.adultOnly = adultOnly
+            self.createdAt = createdAt
+            self.labels = labels
+            self.extraFields = extraFields
         }
 
         @_optimize(size)
         public init(from decoder: Decoder) throws {
-            let container = try decoder.container(keyedBy: LexiconCodingKey.self)
-            let typeValue = try container.decode(String.self, forKey: "$type")
-
-            switch typeValue {
-            case "com.atproto.label.defs#selfLabels":
-                let value = try _LexiconUnionCoding.decodeMember(ComAtprotoLabelDefs.SelfLabels.self, from: container, decoder: decoder)
-                self = .comAtprotoLabelDefsSelfLabels(value)
-            default:
-                let unknownValue = try ATProtocolUnknown(from: decoder)
-                self = .unexpected(unknownValue)
+            let strict = decoder.isATProtoStrictDecoding
+            if let unionDecoder = decoder as? ATProtoUnionMemberDecoder {
+                self = try .init(
+                    _lexiconContainer: unionDecoder._baseContainer(keyedBy: LexiconCodingKey.self),
+                    strict: strict,
+                    hidingTypeTag: true
+                )
+            } else {
+                self = try .init(
+                    _lexiconContainer: decoder.container(keyedBy: LexiconCodingKey.self),
+                    strict: strict,
+                    hidingTypeTag: false
+                )
             }
+        }
+
+        @_optimize(size)
+        public init(
+            _lexiconContainer container: KeyedDecodingContainer<LexiconCodingKey>,
+            strict: Bool,
+            hidingTypeTag _: Bool
+        ) throws {
+            var malformedFields: Swift.Set<String> = []
+            self.name = try container.decode(String.self, forKey: "name")
+            self.description = try container.decodeOptionalLenient(String.self, forKey: "description", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
+            self.descriptionFacets = try container.decodeOptionalLenient([BlueMojiRichtextFacet].self, forKey: "descriptionFacets", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
+            self.icon = try container.decodeOptionalLenient(Blob.self, forKey: "icon", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
+            self.adultOnly = try container.decodeOptionalLenient(Bool.self, forKey: "adultOnly", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
+            self.createdAt = try container.decode(ATProtocolDate.self, forKey: "createdAt")
+            self.labels = try container.decodeOptionalLenient(BlueMojiPacksPackLabelsUnion.self, forKey: "labels", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
+            self.extraFields = try ATProtoData._decodeExtraFields(from: container, knownKeys: Self.knownFieldKeys, keepingMalformed: malformedFields)
         }
 
         @_optimize(size)
         public func encode(to encoder: Encoder) throws {
-            switch self {
-            case let .comAtprotoLabelDefsSelfLabels(value):
-                try _LexiconUnionCoding.encodeMember(value, typeTag: "com.atproto.label.defs#selfLabels", to: encoder)
-            case let .unexpected(container):
-                try container.encode(to: encoder)
+            try _encode(to: encoder, withTypeTag: nil)
+        }
+
+        @_optimize(size)
+        public func _encode(to encoder: Encoder, withTypeTag _: String?) throws {
+            var container = encoder.container(keyedBy: LexiconCodingKey.self)
+            try container.encode(Self.typeIdentifier, forKey: "$type")
+            try container.encode(self.name, forKey: "name")
+            if let value = self.description {
+                try container.encode(value, forKey: "description")
+            }
+            if let value = self.descriptionFacets {
+                try container.encode(value, forKey: "descriptionFacets")
+            }
+            if let value = self.icon {
+                try container.encode(value, forKey: "icon")
+            }
+            if let value = self.adultOnly {
+                try container.encode(value, forKey: "adultOnly")
+            }
+            try container.encode(self.createdAt, forKey: "createdAt")
+            if let value = self.labels {
+                try container.encode(value, forKey: "labels")
+            }
+            if !extraFields.isEmpty {
+                try ATProtoData.encodeExtraFields(extraFields, to: encoder, unlessSet: hasValue(forField:))
             }
         }
 
         @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-        enum _NewCodableTypeTag {
-            case comAtprotoLabelDefsSelfLabels
+        internal enum _NewCodableFields: JSONOptimizedCodingField, _JSONRawKeyDecodingField, Equatable {
+            case name
+            case description
+            case descriptionFacets
+            case icon
+            case adultOnly
+            case createdAt
+            case labels
+            case _petrelDollarType
             case _petrelUnknown
+
+            @_transparent
+            var staticString: StaticString {
+                switch self {
+                case .name: "name"
+                case .description: "description"
+                case .descriptionFacets: "descriptionFacets"
+                case .icon: "icon"
+                case .adultOnly: "adultOnly"
+                case .createdAt: "createdAt"
+                case .labels: "labels"
+                case ._petrelDollarType: "$type"
+                // Decode-only classification: decode reads raw keys, and generated encoders never
+                // encode `._petrelUnknown` (generator test `test_no_reachable_fatal_errors`).
+                case ._petrelUnknown: "$petrelUnknownField"
+                }
+            }
+
+            @inline(never)
+            static func _fieldRawBytes(_ _base: UnsafePointer<UInt8>, count _count: Int) throws(CodingError.Decoding) -> _NewCodableFields {
+                #if _endian(little)
+                switch _count {
+case 4:
+    switch _NewCodableMacroSupport.loadU32(_base) {
+    case 0x656D616E: return Self.name
+    case 0x6E6F6369: return Self.icon
+    default: break
+    }
+case 5:
+    if _NewCodableMacroSupport.loadPacked5to7(_base, count: 5) == 0x6570797470797424 { return Self._petrelDollarType }
+case 6:
+    if _NewCodableMacroSupport.loadPacked5to7(_base, count: 6) == 0x736C65626562616C { return Self.labels }
+case 9:
+    switch _NewCodableMacroSupport.loadU64(_base) {
+    case 0x6C6E4F746C756461:
+        if _NewCodableMacroSupport.loadU64(_base, offset: 1) == 0x796C6E4F746C7564 { return Self.adultOnly }
+    case 0x4164657461657263:
+        if _NewCodableMacroSupport.loadU64(_base, offset: 1) == 0x7441646574616572 { return Self.createdAt }
+    default: break
+    }
+case 11:
+    if ((_NewCodableMacroSupport.loadU64(_base) ^ 0x7470697263736564) | (_NewCodableMacroSupport.loadU64(_base, offset: 3) ^ 0x6E6F697470697263)) == 0 { return Self.description }
+case 17:
+    if _NewCodableMacroSupport.rawBytesEqual(_base, "descriptionFacets", count: 17) { return Self.descriptionFacets }
+default: break
+}
+return Self._petrelUnknown
+                #else
+                switch _count {
+case 4:
+    if _NewCodableMacroSupport.rawBytesEqual(_base, "name", count: 4) { return Self.name }
+    if _NewCodableMacroSupport.rawBytesEqual(_base, "icon", count: 4) { return Self.icon }
+case 5:
+    if _NewCodableMacroSupport.rawBytesEqual(_base, "$type", count: 5) { return Self._petrelDollarType }
+case 6:
+    if _NewCodableMacroSupport.rawBytesEqual(_base, "labels", count: 6) { return Self.labels }
+case 9:
+    if _NewCodableMacroSupport.rawBytesEqual(_base, "adultOnly", count: 9) { return Self.adultOnly }
+    if _NewCodableMacroSupport.rawBytesEqual(_base, "createdAt", count: 9) { return Self.createdAt }
+case 11:
+    if _NewCodableMacroSupport.rawBytesEqual(_base, "description", count: 11) { return Self.description }
+case 17:
+    if _NewCodableMacroSupport.rawBytesEqual(_base, "descriptionFacets", count: 17) { return Self.descriptionFacets }
+default: break
+}
+return Self._petrelUnknown
+                #endif
+            }
         }
 
         @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-        struct _NewCodableTypeTagVisitor: DecodingStringVisitor {
-            typealias DecodedValue = _NewCodableTypeTag
-            init() {}
-
-            func visitUTF8Bytes(_ buffer: UTF8Span) throws(CodingError.Decoding) -> _NewCodableTypeTag {
-                return buffer.span.withUnsafeBufferPointer { _buf -> _NewCodableTypeTag in
-                    let _count = _buf.count
-                    let _base = _buf.baseAddress ?? _NewCodableMacroSupport._emptyPtr
-                    #if _endian(little)
-                        switch _count {
-                        case 33:
-                            if _NewCodableMacroSupport.rawBytesEqual(_base, "com.atproto.label.defs#selfLabels", count: 33) { return _NewCodableTypeTag.comAtprotoLabelDefsSelfLabels }
-                        default: break
+        @_optimize(size)
+        public static func _decodeNewCodable(
+            from decoder: inout JSONParserDecoder,
+            hidingTypeTag _: Bool
+        ) throws(CodingError.Decoding) -> Self {
+            let strict = _PetrelNewCodableStrictScope.isStrict
+            return try decoder._decodeStructFast { _d, _c throws(CodingError.Decoding) in
+                var _nc_name: String?
+                var _nc_description: String?
+                var _nc_descriptionFacets: [BlueMojiRichtextFacet]?
+                var _nc_icon: Blob?
+                var _nc_adultOnly: Bool?
+                var _nc_createdAt: ATProtocolDate?
+                var _nc_labels: BlueMojiPacksPackLabelsUnion?
+                var _ncExtraFields: [String: ATProtoData] = [:]
+                var _ncSeen: UInt32 = 0
+                while _c.hasMore {
+                    switch try _d._readFieldKey(_NewCodableFields.self) {
+                    case .name:
+                        if (_ncSeen & (1 << 0)) != 0 {
+                            try _d._skipUnknownValue(&_c)
+                        } else {
+                            _ncSeen |= 1 << 0
+                            try _d._decodeField(into: &_nc_name)
                         }
-                        return _NewCodableTypeTag._petrelUnknown
-                    #else
-                        switch _count {
-                        case 33:
-                            if _NewCodableMacroSupport.rawBytesEqual(_base, "com.atproto.label.defs#selfLabels", count: 33) { return _NewCodableTypeTag.comAtprotoLabelDefsSelfLabels }
-                        default: break
+                    case .description:
+                        if (_ncSeen & (1 << 1)) != 0 {
+                            try _d._skipUnknownValue(&_c)
+                        } else {
+                            _ncSeen |= 1 << 1
+                            _nc_description = try _LexiconNewCodableHelpers.decodeOptionalLenientFast(String.self, name: "description", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
                         }
-                        return _NewCodableTypeTag._petrelUnknown
-                    #endif
-                }
-            }
-        }
-
-        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-        @inline(never)
-        @_optimize(size)
-        public static func decode(from decoder: inout some JSONDecoderProtocol & ~Escapable) throws(CodingError.Decoding) -> BlueMojiPacksPackLabelsUnion {
-            try _LexiconUnionNewCoding.decodeFromGeneric(Self.self, from: &decoder)
-        }
-
-        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-        @_optimize(size)
-        public static func decode(from decoder: inout JSONParserDecoder) throws(CodingError.Decoding) -> BlueMojiPacksPackLabelsUnion {
-            try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
-                guard let tag = try structDecoder.peekField(key: "$type", decodeValue: { d throws(CodingError.Decoding) in
-                    try d.decodeString(_NewCodableTypeTagVisitor())
-                }) else {
-                    throw CodingError.dataCorrupted(at: structDecoder.codingPath, debugDescription: "BlueMojiPacksPackLabelsUnion: missing '$type'")
-                }
-                if case ._petrelUnknown = tag {
-                    return try structDecoder.withWrappingDecoder { d throws(CodingError.Decoding) in
-                        try .unexpected(d.decode(ATProtocolUnknown.self))
-                    }
-                }
-                return try structDecoder.withWrappingDecoderSkippingPeekedField { d throws(CodingError.Decoding) in
-                    switch tag {
-                    case .comAtprotoLabelDefsSelfLabels:
-                        return try .comAtprotoLabelDefsSelfLabels(
-                            _LexiconUnionNewCoding.decodeMember(ComAtprotoLabelDefs.SelfLabels.self, from: &d)
-                        )
+                    case .descriptionFacets:
+                        if (_ncSeen & (1 << 2)) != 0 {
+                            try _d._skipUnknownValue(&_c)
+                        } else {
+                            _ncSeen |= 1 << 2
+                            _nc_descriptionFacets = try _LexiconNewCodableHelpers.decodeOptionalLenientFast([BlueMojiRichtextFacet].self, name: "descriptionFacets", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
+                        }
+                    case .icon:
+                        if (_ncSeen & (1 << 3)) != 0 {
+                            try _d._skipUnknownValue(&_c)
+                        } else {
+                            _ncSeen |= 1 << 3
+                            _nc_icon = try _LexiconNewCodableHelpers.decodeOptionalLenientFast(Blob.self, name: "icon", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
+                        }
+                    case .adultOnly:
+                        if (_ncSeen & (1 << 4)) != 0 {
+                            try _d._skipUnknownValue(&_c)
+                        } else {
+                            _ncSeen |= 1 << 4
+                            _nc_adultOnly = try _LexiconNewCodableHelpers.decodeOptionalLenientFast(Bool.self, name: "adultOnly", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
+                        }
+                    case .createdAt:
+                        if (_ncSeen & (1 << 5)) != 0 {
+                            try _d._skipUnknownValue(&_c)
+                        } else {
+                            _ncSeen |= 1 << 5
+                            _nc_createdAt = try _d.decode(ATProtocolDate.self)
+                        }
+                    case .labels:
+                        if (_ncSeen & (1 << 6)) != 0 {
+                            try _d._skipUnknownValue(&_c)
+                        } else {
+                            _ncSeen |= 1 << 6
+                            _nc_labels = try _LexiconNewCodableHelpers.decodeOptionalLenientFast(BlueMojiPacksPackLabelsUnion.self, name: "labels", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
+                        }
+                    case ._petrelDollarType:
+                        try _d._skipUnknownValue(&_c)
                     case ._petrelUnknown:
-                        throw CodingError.dataCorrupted(at: d.codingPath, debugDescription: "BlueMojiPacksPackLabelsUnion: unexpected unknown tag")
+                        try _LexiconNewCodableHelpers.decodeUnknownExtraFieldFast(from: &_d, cursor: &_c, extraFields: &_ncExtraFields)
+                    }
+                    _c.hasMore = try _d._advanceObjectField(&_c)
+                }
+                if _slowPath((_ncSeen & 0x21) != 0x21) {
+                    try _LexiconNewCodableHelpers.throwMissingRequiredField(
+                        missingBit: (0x21 & ~_ncSeen).trailingZeroBitCount,
+                        nulSeparatedNames: "name\0\0\0\0\0createdAt",
+                        at: _d.codingPath
+                    )
+                }
+                return Self(
+                    name: _nc_name.unsafelyUnwrapped,
+                    description: _nc_description,
+                    descriptionFacets: _nc_descriptionFacets,
+                    icon: _nc_icon,
+                    adultOnly: _nc_adultOnly,
+                    createdAt: _nc_createdAt.unsafelyUnwrapped,
+                    labels: _nc_labels,
+                    extraFields: _ncExtraFields
+                )
+            }
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @_optimize(size)
+        public func _encodeNewCodable(
+            to encoder: inout JSONDirectEncoder,
+            withTypeTag _: String?
+        ) throws(CodingError.Encoding) {
+            try encoder.encodeDictionary { d throws(CodingError.Encoding) in
+                d._reserveCompactCapacity(216)
+                try d._encodePreformatted("\"$type\":", value: Self.typeIdentifier)
+                try d._encodePreformatted(",\"name\":", value: self.name)
+                if let value = self.description {
+                    try d._encodePreformatted(",\"description\":", value: value)
+                }
+                if let value = self.descriptionFacets {
+                    try d.encode(field: _NewCodableFields.descriptionFacets, value: value)
+                }
+                if let value = self.icon {
+                    try d.encode(field: _NewCodableFields.icon, value: value)
+                }
+                if let value = self.adultOnly {
+                    try d._encodePreformatted(",\"adultOnly\":", value: value)
+                }
+                try d.encode(field: _NewCodableFields.createdAt, value: self.createdAt)
+                if let value = self.labels {
+                    try d.encode(field: _NewCodableFields.labels, value: value)
+                }
+                if !extraFields.isEmpty {
+                    for (key, value) in extraFields {
+                        if hasValue(forField: key) { continue }
+                        try d.encode(key: key, value: value)
                     }
                 }
             }
         }
 
         @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-        @_optimize(size)
-        public func encode(to encoder: inout JSONDirectEncoder) throws(CodingError.Encoding) {
-            switch self {
-            case let .comAtprotoLabelDefsSelfLabels(value):
-                try _LexiconUnionNewCoding.encodeMember(value, typeTag: "com.atproto.label.defs#selfLabels", to: &encoder)
-            case let .unexpected(container):
-                try container.encode(to: &encoder)
-            }
-        }
-
-        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-        @inline(never)
-        @_optimize(size)
-        public static func decode(from decoder: inout some CBORDecoderProtocol & ~Escapable) throws(CodingError.Decoding) -> BlueMojiPacksPackLabelsUnion {
-            try _LexiconUnionCBORCoding.decodeFromGeneric(Self.self, from: &decoder)
-        }
-
-        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-        public static func decode(from decoder: inout CBORParserDecoder) throws(CodingError.Decoding) -> BlueMojiPacksPackLabelsUnion {
-            try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
-                guard let tag = try structDecoder.peekField(key: "$type", decodeValue: { d throws(CodingError.Decoding) in
-                    try d.decodeString(_NewCodableTypeTagVisitor())
-                }) else {
-                    throw CodingError.dataCorrupted(at: structDecoder.codingPath, debugDescription: "BlueMojiPacksPackLabelsUnion: missing '$type'")
-                }
-                if case ._petrelUnknown = tag {
-                    return try structDecoder.withWrappingDecoder { d throws(CodingError.Decoding) in
-                        try .unexpected(d.decode(ATProtocolUnknown.self))
+        public static func _decodeDAGCBOR(
+            from decoder: inout CBORParserDecoder,
+            hidingTypeTag _: Bool
+        ) throws(CodingError.Decoding) -> Self {
+            let strict = _PetrelNewCodableStrictScope.isStrict
+            return try decoder._decodeStructFast { _d, _c throws(CodingError.Decoding) in
+                var _nc_name: String?
+                var _nc_description: String?
+                var _nc_descriptionFacets: [BlueMojiRichtextFacet]?
+                var _nc_icon: Blob?
+                var _nc_adultOnly: Bool?
+                var _nc_createdAt: ATProtocolDate?
+                var _nc_labels: BlueMojiPacksPackLabelsUnion?
+                var _ncExtraFields: [String: ATProtoData] = [:]
+                var _ncSeen: UInt32 = 0
+                if _c.hasMore {
+                    spec: do {
+                        if _d._tryMatchCanonicalCBORKey("\u{64}icon", cursor: &_c) {
+                            _ncSeen |= 1 << 3
+                            _nc_icon = try _LexiconCBORHelpers.decodeOptionalLenientFast(Blob.self, name: "icon", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
+                            _c.hasMore = try _d._advanceObjectField(&_c)
+                            if !_c.hasMore { break spec }
+                        }
+                        if try _d._trySpecField("\u{64}name", into: &_nc_name, cursor: &_c) {
+                            _ncSeen |= 1 << 0
+                            if !_c.hasMore { break spec }
+                        } else {
+                            break spec
+                        }
+                        if _d._tryMatchCanonicalCBORKey("\u{65}$type", cursor: &_c) {
+                            try _d._skipUnknownValue(&_c)
+                            _c.hasMore = try _d._advanceObjectField(&_c)
+                            if !_c.hasMore { break spec }
+                        }
+                        if _d._tryMatchCanonicalCBORKey("\u{66}labels", cursor: &_c) {
+                            _ncSeen |= 1 << 6
+                            _nc_labels = try _LexiconCBORHelpers.decodeOptionalLenientFast(BlueMojiPacksPackLabelsUnion.self, name: "labels", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
+                            _c.hasMore = try _d._advanceObjectField(&_c)
+                            if !_c.hasMore { break spec }
+                        }
+                        if _d._tryMatchCanonicalCBORKey("\u{69}adultOnly", cursor: &_c) {
+                            _ncSeen |= 1 << 4
+                            _nc_adultOnly = try _LexiconCBORHelpers.decodeOptionalLenientFast(Bool.self, name: "adultOnly", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
+                            _c.hasMore = try _d._advanceObjectField(&_c)
+                            if !_c.hasMore { break spec }
+                        }
+                        if _d._tryMatchCanonicalCBORKey("\u{69}createdAt", cursor: &_c) {
+                            _ncSeen |= 1 << 5
+                            _nc_createdAt = try _d.decode(ATProtocolDate.self)
+                            _c.hasMore = try _d._advanceObjectField(&_c)
+                            if !_c.hasMore { break spec }
+                        } else {
+                            break spec
+                        }
+                        if _d._tryMatchCanonicalCBORKey("\u{6b}description", cursor: &_c) {
+                            _ncSeen |= 1 << 1
+                            _nc_description = try _LexiconCBORHelpers.decodeOptionalLenientFast(String.self, name: "description", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
+                            _c.hasMore = try _d._advanceObjectField(&_c)
+                            if !_c.hasMore { break spec }
+                        }
+                        if _d._tryMatchCanonicalCBORKey("\u{71}descriptionFacets", cursor: &_c) {
+                            _ncSeen |= 1 << 2
+                            _nc_descriptionFacets = try _LexiconCBORHelpers.decodeOptionalLenientFast([BlueMojiRichtextFacet].self, name: "descriptionFacets", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
+                            _c.hasMore = try _d._advanceObjectField(&_c)
+                            if !_c.hasMore { break spec }
+                        }
                     }
                 }
-                return try structDecoder.withWrappingDecoderSkippingPeekedField { d throws(CodingError.Decoding) in
-                    switch tag {
-                    case .comAtprotoLabelDefsSelfLabels:
-                        return try .comAtprotoLabelDefsSelfLabels(
-                            _LexiconUnionCBORCoding.decodeMember(ComAtprotoLabelDefs.SelfLabels.self, from: &d)
-                        )
+                while _c.hasMore {
+                    switch try _d._readFieldKey(_NewCodableFields.self, cursor: &_c) {
+                    case .name:
+                        if (_ncSeen & (1 << 0)) != 0 {
+                            try _d._skipUnknownValue(&_c)
+                        } else {
+                            _ncSeen |= 1 << 0
+                            try _d._decodeField(into: &_nc_name)
+                        }
+                    case .description:
+                        if (_ncSeen & (1 << 1)) != 0 {
+                            try _d._skipUnknownValue(&_c)
+                        } else {
+                            _ncSeen |= 1 << 1
+                            _nc_description = try _LexiconCBORHelpers.decodeOptionalLenientFast(String.self, name: "description", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
+                        }
+                    case .descriptionFacets:
+                        if (_ncSeen & (1 << 2)) != 0 {
+                            try _d._skipUnknownValue(&_c)
+                        } else {
+                            _ncSeen |= 1 << 2
+                            _nc_descriptionFacets = try _LexiconCBORHelpers.decodeOptionalLenientFast([BlueMojiRichtextFacet].self, name: "descriptionFacets", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
+                        }
+                    case .icon:
+                        if (_ncSeen & (1 << 3)) != 0 {
+                            try _d._skipUnknownValue(&_c)
+                        } else {
+                            _ncSeen |= 1 << 3
+                            _nc_icon = try _LexiconCBORHelpers.decodeOptionalLenientFast(Blob.self, name: "icon", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
+                        }
+                    case .adultOnly:
+                        if (_ncSeen & (1 << 4)) != 0 {
+                            try _d._skipUnknownValue(&_c)
+                        } else {
+                            _ncSeen |= 1 << 4
+                            _nc_adultOnly = try _LexiconCBORHelpers.decodeOptionalLenientFast(Bool.self, name: "adultOnly", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
+                        }
+                    case .createdAt:
+                        if (_ncSeen & (1 << 5)) != 0 {
+                            try _d._skipUnknownValue(&_c)
+                        } else {
+                            _ncSeen |= 1 << 5
+                            _nc_createdAt = try _d.decode(ATProtocolDate.self)
+                        }
+                    case .labels:
+                        if (_ncSeen & (1 << 6)) != 0 {
+                            try _d._skipUnknownValue(&_c)
+                        } else {
+                            _ncSeen |= 1 << 6
+                            _nc_labels = try _LexiconCBORHelpers.decodeOptionalLenientFast(BlueMojiPacksPackLabelsUnion.self, name: "labels", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
+                        }
+                    case ._petrelDollarType:
+                        try _d._skipUnknownValue(&_c)
                     case ._petrelUnknown:
-                        throw CodingError.dataCorrupted(at: d.codingPath, debugDescription: "BlueMojiPacksPackLabelsUnion: unexpected unknown tag")
+                        try _LexiconCBORHelpers.decodeUnknownExtraFieldFast(from: &_d, cursor: &_c, extraFields: &_ncExtraFields)
                     }
+                    _c.hasMore = try _d._advanceObjectField(&_c)
                 }
+                if _slowPath((_ncSeen & 0x21) != 0x21) {
+                    try _LexiconCBORHelpers.throwMissingRequiredField(
+                        missingBit: (0x21 & ~_ncSeen).trailingZeroBitCount,
+                        nulSeparatedNames: "name\0\0\0\0\0createdAt",
+                        at: _d.codingPath
+                    )
+                }
+                return Self(
+                    name: _nc_name.unsafelyUnwrapped,
+                    description: _nc_description,
+                    descriptionFacets: _nc_descriptionFacets,
+                    icon: _nc_icon,
+                    adultOnly: _nc_adultOnly,
+                    createdAt: _nc_createdAt.unsafelyUnwrapped,
+                    labels: _nc_labels,
+                    extraFields: _ncExtraFields
+                )
             }
         }
-
         @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-        public func encode(to encoder: inout CBORDirectEncoder) throws(CodingError.Encoding) {
-            switch self {
-            case let .comAtprotoLabelDefsSelfLabels(value):
-                try _LexiconUnionCBORCoding.encodeMember(value, typeTag: "com.atproto.label.defs#selfLabels", to: &encoder)
-            case let .unexpected(container):
-                try container.encode(to: &encoder)
+        public func _encodeDAGCBOR(
+            to encoder: inout CBORDirectEncoder,
+            withTypeTag _: String?
+        ) throws(CodingError.Encoding) {
+            let _cborDynamic = _slowPath(!extraFields.isEmpty)
+            var _cborDynHdr = 0
+            if _cborDynamic {
+                _cborDynHdr = try encoder._beginDynamicCanonicalMap(estimatedCapacity: 184)
+            } else {
+                var _mapCount = 3
+                _mapCount &+= (self.description != nil ? 1 : 0)
+                _mapCount &+= (self.descriptionFacets != nil ? 1 : 0)
+                _mapCount &+= (self.icon != nil ? 1 : 0)
+                _mapCount &+= (self.adultOnly != nil ? 1 : 0)
+                _mapCount &+= (self.labels != nil ? 1 : 0)
+                try encoder._beginCanonicalMap(count: _mapCount, estimatedCapacity: 184)
+            }
+            do throws(CodingError.Encoding) {
+                if let value = self.icon {
+                    encoder._appendPreformattedCBOR("\u{64}icon")
+                    try encoder.encode(value)
+                }
+                encoder._appendPreformattedCBOR("\u{64}name")
+                try encoder.encode(self.name)
+                encoder._appendPreformattedCBOR("\u{65}$type\u{74}blue.moji.packs.pack")
+                if let value = self.labels {
+                    encoder._appendPreformattedCBOR("\u{66}labels")
+                    try encoder.encode(value)
+                }
+                if let value = self.adultOnly {
+                    encoder._appendPreformattedCBOR("\u{69}adultOnly")
+                    try encoder.encode(value)
+                }
+                encoder._appendPreformattedCBOR("\u{69}createdAt")
+                try encoder.encode(self.createdAt)
+                if let value = self.description {
+                    encoder._appendPreformattedCBOR("\u{6b}description")
+                    try encoder.encode(value)
+                }
+                if let value = self.descriptionFacets {
+                    encoder._appendPreformattedCBOR("\u{71}descriptionFacets")
+                    try encoder.encode(value)
+                }
+                if _cborDynamic {
+                    for (key, value) in extraFields {
+                        if hasValue(forField: key) { continue }
+                        try encoder._encodeDynamicMapEntry(key: key, value: value)
+                    }
+                }
+            } catch {
+                if _cborDynamic {
+                    encoder._abortDynamicCanonicalMap(headerOffset: _cborDynHdr)
+                } else {
+                    encoder._endCanonicalMap()
+                }
+                throw error
+            }
+            if _cborDynamic {
+                try encoder._endDynamicCanonicalMap(headerOffset: _cborDynHdr)
+            } else {
+                encoder._endCanonicalMap()
             }
         }
 
         public func hash(into hasher: inout Hasher) {
-            switch self {
-            case let .comAtprotoLabelDefsSelfLabels(value):
-                hasher.combine("com.atproto.label.defs#selfLabels")
+            hasher.combine(self.name)
+            if let value = self.description {
                 hasher.combine(value)
-            case let .unexpected(container):
-                hasher.combine("unexpected")
-                hasher.combine(container)
+            } else {
+                hasher.combine(nil as Int?)
             }
-        }
-
-        public static func == (lhs: BlueMojiPacksPackLabelsUnion, rhs: BlueMojiPacksPackLabelsUnion) -> Bool {
-            switch (lhs, rhs) {
-            case let (
-                .comAtprotoLabelDefsSelfLabels(lhsValue),
-                .comAtprotoLabelDefsSelfLabels(rhsValue)
-            ):
-                return lhsValue == rhsValue
-            case let (.unexpected(lhsValue), .unexpected(rhsValue)):
-                return lhsValue == rhsValue
-            default:
-                return false
+            if let value = self.descriptionFacets {
+                hasher.combine(value)
+            } else {
+                hasher.combine(nil as Int?)
             }
+            if let value = self.icon {
+                hasher.combine(value)
+            } else {
+                hasher.combine(nil as Int?)
+            }
+            if let value = self.adultOnly {
+                hasher.combine(value)
+            } else {
+                hasher.combine(nil as Int?)
+            }
+            hasher.combine(self.createdAt)
+            if let value = self.labels {
+                hasher.combine(value)
+            } else {
+                hasher.combine(nil as Int?)
+            }
+            hasher.combine(extraFields)
         }
 
         public func isEqual(to other: any ATProtocolValue) -> Bool {
-            guard let other = other as? BlueMojiPacksPackLabelsUnion else { return false }
+            guard let other = other as? Self else { return false }
             return self == other
         }
 
-        /// DAG-CBOR encoding with field ordering: `$type` first, then the variant's
-        /// own entries in order (see OrderedCBORMap.unionVariant).
+        public static func == (lhs: Self, rhs: Self) -> Bool {
+            if lhs.name != rhs.name {
+                return false
+            }
+            if lhs.description != rhs.description {
+                return false
+            }
+            if lhs.descriptionFacets != rhs.descriptionFacets {
+                return false
+            }
+            if lhs.icon != rhs.icon {
+                return false
+            }
+            if lhs.adultOnly != rhs.adultOnly {
+                return false
+            }
+            if lhs.createdAt != rhs.createdAt {
+                return false
+            }
+            if lhs.labels != rhs.labels {
+                return false
+            }
+            return lhs.extraFields == rhs.extraFields
+        }
+
         @_optimize(size)
         public func toCBORValue() throws -> Any {
-            switch self {
-            case let .comAtprotoLabelDefsSelfLabels(value):
-                return try OrderedCBORMap.unionVariant(
-                    typeIdentifier: "com.atproto.label.defs#selfLabels",
-                    payload: value.toCBORValue()
-                )
-            case let .unexpected(container):
-                return try container.toCBORValue()
+            var map = OrderedCBORMap(minimumCapacity: 8)
+            map.append(key: "$type", value: Self.typeIdentifier)
+            let nameValue = try self.name.toCBORValue()
+            map.append(key: "name", value: nameValue)
+            if let value = self.description {
+                let descriptionValue = try value.toCBORValue()
+                map.append(key: "description", value: descriptionValue)
+            }
+            if let value = self.descriptionFacets {
+                let descriptionFacetsValue = try value.toCBORValue()
+                map.append(key: "descriptionFacets", value: descriptionFacetsValue)
+            }
+            if let value = self.icon {
+                let iconValue = try value.toCBORValue()
+                map.append(key: "icon", value: iconValue)
+            }
+            if let value = self.adultOnly {
+                let adultOnlyValue = try value.toCBORValue()
+                map.append(key: "adultOnly", value: adultOnlyValue)
+            }
+            let createdAtValue = try self.createdAt.toCBORValue()
+            map.append(key: "createdAt", value: createdAtValue)
+            if let value = self.labels {
+                let labelsValue = try value.toCBORValue()
+                map.append(key: "labels", value: labelsValue)
+            }
+            if extraFields.isEmpty {
+                return map
+            }
+            return try ATProtoData.addingExtraFields(extraFields, to: map, unlessSet: hasValue(forField:))
+        }
+
+        private static let knownFieldKeys: Swift.Set<String> = ["$type", "name", "description", "descriptionFacets", "icon", "adultOnly", "createdAt", "labels"]
+
+        /// Whether this value writes the wire field `name` itself. An extra field of the
+        /// same name (a malformed value kept from decoding) is written only when it is not.
+        @_optimize(size)
+        internal func hasValue(forField name: String) -> Bool {
+            switch name {
+            case "$type": return true
+            case "name": return true
+            case "description": return self.description != nil
+            case "descriptionFacets": return self.descriptionFacets != nil
+            case "icon": return self.icon != nil
+            case "adultOnly": return self.adultOnly != nil
+            case "createdAt": return true
+            case "labels": return self.labels != nil
+            default: return false
+            }
+        }
+
+
+
+
+
+
+
+
+
+
+
+
+public enum BlueMojiPacksPackLabelsUnion: Codable, ATProtocolCodable, ATProtocolValue, Sendable, Equatable {
+    case comAtprotoLabelDefsSelfLabels(ComAtprotoLabelDefs.SelfLabels)
+    /// A value whose `$type` this union does not declare. Open unions accept and
+    /// re-encode such values unchanged.
+    case unexpected(ATProtocolUnknown)
+    public init(_ value: ComAtprotoLabelDefs.SelfLabels) {
+        self = .comAtprotoLabelDefsSelfLabels(value)
+    }
+
+    @_optimize(size)
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: LexiconCodingKey.self)
+        let typeValue = try container.decode(String.self, forKey: "$type")
+
+        switch typeValue {
+        case "com.atproto.label.defs#selfLabels":
+            let value = try _LexiconUnionCoding.decodeMember(ComAtprotoLabelDefs.SelfLabels.self, from: container, decoder: decoder)
+            self = .comAtprotoLabelDefsSelfLabels(value)
+        default:
+            let unknownValue = try ATProtocolUnknown(from: decoder)
+            self = .unexpected(unknownValue)
+        }
+    }
+
+    @_optimize(size)
+    public func encode(to encoder: Encoder) throws {
+        switch self {
+        case .comAtprotoLabelDefsSelfLabels(let value):
+            try _LexiconUnionCoding.encodeMember(value, typeTag: "com.atproto.label.defs#selfLabels", to: encoder)
+        case .unexpected(let container):
+            try container.encode(to: encoder)
+        }
+    }
+
+    @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+    internal enum _NewCodableTypeTag {
+        case comAtprotoLabelDefsSelfLabels
+        case _petrelUnknown
+    }
+
+    @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+    internal struct _NewCodableTypeTagVisitor: DecodingStringVisitor {
+        typealias DecodedValue = _NewCodableTypeTag
+        init() {}
+
+        internal func visitUTF8Bytes(_ buffer: UTF8Span) throws(CodingError.Decoding) -> _NewCodableTypeTag {
+            return buffer.span.withUnsafeBufferPointer { _buf -> _NewCodableTypeTag in
+                let _count = _buf.count
+                let _base = _buf.baseAddress ?? _NewCodableMacroSupport._emptyPtr
+                #if _endian(little)
+                switch _count {
+case 33:
+    if _NewCodableMacroSupport.rawBytesEqual(_base, "com.atproto.label.defs#selfLabels", count: 33) { return _NewCodableTypeTag.comAtprotoLabelDefsSelfLabels }
+default: break
+}
+return _NewCodableTypeTag._petrelUnknown
+                #else
+                switch _count {
+case 33:
+    if _NewCodableMacroSupport.rawBytesEqual(_base, "com.atproto.label.defs#selfLabels", count: 33) { return _NewCodableTypeTag.comAtprotoLabelDefsSelfLabels }
+default: break
+}
+return _NewCodableTypeTag._petrelUnknown
+                #endif
             }
         }
     }
+
+    @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+    @inline(never)
+    @_optimize(size)
+    public static func decode(from decoder: inout some JSONDecoderProtocol & ~Escapable) throws(CodingError.Decoding) -> BlueMojiPacksPackLabelsUnion {
+        try _LexiconUnionNewCoding.decodeFromGeneric(Self.self, from: &decoder)
+    }
+
+    @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+    @_optimize(size)
+    public static func decode(from decoder: inout JSONParserDecoder) throws(CodingError.Decoding) -> BlueMojiPacksPackLabelsUnion {
+        try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            guard let tag = try structDecoder.peekField(key: "$type", decodeValue: { d throws(CodingError.Decoding) in
+                try d.decodeString(_NewCodableTypeTagVisitor())
+            }) else {
+                throw CodingError.dataCorrupted(at: structDecoder.codingPath, debugDescription: "BlueMojiPacksPackLabelsUnion: missing '$type'")
+            }
+            if case ._petrelUnknown = tag {
+                return try structDecoder.withWrappingDecoder { d throws(CodingError.Decoding) in
+                    .unexpected(try d.decode(ATProtocolUnknown.self))
+                }
+            }
+            return try structDecoder.withWrappingDecoderSkippingPeekedField { d throws(CodingError.Decoding) in
+                switch tag {
+                case .comAtprotoLabelDefsSelfLabels:
+                    return .comAtprotoLabelDefsSelfLabels(
+                        try _LexiconUnionNewCoding.decodeMember(ComAtprotoLabelDefs.SelfLabels.self, from: &d)
+                    )
+                case ._petrelUnknown:
+                    throw CodingError.dataCorrupted(at: d.codingPath, debugDescription: "BlueMojiPacksPackLabelsUnion: unexpected unknown tag")
+                }
+            }
+        }
+    }
+
+    @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+    @_optimize(size)
+    public func encode(to encoder: inout JSONDirectEncoder) throws(CodingError.Encoding) {
+        switch self {
+        case .comAtprotoLabelDefsSelfLabels(let value):
+            try _LexiconUnionNewCoding.encodeMember(value, typeTag: "com.atproto.label.defs#selfLabels", to: &encoder)
+        case .unexpected(let container):
+            try container.encode(to: &encoder)
+        }
+    }
+
+    @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+    @inline(never)
+    @_optimize(size)
+    public static func decode(from decoder: inout some CBORDecoderProtocol & ~Escapable) throws(CodingError.Decoding) -> BlueMojiPacksPackLabelsUnion {
+        try _LexiconUnionCBORCoding.decodeFromGeneric(Self.self, from: &decoder)
+    }
+
+    @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+    public static func decode(from decoder: inout CBORParserDecoder) throws(CodingError.Decoding) -> BlueMojiPacksPackLabelsUnion {
+        try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            guard let tag = try structDecoder.peekField(key: "$type", decodeValue: { d throws(CodingError.Decoding) in
+                try d.decodeString(_NewCodableTypeTagVisitor())
+            }) else {
+                throw CodingError.dataCorrupted(at: structDecoder.codingPath, debugDescription: "BlueMojiPacksPackLabelsUnion: missing '$type'")
+            }
+            if case ._petrelUnknown = tag {
+                return try structDecoder.withWrappingDecoder { d throws(CodingError.Decoding) in
+                    .unexpected(try d.decode(ATProtocolUnknown.self))
+                }
+            }
+            return try structDecoder.withWrappingDecoderSkippingPeekedField { d throws(CodingError.Decoding) in
+                switch tag {
+                case .comAtprotoLabelDefsSelfLabels:
+                    return .comAtprotoLabelDefsSelfLabels(
+                        try _LexiconUnionCBORCoding.decodeMember(ComAtprotoLabelDefs.SelfLabels.self, from: &d)
+                    )
+                case ._petrelUnknown:
+                    throw CodingError.dataCorrupted(at: d.codingPath, debugDescription: "BlueMojiPacksPackLabelsUnion: unexpected unknown tag")
+                }
+            }
+        }
+    }
+
+    @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+    public func encode(to encoder: inout CBORDirectEncoder) throws(CodingError.Encoding) {
+        switch self {
+        case .comAtprotoLabelDefsSelfLabels(let value):
+            try _LexiconUnionCBORCoding.encodeMember(value, typeTag: "com.atproto.label.defs#selfLabels", to: &encoder)
+        case .unexpected(let container):
+            try container.encode(to: &encoder)
+        }
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        switch self {
+        case .comAtprotoLabelDefsSelfLabels(let value):
+            hasher.combine("com.atproto.label.defs#selfLabels")
+            hasher.combine(value)
+        case .unexpected(let container):
+            hasher.combine("unexpected")
+            hasher.combine(container)
+        }
+    }
+
+    public static func == (lhs: BlueMojiPacksPackLabelsUnion, rhs: BlueMojiPacksPackLabelsUnion) -> Bool {
+        switch (lhs, rhs) {
+        case (.comAtprotoLabelDefsSelfLabels(let lhsValue),
+              .comAtprotoLabelDefsSelfLabels(let rhsValue)):
+            return lhsValue == rhsValue
+        case (.unexpected(let lhsValue), .unexpected(let rhsValue)):
+            return lhsValue == rhsValue
+        default:
+            return false
+        }
+    }
+    
+    public func isEqual(to other: any ATProtocolValue) -> Bool {
+        guard let other = other as? BlueMojiPacksPackLabelsUnion else { return false }
+        return self == other
+    }
+    
+    // DAG-CBOR encoding with field ordering: `$type` first, then the variant's
+    // own entries in order (see OrderedCBORMap.unionVariant).
+    @_optimize(size)
+    public func toCBORValue() throws -> Any {
+        switch self {
+        case .comAtprotoLabelDefsSelfLabels(let value):
+            return try OrderedCBORMap.unionVariant(
+                typeIdentifier: "com.atproto.label.defs#selfLabels",
+                payload: value.toCBORValue()
+            )
+        case .unexpected(let container):
+            return try container.toCBORValue()
+        }
+    }
 }
+
+
+}
+
+
+
+
 
 @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
 extension BlueMojiPacksPack.BlueMojiPacksPackLabelsUnion: PetrelJSONCodable, PetrelCBORCodable {}

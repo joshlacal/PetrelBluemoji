@@ -2,15 +2,20 @@
 import Foundation
 import Petrel
 
+
 // lexicon: 1, id: blue.moji.feed.getReactionCounts
 
 /// Batch version of blue.moji.feed.getReactions for timelines: aggregated reaction groups (counts only, no paginated individual reactions) for many posts in one call, avoiding an N+1 fetch per rendered post. Use getReactions for a single post's full detail (e.g. its own dedicated view with an actor list).
 public struct BlueMojiFeedGetReactionCounts {
+
     public static let typeIdentifier = "blue.moji.feed.getReactionCounts"
     public static let typeNSID = NSID(_validatedNSID: "blue.moji.feed.getReactionCounts", authority: "blue.moji.feed", name: "getReactionCounts")
 
-    public struct SubjectReactionCounts: ATProtocolCodable, ATProtocolValue, _LexiconObjectCodable {
-        public static let typeIdentifier = "blue.moji.feed.getReactionCounts#subjectReactionCounts"
+
+
+
+        public struct SubjectReactionCounts: ATProtocolCodable, ATProtocolValue, _LexiconObjectCodable {
+            public static let typeIdentifier = "blue.moji.feed.getReactionCounts#subjectReactionCounts"
 
         /// AT-URI of the subject post. Subjects with zero reactions are omitted from the response rather than included with an empty groups array.
         public let uri: ATProtocolURI
@@ -18,7 +23,7 @@ public struct BlueMojiFeedGetReactionCounts {
         /// Wire fields this Lexicon revision does not declare. They are kept on decode and
         /// written back on encode, so re-serializing data never drops them.
         public let extraFields: [String: ATProtoData]
-        let wireTypeTag: String?
+        internal let wireTypeTag: String?
 
         public init(
             uri: ATProtocolURI,
@@ -31,7 +36,7 @@ public struct BlueMojiFeedGetReactionCounts {
             wireTypeTag = nil
         }
 
-        init(
+        internal init(
             uri: ATProtocolURI,
             groups: [BlueMojiFeedDefs.ReactionGroup],
             extraFields: [String: ATProtoData],
@@ -67,9 +72,9 @@ public struct BlueMojiFeedGetReactionCounts {
             strict _: Bool,
             hidingTypeTag: Bool
         ) throws {
-            uri = try container.decode(ATProtocolURI.self, forKey: "uri")
-            groups = try container.decode([BlueMojiFeedDefs.ReactionGroup].self, forKey: "groups")
-            extraFields = try ATProtoData._decodeExtraFields(from: container, knownKeys: Self.knownFieldKeys)
+            self.uri = try container.decode(ATProtocolURI.self, forKey: "uri")
+            self.groups = try container.decode([BlueMojiFeedDefs.ReactionGroup].self, forKey: "groups")
+            self.extraFields = try ATProtoData._decodeExtraFields(from: container, knownKeys: Self.knownFieldKeys)
             wireTypeTag = ATProtoData._decodeTypeTag(from: container, hidingTypeTag: hidingTypeTag)
         }
 
@@ -81,8 +86,8 @@ public struct BlueMojiFeedGetReactionCounts {
         @_optimize(size)
         public func _encode(to encoder: Encoder, withTypeTag typeTag: String?) throws {
             var container = encoder.container(keyedBy: LexiconCodingKey.self)
-            try container.encode(uri, forKey: "uri")
-            try container.encode(groups, forKey: "groups")
+            try container.encode(self.uri, forKey: "uri")
+            try container.encode(self.groups, forKey: "groups")
             if !extraFields.isEmpty {
                 try ATProtoData.encodeExtraFields(extraFields, to: encoder)
             }
@@ -92,7 +97,7 @@ public struct BlueMojiFeedGetReactionCounts {
         }
 
         @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-        enum _NewCodableFields: JSONOptimizedCodingField, _JSONRawKeyDecodingField, Equatable {
+        internal enum _NewCodableFields: JSONOptimizedCodingField, _JSONRawKeyDecodingField, Equatable {
             case uri
             case groups
             case _petrelDollarType
@@ -113,27 +118,27 @@ public struct BlueMojiFeedGetReactionCounts {
             @inline(never)
             static func _fieldRawBytes(_ _base: UnsafePointer<UInt8>, count _count: Int) throws(CodingError.Decoding) -> _NewCodableFields {
                 #if _endian(little)
-                    switch _count {
-                    case 3:
-                        if _NewCodableMacroSupport.loadU24(_base) == 0x697275 { return Self.uri }
-                    case 5:
-                        if _NewCodableMacroSupport.loadPacked5to7(_base, count: 5) == 0x6570_7974_7079_7424 { return Self._petrelDollarType }
-                    case 6:
-                        if _NewCodableMacroSupport.loadPacked5to7(_base, count: 6) == 0x7370_756F_756F_7267 { return Self.groups }
-                    default: break
-                    }
-                    return _petrelUnknown
+                switch _count {
+case 3:
+    if _NewCodableMacroSupport.loadU24(_base) == 0x697275 { return Self.uri }
+case 5:
+    if _NewCodableMacroSupport.loadPacked5to7(_base, count: 5) == 0x6570797470797424 { return Self._petrelDollarType }
+case 6:
+    if _NewCodableMacroSupport.loadPacked5to7(_base, count: 6) == 0x7370756F756F7267 { return Self.groups }
+default: break
+}
+return Self._petrelUnknown
                 #else
-                    switch _count {
-                    case 3:
-                        if _NewCodableMacroSupport.rawBytesEqual(_base, "uri", count: 3) { return Self.uri }
-                    case 5:
-                        if _NewCodableMacroSupport.rawBytesEqual(_base, "$type", count: 5) { return Self._petrelDollarType }
-                    case 6:
-                        if _NewCodableMacroSupport.rawBytesEqual(_base, "groups", count: 6) { return Self.groups }
-                    default: break
-                    }
-                    return _petrelUnknown
+                switch _count {
+case 3:
+    if _NewCodableMacroSupport.rawBytesEqual(_base, "uri", count: 3) { return Self.uri }
+case 5:
+    if _NewCodableMacroSupport.rawBytesEqual(_base, "$type", count: 5) { return Self._petrelDollarType }
+case 6:
+    if _NewCodableMacroSupport.rawBytesEqual(_base, "groups", count: 6) { return Self.groups }
+default: break
+}
+return Self._petrelUnknown
                 #endif
             }
         }
@@ -215,8 +220,8 @@ public struct BlueMojiFeedGetReactionCounts {
         }
 
         public func hash(into hasher: inout Hasher) {
-            hasher.combine(uri)
-            hasher.combine(groups)
+            hasher.combine(self.uri)
+            hasher.combine(self.groups)
             hasher.combine(extraFields)
         }
 
@@ -236,15 +241,15 @@ public struct BlueMojiFeedGetReactionCounts {
         }
 
         private static let knownFieldKeys: Swift.Set<String> = ["$type", "uri", "groups"]
-    }
-
+        }
     public struct Parameters: Parametrizable {
         public let uris: [ATProtocolURI]
-
+        
         public init(
             uris: [ATProtocolURI]
-        ) {
+            ) {
             self.uris = uris
+            
         }
 
         public func asQueryItems() -> [URLQueryItem] {
@@ -255,7 +260,9 @@ public struct BlueMojiFeedGetReactionCounts {
         }
     }
 
+
     public struct Output: ATProtocolCodable, _LexiconObjectCodable {
+
         public let counts: [SubjectReactionCounts]
 
         public init(
@@ -288,7 +295,7 @@ public struct BlueMojiFeedGetReactionCounts {
             strict _: Bool,
             hidingTypeTag _: Bool
         ) throws {
-            counts = try container.decode([SubjectReactionCounts].self, forKey: "counts")
+            self.counts = try container.decode([SubjectReactionCounts].self, forKey: "counts")
         }
 
         @_optimize(size)
@@ -299,11 +306,11 @@ public struct BlueMojiFeedGetReactionCounts {
         @_optimize(size)
         public func _encode(to encoder: Encoder, withTypeTag typeTag: String?) throws {
             var container = encoder.container(keyedBy: LexiconCodingKey.self)
-            try container.encode(counts, forKey: "counts")
+            try container.encode(self.counts, forKey: "counts")
         }
 
         @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-        enum _NewCodableFields: JSONOptimizedCodingField, _JSONRawKeyDecodingField, Equatable {
+        internal enum _NewCodableFields: JSONOptimizedCodingField, _JSONRawKeyDecodingField, Equatable {
             case counts
             case _petrelDollarType
             case _petrelUnknown
@@ -322,23 +329,23 @@ public struct BlueMojiFeedGetReactionCounts {
             @inline(never)
             static func _fieldRawBytes(_ _base: UnsafePointer<UInt8>, count _count: Int) throws(CodingError.Decoding) -> _NewCodableFields {
                 #if _endian(little)
-                    switch _count {
-                    case 5:
-                        if _NewCodableMacroSupport.loadPacked5to7(_base, count: 5) == 0x6570_7974_7079_7424 { return Self._petrelDollarType }
-                    case 6:
-                        if _NewCodableMacroSupport.loadPacked5to7(_base, count: 6) == 0x7374_6E75_6E75_6F63 { return Self.counts }
-                    default: break
-                    }
-                    return _petrelUnknown
+                switch _count {
+case 5:
+    if _NewCodableMacroSupport.loadPacked5to7(_base, count: 5) == 0x6570797470797424 { return Self._petrelDollarType }
+case 6:
+    if _NewCodableMacroSupport.loadPacked5to7(_base, count: 6) == 0x73746E756E756F63 { return Self.counts }
+default: break
+}
+return Self._petrelUnknown
                 #else
-                    switch _count {
-                    case 5:
-                        if _NewCodableMacroSupport.rawBytesEqual(_base, "$type", count: 5) { return Self._petrelDollarType }
-                    case 6:
-                        if _NewCodableMacroSupport.rawBytesEqual(_base, "counts", count: 6) { return Self.counts }
-                    default: break
-                    }
-                    return _petrelUnknown
+                switch _count {
+case 5:
+    if _NewCodableMacroSupport.rawBytesEqual(_base, "$type", count: 5) { return Self._petrelDollarType }
+case 6:
+    if _NewCodableMacroSupport.rawBytesEqual(_base, "counts", count: 6) { return Self.counts }
+default: break
+}
+return Self._petrelUnknown
                 #endif
             }
         }
@@ -391,21 +398,31 @@ public struct BlueMojiFeedGetReactionCounts {
             }
         }
     }
+
+
+
+
+
+
+
+
 }
 
-public extension ATProtoClient.Blue.Moji.Feed {
-    // MARK: - getReactionCounts
 
+
+extension ATProtoClient.Blue.Moji.Feed {
+    // MARK: - getReactionCounts
     /// Batch version of blue.moji.feed.getReactions for timelines: aggregated reaction groups (counts only, no paginated individual reactions) for many posts in one call, avoiding an N+1 fetch per rendered post. Use getReactions for a single post's full detail (e.g. its own dedicated view with an actor list).
     ///
     /// - Parameter input: The input parameters for the request
     /// - Returns: The HTTP status code (always 2xx) and the decoded response body.
     /// - Throws: `ATProtoXRPCError` for a non-2xx response (its `error` and `message` are the server's `{error, message}` body), `XRPCResponseDecodingError` when a 2xx body does not match the output schema, and `NetworkError` for transport failures.
-    func getReactionCounts(input: BlueMojiFeedGetReactionCounts.Parameters) async throws -> (responseCode: Int, data: BlueMojiFeedGetReactionCounts.Output?) {
+    public func getReactionCounts(input: BlueMojiFeedGetReactionCounts.Parameters) async throws -> (responseCode: Int, data: BlueMojiFeedGetReactionCounts.Output?) {
         let endpoint = "blue.moji.feed.getReactionCounts"
 
+        
         let queryItems = input.asQueryItems()
-
+        
         let urlRequest = try await networkService.createURLRequest(
             endpoint: endpoint,
             method: "GET",
@@ -420,10 +437,12 @@ public extension ATProtoClient.Blue.Moji.Feed {
         let (responseData, response) = try await networkService.performRequestReturningHTTPErrorResponses(urlRequest, skipTokenRefresh: false, additionalHeaders: proxyHeaders)
         let responseCode = response.statusCode
 
-        guard (200 ... 299).contains(responseCode) else {
+        guard (200...299).contains(responseCode) else {
             throw ATProtoErrorParser.xrpcError(data: responseData, response: response)
         }
 
+        
+        
         guard let contentType = response.value(forHTTPHeaderField: "Content-Type") else {
             throw NetworkError.invalidContentType(expected: "application/json", actual: "nil")
         }
@@ -431,6 +450,7 @@ public extension ATProtoClient.Blue.Moji.Feed {
         if !contentType.lowercased().contains("application/json") {
             throw NetworkError.invalidContentType(expected: "application/json", actual: contentType)
         }
+        
 
         do {
             let decodedData: BlueMojiFeedGetReactionCounts.Output
@@ -445,8 +465,12 @@ public extension ATProtoClient.Blue.Moji.Feed {
         } catch {
             throw XRPCResponseDecodingError(endpoint: endpoint, statusCode: responseCode, underlying: error)
         }
+        
     }
 }
+
+
+
 
 @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
 extension BlueMojiFeedGetReactionCounts.Output: _LexiconObjectNewCodable {}
