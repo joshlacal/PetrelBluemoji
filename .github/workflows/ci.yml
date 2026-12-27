@@ -21,6 +21,11 @@ jobs:
     name: Validate lexicons and codegen drift
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    env:
+      # Petrel release and SwiftFormat version that generated Sources/PetrelBluemoji/Generated/.
+      PETREL_CODEGEN_REF: '3.5.0'
+      SWIFTFORMAT_VERSION: '0.61.1'
+      SWIFTFORMAT_LINUX_SHA256: '7bc8706e3fd51963f1f29eb99098ebdf482f3497fa527c68e6cf75cbee29c77a'
     defaults:
       run:
         shell: bash
@@ -60,51 +65,52 @@ jobs:
           print(f"Validated {len(files)} Bluemoji lexicon schemas and {manifest_path}.")
           PY
 
-      - name: Resolve matching Petrel release tag
-        id: petrel-ref
-        run: |
-          set -euo pipefail
-          version=$(sed -nE 's|.*joshlacal/Petrel\.git", from: "([^"]+)".*|\1|p' PetrelBluemoji/Package.swift | head -n 1)
-          if [[ -z "$version" ]]; then
-            echo "error: could not extract Petrel version from PetrelBluemoji/Package.swift" >&2
-            exit 1
-          fi
-
-          resolved_ref=""
-          for candidate in "$version" "v$version"; do
-            if git ls-remote --exit-code --tags https://github.com/joshlacal/Petrel.git "refs/tags/$candidate" > /dev/null 2>&1; then
-              resolved_ref="$candidate"
-              break
-            fi
-          done
-
-          if [[ -z "$resolved_ref" ]]; then
-            echo "error: could not find tag $version or v$version in joshlacal/Petrel" >&2
-            exit 1
-          fi
-          echo "ref=$resolved_ref" >> "$GITHUB_OUTPUT"
-          echo "Resolved joshlacal/Petrel tag: $resolved_ref"
-
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           repository: joshlacal/Petrel
-          ref: ${{ steps.petrel-ref.outputs.ref }}
+          ref: ${{ env.PETREL_CODEGEN_REF }}
           path: Petrel
           persist-credentials: false
+
+      - name: Install Petrel generator dependencies
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/generator-venv"
+          if [[ -f Petrel/generator/requirements-release.lock ]]; then
+            "$RUNNER_TEMP/generator-venv/bin/pip" install --require-hashes --only-binary :all: \
+              -r Petrel/generator/requirements-release.lock
+          else
+            "$RUNNER_TEMP/generator-venv/bin/pip" install ./Petrel
+          fi
+
+      - name: Install pinned SwiftFormat
+        run: |
+          set -euo pipefail
+          sf_dir="$RUNNER_TEMP/swiftformat-bin"
+          sf_zip="$RUNNER_TEMP/swiftformat_linux.zip"
+          mkdir -p "$sf_dir"
+          curl -fsSL \
+            "https://github.com/swiftformat/SwiftFormat/releases/download/${SWIFTFORMAT_VERSION}/swiftformat_linux.zip" \
+            -o "$sf_zip"
+          printf '%s  %s\n' "$SWIFTFORMAT_LINUX_SHA256" "$sf_zip" | sha256sum -c -
+          python3 -m zipfile -e "$sf_zip" "$sf_dir"
+          chmod +x "$sf_dir/swiftformat_linux"
+          mv "$sf_dir/swiftformat_linux" "$sf_dir/swiftformat"
+          test "$("$sf_dir/swiftformat" --version)" = "$SWIFTFORMAT_VERSION"
 
       - name: Run Petrel overlay codegen and check for drift
         run: |
           set -euo pipefail
-          if [[ -f Petrel/requirements.txt ]]; then
-            python3 -m pip install --user -r Petrel/requirements.txt
-          elif [[ -f Petrel/generator/requirements.txt ]]; then
-            python3 -m pip install --user -r Petrel/generator/requirements.txt
-          fi
-
           (
             cd Petrel
-            python3 run.py --manifest ../PetrelBluemoji/manifests/petrel-bluemoji.json --language swift
+            "$RUNNER_TEMP/generator-venv/bin/python" run.py \
+              --manifest ../PetrelBluemoji/manifests/petrel-bluemoji.json \
+              --language swift
           )
+
+          "$RUNNER_TEMP/swiftformat-bin/swiftformat" \
+            --config Petrel/.swiftformat \
+            PetrelBluemoji/Sources/PetrelBluemoji/Generated
 
           git -C PetrelBluemoji diff --exit-code -- Sources/PetrelBluemoji/Generated
           untracked=$(git -C PetrelBluemoji status --porcelain -- Sources/PetrelBluemoji/Generated)
