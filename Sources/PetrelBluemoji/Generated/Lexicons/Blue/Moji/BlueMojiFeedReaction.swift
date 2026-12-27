@@ -2,469 +2,471 @@
 import Foundation
 import Petrel
 
+
 // lexicon: 1, id: blue.moji.feed.reaction
 
 /// A custom-emoji reaction to a post. Analogous to app.bsky.feed.like, but the reaction glyph is a Bluemoji. Duplicate reactions (same subject + same emoji URI by the same actor) should be ignored by AppViews.
 public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _LexiconObjectCodable {
+
     public static let typeIdentifier = "blue.moji.feed.reaction"
     public static let typeNSID = NSID(_validatedNSID: "blue.moji.feed.reaction", authority: "blue.moji.feed", name: "reaction")
 
-    /// The record key type this collection declares (`key` in the Lexicon).
-    public static let recordKeyType = LexiconRecordKeyType(lexiconValue: "tid")
 
-    /// AT-URI of the post being reacted to.
-    public let subject: ATProtocolURI
-    /// CID of the subject post at reaction time, for strong referencing.
-    public let subjectCid: CIDString?
-    public let emoji: EmojiRef
-    public let createdAt: ATProtocolDate
-    /// Wire fields this Lexicon revision does not declare. They are kept on decode and
-    /// written back on encode, so re-serializing data never drops them.
-    public let extraFields: [String: ATProtoData]
+/// The record key type this collection declares (`key` in the Lexicon).
+        public static let recordKeyType = LexiconRecordKeyType(lexiconValue: "tid")
 
-    public init(
-        subject: ATProtocolURI,
-        subjectCid: CIDString? = nil,
-        emoji: EmojiRef,
-        createdAt: ATProtocolDate,
-        extraFields: [String: ATProtoData] = [:]
-    ) {
-        self.subject = subject
-        self.subjectCid = subjectCid
-        self.emoji = emoji
-        self.createdAt = createdAt
-        self.extraFields = extraFields
-    }
+        /// AT-URI of the post being reacted to.
+        public let subject: ATProtocolURI
+        /// CID of the subject post at reaction time, for strong referencing.
+        public let subjectCid: CIDString?
+        public let emoji: EmojiRef
+        public let createdAt: ATProtocolDate
+        /// Wire fields this Lexicon revision does not declare. They are kept on decode and
+        /// written back on encode, so re-serializing data never drops them.
+        public let extraFields: [String: ATProtoData]
 
-    @_optimize(size)
-    public init(from decoder: Decoder) throws {
-        let strict = decoder.isATProtoStrictDecoding
-        if let unionDecoder = decoder as? ATProtoUnionMemberDecoder {
-            self = try .init(
-                _lexiconContainer: unionDecoder._baseContainer(keyedBy: LexiconCodingKey.self),
-                strict: strict,
-                hidingTypeTag: true
-            )
-        } else {
-            self = try .init(
-                _lexiconContainer: decoder.container(keyedBy: LexiconCodingKey.self),
-                strict: strict,
-                hidingTypeTag: false
-            )
-        }
-    }
-
-    @_optimize(size)
-    public init(
-        _lexiconContainer container: KeyedDecodingContainer<LexiconCodingKey>,
-        strict: Bool,
-        hidingTypeTag _: Bool
-    ) throws {
-        var malformedFields: Swift.Set<String> = []
-        subject = try container.decode(ATProtocolURI.self, forKey: "subject")
-        subjectCid = try container.decodeOptionalLenient(CIDString.self, forKey: "subjectCid", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
-        emoji = try container.decode(EmojiRef.self, forKey: "emoji")
-        createdAt = try container.decode(ATProtocolDate.self, forKey: "createdAt")
-        extraFields = try ATProtoData._decodeExtraFields(from: container, knownKeys: Self.knownFieldKeys, keepingMalformed: malformedFields)
-    }
-
-    @_optimize(size)
-    public func encode(to encoder: Encoder) throws {
-        try _encode(to: encoder, withTypeTag: nil)
-    }
-
-    @_optimize(size)
-    public func _encode(to encoder: Encoder, withTypeTag _: String?) throws {
-        var container = encoder.container(keyedBy: LexiconCodingKey.self)
-        try container.encode(Self.typeIdentifier, forKey: "$type")
-        try container.encode(subject, forKey: "subject")
-        if let value = subjectCid {
-            try container.encode(value, forKey: "subjectCid")
-        }
-        try container.encode(emoji, forKey: "emoji")
-        try container.encode(createdAt, forKey: "createdAt")
-        if !extraFields.isEmpty {
-            try ATProtoData.encodeExtraFields(extraFields, to: encoder, unlessSet: hasValue(forField:))
-        }
-    }
-
-    @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-    enum _NewCodableFields: JSONOptimizedCodingField, _JSONRawKeyDecodingField, Equatable {
-        case subject
-        case subjectCid
-        case emoji
-        case createdAt
-        case _petrelDollarType
-        case _petrelUnknown
-
-        @_transparent
-        var staticString: StaticString {
-            switch self {
-            case .subject: "subject"
-            case .subjectCid: "subjectCid"
-            case .emoji: "emoji"
-            case .createdAt: "createdAt"
-            case ._petrelDollarType: "$type"
-            // Decode-only classification: decode reads raw keys, and generated encoders never
-            // encode `._petrelUnknown` (generator test `test_no_reachable_fatal_errors`).
-            case ._petrelUnknown: "$petrelUnknownField"
-            }
+        public init(
+            subject: ATProtocolURI,
+            subjectCid: CIDString? = nil,
+            emoji: EmojiRef,
+            createdAt: ATProtocolDate,
+            extraFields: [String: ATProtoData] = [:]
+        ) {
+            self.subject = subject
+            self.subjectCid = subjectCid
+            self.emoji = emoji
+            self.createdAt = createdAt
+            self.extraFields = extraFields
         }
 
-        @inline(never)
-        static func _fieldRawBytes(_ _base: UnsafePointer<UInt8>, count _count: Int) throws(CodingError.Decoding) -> _NewCodableFields {
-            #if _endian(little)
-                switch _count {
-                case 5:
-                    switch _NewCodableMacroSupport.loadPacked5to7(_base, count: 5) {
-                    case 0x696A_6F6D_6A6F_6D65: return Self.emoji
-                    case 0x6570_7974_7079_7424: return Self._petrelDollarType
-                    default: break
-                    }
-                case 7:
-                    if _NewCodableMacroSupport.loadPacked5to7(_base, count: 7) == 0x7463_656A_6A62_7573 { return Self.subject }
-                case 9:
-                    if ((_NewCodableMacroSupport.loadU64(_base) ^ 0x4164_6574_6165_7263) | (_NewCodableMacroSupport.loadU64(_base, offset: 1) ^ 0x7441_6465_7461_6572)) == 0 { return Self.createdAt }
-                case 10:
-                    if ((_NewCodableMacroSupport.loadU64(_base) ^ 0x4374_6365_6A62_7573) | (_NewCodableMacroSupport.loadU64(_base, offset: 2) ^ 0x6469_4374_6365_6A62)) == 0 { return Self.subjectCid }
-                default: break
-                }
-                return _petrelUnknown
-            #else
-                switch _count {
-                case 5:
-                    if _NewCodableMacroSupport.rawBytesEqual(_base, "emoji", count: 5) { return Self.emoji }
-                    if _NewCodableMacroSupport.rawBytesEqual(_base, "$type", count: 5) { return Self._petrelDollarType }
-                case 7:
-                    if _NewCodableMacroSupport.rawBytesEqual(_base, "subject", count: 7) { return Self.subject }
-                case 9:
-                    if _NewCodableMacroSupport.rawBytesEqual(_base, "createdAt", count: 9) { return Self.createdAt }
-                case 10:
-                    if _NewCodableMacroSupport.rawBytesEqual(_base, "subjectCid", count: 10) { return Self.subjectCid }
-                default: break
-                }
-                return _petrelUnknown
-            #endif
-        }
-    }
-
-    @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-    @_optimize(size)
-    public static func _decodeNewCodable(
-        from decoder: inout JSONParserDecoder,
-        hidingTypeTag _: Bool
-    ) throws(CodingError.Decoding) -> Self {
-        let strict = _PetrelNewCodableStrictScope.isStrict
-        return try decoder._decodeStructFast { _d, _c throws(CodingError.Decoding) in
-            var _nc_subject: ATProtocolURI?
-            var _nc_subjectCid: CIDString?
-            var _nc_emoji: EmojiRef?
-            var _nc_createdAt: ATProtocolDate?
-            var _ncExtraFields: [String: ATProtoData] = [:]
-            var _ncSeen: UInt32 = 0
-            while _c.hasMore {
-                switch try _d._readFieldKey(_NewCodableFields.self) {
-                case .subject:
-                    if (_ncSeen & (1 << 0)) != 0 {
-                        try _d._skipUnknownValue(&_c)
-                    } else {
-                        _ncSeen |= 1 << 0
-                        _nc_subject = try _d.decode(ATProtocolURI.self)
-                    }
-                case .subjectCid:
-                    if (_ncSeen & (1 << 1)) != 0 {
-                        try _d._skipUnknownValue(&_c)
-                    } else {
-                        _ncSeen |= 1 << 1
-                        _nc_subjectCid = try _LexiconNewCodableHelpers.decodeOptionalLenientFast(CIDString.self, name: "subjectCid", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
-                    }
-                case .emoji:
-                    if (_ncSeen & (1 << 2)) != 0 {
-                        try _d._skipUnknownValue(&_c)
-                    } else {
-                        _ncSeen |= 1 << 2
-                        _nc_emoji = try _d.decode(EmojiRef.self)
-                    }
-                case .createdAt:
-                    if (_ncSeen & (1 << 3)) != 0 {
-                        try _d._skipUnknownValue(&_c)
-                    } else {
-                        _ncSeen |= 1 << 3
-                        _nc_createdAt = try _d.decode(ATProtocolDate.self)
-                    }
-                case ._petrelDollarType:
-                    try _d._skipUnknownValue(&_c)
-                case ._petrelUnknown:
-                    try _LexiconNewCodableHelpers.decodeUnknownExtraFieldFast(from: &_d, cursor: &_c, extraFields: &_ncExtraFields)
-                }
-                _c.hasMore = try _d._advanceObjectField(&_c)
-            }
-            if _slowPath((_ncSeen & 0xD) != 0xD) {
-                try _LexiconNewCodableHelpers.throwMissingRequiredField(
-                    missingBit: (0xD & ~_ncSeen).trailingZeroBitCount,
-                    nulSeparatedNames: "subject\0\0emoji\0createdAt",
-                    at: _d.codingPath
+        @_optimize(size)
+        public init(from decoder: Decoder) throws {
+            let strict = decoder.isATProtoStrictDecoding
+            if let unionDecoder = decoder as? ATProtoUnionMemberDecoder {
+                self = try .init(
+                    _lexiconContainer: unionDecoder._baseContainer(keyedBy: LexiconCodingKey.self),
+                    strict: strict,
+                    hidingTypeTag: true
+                )
+            } else {
+                self = try .init(
+                    _lexiconContainer: decoder.container(keyedBy: LexiconCodingKey.self),
+                    strict: strict,
+                    hidingTypeTag: false
                 )
             }
-            return Self(
-                subject: _nc_subject.unsafelyUnwrapped,
-                subjectCid: _nc_subjectCid,
-                emoji: _nc_emoji.unsafelyUnwrapped,
-                createdAt: _nc_createdAt.unsafelyUnwrapped,
-                extraFields: _ncExtraFields
-            )
         }
-    }
 
-    @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-    @_optimize(size)
-    public func _encodeNewCodable(
-        to encoder: inout JSONDirectEncoder,
-        withTypeTag _: String?
-    ) throws(CodingError.Encoding) {
-        try encoder.encodeDictionary { d throws(CodingError.Encoding) in
-            d._reserveCompactCapacity(139)
-            try d._encodePreformatted("\"$type\":", value: Self.typeIdentifier)
-            try d._encodePreformatted(",\"subject\":", value: self.subject)
+        @_optimize(size)
+        public init(
+            _lexiconContainer container: KeyedDecodingContainer<LexiconCodingKey>,
+            strict: Bool,
+            hidingTypeTag _: Bool
+        ) throws {
+            var malformedFields: Swift.Set<String> = []
+            self.subject = try container.decode(ATProtocolURI.self, forKey: "subject")
+            self.subjectCid = try container.decodeOptionalLenient(CIDString.self, forKey: "subjectCid", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
+            self.emoji = try container.decode(EmojiRef.self, forKey: "emoji")
+            self.createdAt = try container.decode(ATProtocolDate.self, forKey: "createdAt")
+            self.extraFields = try ATProtoData._decodeExtraFields(from: container, knownKeys: Self.knownFieldKeys, keepingMalformed: malformedFields)
+        }
+
+        @_optimize(size)
+        public func encode(to encoder: Encoder) throws {
+            try _encode(to: encoder, withTypeTag: nil)
+        }
+
+        @_optimize(size)
+        public func _encode(to encoder: Encoder, withTypeTag _: String?) throws {
+            var container = encoder.container(keyedBy: LexiconCodingKey.self)
+            try container.encode(Self.typeIdentifier, forKey: "$type")
+            try container.encode(self.subject, forKey: "subject")
             if let value = self.subjectCid {
-                try d._encodePreformatted(",\"subjectCid\":", value: value)
+                try container.encode(value, forKey: "subjectCid")
             }
-            try d.encode(field: _NewCodableFields.emoji, value: self.emoji)
-            try d.encode(field: _NewCodableFields.createdAt, value: self.createdAt)
+            try container.encode(self.emoji, forKey: "emoji")
+            try container.encode(self.createdAt, forKey: "createdAt")
             if !extraFields.isEmpty {
-                for (key, value) in extraFields {
-                    if hasValue(forField: key) { continue }
-                    try d.encode(key: key, value: value)
-                }
+                try ATProtoData.encodeExtraFields(extraFields, to: encoder, unlessSet: hasValue(forField:))
             }
         }
-    }
 
-    @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-    public static func _decodeDAGCBOR(
-        from decoder: inout CBORParserDecoder,
-        hidingTypeTag _: Bool
-    ) throws(CodingError.Decoding) -> Self {
-        let strict = _PetrelNewCodableStrictScope.isStrict
-        return try decoder._decodeStructFast { _d, _c throws(CodingError.Decoding) in
-            var _nc_subject: ATProtocolURI?
-            var _nc_subjectCid: CIDString?
-            var _nc_emoji: EmojiRef?
-            var _nc_createdAt: ATProtocolDate?
-            var _ncExtraFields: [String: ATProtoData] = [:]
-            var _ncSeen: UInt32 = 0
-            if _c.hasMore {
-                spec: do {
-                    if _d._tryMatchCanonicalCBORKey("\u{65}$type", cursor: &_c) {
-                        try _d._skipUnknownValue(&_c)
-                        _c.hasMore = try _d._advanceObjectField(&_c)
-                        if !_c.hasMore { break spec }
-                    }
-                    if _d._tryMatchCanonicalCBORKey("\u{65}emoji", cursor: &_c) {
-                        _ncSeen |= 1 << 2
-                        _nc_emoji = try _d.decode(EmojiRef.self)
-                        _c.hasMore = try _d._advanceObjectField(&_c)
-                        if !_c.hasMore { break spec }
-                    } else {
-                        break spec
-                    }
-                    if _d._tryMatchCanonicalCBORKey("\u{67}subject", cursor: &_c) {
-                        _ncSeen |= 1 << 0
-                        _nc_subject = try _d.decode(ATProtocolURI.self)
-                        _c.hasMore = try _d._advanceObjectField(&_c)
-                        if !_c.hasMore { break spec }
-                    } else {
-                        break spec
-                    }
-                    if _d._tryMatchCanonicalCBORKey("\u{69}createdAt", cursor: &_c) {
-                        _ncSeen |= 1 << 3
-                        _nc_createdAt = try _d.decode(ATProtocolDate.self)
-                        _c.hasMore = try _d._advanceObjectField(&_c)
-                        if !_c.hasMore { break spec }
-                    } else {
-                        break spec
-                    }
-                    if _d._tryMatchCanonicalCBORKey("\u{6a}subjectCid", cursor: &_c) {
-                        _ncSeen |= 1 << 1
-                        _nc_subjectCid = try _LexiconCBORHelpers.decodeOptionalLenientFast(CIDString.self, name: "subjectCid", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
-                        _c.hasMore = try _d._advanceObjectField(&_c)
-                        if !_c.hasMore { break spec }
-                    }
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        internal enum _NewCodableFields: JSONOptimizedCodingField, _JSONRawKeyDecodingField, Equatable {
+            case subject
+            case subjectCid
+            case emoji
+            case createdAt
+            case _petrelDollarType
+            case _petrelUnknown
+
+            @_transparent
+            var staticString: StaticString {
+                switch self {
+                case .subject: "subject"
+                case .subjectCid: "subjectCid"
+                case .emoji: "emoji"
+                case .createdAt: "createdAt"
+                case ._petrelDollarType: "$type"
+                // Decode-only classification: decode reads raw keys, and generated encoders never
+                // encode `._petrelUnknown` (generator test `test_no_reachable_fatal_errors`).
+                case ._petrelUnknown: "$petrelUnknownField"
                 }
             }
-            while _c.hasMore {
-                switch try _d._readFieldKey(_NewCodableFields.self, cursor: &_c) {
-                case .subject:
-                    if (_ncSeen & (1 << 0)) != 0 {
-                        try _d._skipUnknownValue(&_c)
-                    } else {
-                        _ncSeen |= 1 << 0
-                        _nc_subject = try _d.decode(ATProtocolURI.self)
-                    }
-                case .subjectCid:
-                    if (_ncSeen & (1 << 1)) != 0 {
-                        try _d._skipUnknownValue(&_c)
-                    } else {
-                        _ncSeen |= 1 << 1
-                        _nc_subjectCid = try _LexiconCBORHelpers.decodeOptionalLenientFast(CIDString.self, name: "subjectCid", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
-                    }
-                case .emoji:
-                    if (_ncSeen & (1 << 2)) != 0 {
-                        try _d._skipUnknownValue(&_c)
-                    } else {
-                        _ncSeen |= 1 << 2
-                        _nc_emoji = try _d.decode(EmojiRef.self)
-                    }
-                case .createdAt:
-                    if (_ncSeen & (1 << 3)) != 0 {
-                        try _d._skipUnknownValue(&_c)
-                    } else {
-                        _ncSeen |= 1 << 3
-                        _nc_createdAt = try _d.decode(ATProtocolDate.self)
-                    }
-                case ._petrelDollarType:
-                    try _d._skipUnknownValue(&_c)
-                case ._petrelUnknown:
-                    try _LexiconCBORHelpers.decodeUnknownExtraFieldFast(from: &_d, cursor: &_c, extraFields: &_ncExtraFields)
-                }
-                _c.hasMore = try _d._advanceObjectField(&_c)
+
+            @inline(never)
+            static func _fieldRawBytes(_ _base: UnsafePointer<UInt8>, count _count: Int) throws(CodingError.Decoding) -> _NewCodableFields {
+                #if _endian(little)
+                switch _count {
+case 5:
+    switch _NewCodableMacroSupport.loadPacked5to7(_base, count: 5) {
+    case 0x696A6F6D6A6F6D65: return Self.emoji
+    case 0x6570797470797424: return Self._petrelDollarType
+    default: break
+    }
+case 7:
+    if _NewCodableMacroSupport.loadPacked5to7(_base, count: 7) == 0x7463656A6A627573 { return Self.subject }
+case 9:
+    if ((_NewCodableMacroSupport.loadU64(_base) ^ 0x4164657461657263) | (_NewCodableMacroSupport.loadU64(_base, offset: 1) ^ 0x7441646574616572)) == 0 { return Self.createdAt }
+case 10:
+    if ((_NewCodableMacroSupport.loadU64(_base) ^ 0x437463656A627573) | (_NewCodableMacroSupport.loadU64(_base, offset: 2) ^ 0x6469437463656A62)) == 0 { return Self.subjectCid }
+default: break
+}
+return Self._petrelUnknown
+                #else
+                switch _count {
+case 5:
+    if _NewCodableMacroSupport.rawBytesEqual(_base, "emoji", count: 5) { return Self.emoji }
+    if _NewCodableMacroSupport.rawBytesEqual(_base, "$type", count: 5) { return Self._petrelDollarType }
+case 7:
+    if _NewCodableMacroSupport.rawBytesEqual(_base, "subject", count: 7) { return Self.subject }
+case 9:
+    if _NewCodableMacroSupport.rawBytesEqual(_base, "createdAt", count: 9) { return Self.createdAt }
+case 10:
+    if _NewCodableMacroSupport.rawBytesEqual(_base, "subjectCid", count: 10) { return Self.subjectCid }
+default: break
+}
+return Self._petrelUnknown
+                #endif
             }
-            if _slowPath((_ncSeen & 0xD) != 0xD) {
-                try _LexiconCBORHelpers.throwMissingRequiredField(
-                    missingBit: (0xD & ~_ncSeen).trailingZeroBitCount,
-                    nulSeparatedNames: "subject\0\0emoji\0createdAt",
-                    at: _d.codingPath
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @_optimize(size)
+        public static func _decodeNewCodable(
+            from decoder: inout JSONParserDecoder,
+            hidingTypeTag _: Bool
+        ) throws(CodingError.Decoding) -> Self {
+            let strict = _PetrelNewCodableStrictScope.isStrict
+            return try decoder._decodeStructFast { _d, _c throws(CodingError.Decoding) in
+                var _nc_subject: ATProtocolURI?
+                var _nc_subjectCid: CIDString?
+                var _nc_emoji: EmojiRef?
+                var _nc_createdAt: ATProtocolDate?
+                var _ncExtraFields: [String: ATProtoData] = [:]
+                var _ncSeen: UInt32 = 0
+                while _c.hasMore {
+                    switch try _d._readFieldKey(_NewCodableFields.self) {
+                    case .subject:
+                        if (_ncSeen & (1 << 0)) != 0 {
+                            try _d._skipUnknownValue(&_c)
+                        } else {
+                            _ncSeen |= 1 << 0
+                            _nc_subject = try _d.decode(ATProtocolURI.self)
+                        }
+                    case .subjectCid:
+                        if (_ncSeen & (1 << 1)) != 0 {
+                            try _d._skipUnknownValue(&_c)
+                        } else {
+                            _ncSeen |= 1 << 1
+                            _nc_subjectCid = try _LexiconNewCodableHelpers.decodeOptionalLenientFast(CIDString.self, name: "subjectCid", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
+                        }
+                    case .emoji:
+                        if (_ncSeen & (1 << 2)) != 0 {
+                            try _d._skipUnknownValue(&_c)
+                        } else {
+                            _ncSeen |= 1 << 2
+                            _nc_emoji = try _d.decode(EmojiRef.self)
+                        }
+                    case .createdAt:
+                        if (_ncSeen & (1 << 3)) != 0 {
+                            try _d._skipUnknownValue(&_c)
+                        } else {
+                            _ncSeen |= 1 << 3
+                            _nc_createdAt = try _d.decode(ATProtocolDate.self)
+                        }
+                    case ._petrelDollarType:
+                        try _d._skipUnknownValue(&_c)
+                    case ._petrelUnknown:
+                        try _LexiconNewCodableHelpers.decodeUnknownExtraFieldFast(from: &_d, cursor: &_c, extraFields: &_ncExtraFields)
+                    }
+                    _c.hasMore = try _d._advanceObjectField(&_c)
+                }
+                if _slowPath((_ncSeen & 0xD) != 0xD) {
+                    try _LexiconNewCodableHelpers.throwMissingRequiredField(
+                        missingBit: (0xD & ~_ncSeen).trailingZeroBitCount,
+                        nulSeparatedNames: "subject\0\0emoji\0createdAt",
+                        at: _d.codingPath
+                    )
+                }
+                return Self(
+                    subject: _nc_subject.unsafelyUnwrapped,
+                    subjectCid: _nc_subjectCid,
+                    emoji: _nc_emoji.unsafelyUnwrapped,
+                    createdAt: _nc_createdAt.unsafelyUnwrapped,
+                    extraFields: _ncExtraFields
                 )
             }
-            return Self(
-                subject: _nc_subject.unsafelyUnwrapped,
-                subjectCid: _nc_subjectCid,
-                emoji: _nc_emoji.unsafelyUnwrapped,
-                createdAt: _nc_createdAt.unsafelyUnwrapped,
-                extraFields: _ncExtraFields
-            )
         }
-    }
 
-    @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-    public func _encodeDAGCBOR(
-        to encoder: inout CBORDirectEncoder,
-        withTypeTag _: String?
-    ) throws(CodingError.Encoding) {
-        let _cborDynamic = _slowPath(!extraFields.isEmpty)
-        var _cborDynHdr = 0
-        if _cborDynamic {
-            _cborDynHdr = try encoder._beginDynamicCanonicalMap(estimatedCapacity: 119)
-        } else {
-            var _mapCount = 4
-            _mapCount &+= (subjectCid != nil ? 1 : 0)
-            try encoder._beginCanonicalMap(count: _mapCount, estimatedCapacity: 119)
-        }
-        do throws(CodingError.Encoding) {
-            encoder._appendPreformattedCBOR("\u{65}$type\u{77}blue.moji.feed.reaction")
-            encoder._appendPreformattedCBOR("\u{65}emoji")
-            try encoder.encode(self.emoji)
-            encoder._appendPreformattedCBOR("\u{67}subject")
-            try encoder.encode(self.subject)
-            encoder._appendPreformattedCBOR("\u{69}createdAt")
-            try encoder.encode(self.createdAt)
-            if let value = self.subjectCid {
-                encoder._appendPreformattedCBOR("\u{6a}subjectCid")
-                try encoder.encode(value)
-            }
-            if _cborDynamic {
-                for (key, value) in extraFields {
-                    if hasValue(forField: key) { continue }
-                    try encoder._encodeDynamicMapEntry(key: key, value: value)
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @_optimize(size)
+        public func _encodeNewCodable(
+            to encoder: inout JSONDirectEncoder,
+            withTypeTag _: String?
+        ) throws(CodingError.Encoding) {
+            try encoder.encodeDictionary { d throws(CodingError.Encoding) in
+                d._reserveCompactCapacity(139)
+                try d._encodePreformatted("\"$type\":", value: Self.typeIdentifier)
+                try d._encodePreformatted(",\"subject\":", value: self.subject)
+                if let value = self.subjectCid {
+                    try d._encodePreformatted(",\"subjectCid\":", value: value)
+                }
+                try d.encode(field: _NewCodableFields.emoji, value: self.emoji)
+                try d.encode(field: _NewCodableFields.createdAt, value: self.createdAt)
+                if !extraFields.isEmpty {
+                    for (key, value) in extraFields {
+                        if hasValue(forField: key) { continue }
+                        try d.encode(key: key, value: value)
+                    }
                 }
             }
-        } catch {
+        }
+
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        public static func _decodeDAGCBOR(
+            from decoder: inout CBORParserDecoder,
+            hidingTypeTag _: Bool
+        ) throws(CodingError.Decoding) -> Self {
+            let strict = _PetrelNewCodableStrictScope.isStrict
+            return try decoder._decodeStructFast { _d, _c throws(CodingError.Decoding) in
+                var _nc_subject: ATProtocolURI?
+                var _nc_subjectCid: CIDString?
+                var _nc_emoji: EmojiRef?
+                var _nc_createdAt: ATProtocolDate?
+                var _ncExtraFields: [String: ATProtoData] = [:]
+                var _ncSeen: UInt32 = 0
+                if _c.hasMore {
+                    spec: do {
+                        if _d._tryMatchCanonicalCBORKey("\u{65}$type", cursor: &_c) {
+                            try _d._skipUnknownValue(&_c)
+                            _c.hasMore = try _d._advanceObjectField(&_c)
+                            if !_c.hasMore { break spec }
+                        }
+                        if _d._tryMatchCanonicalCBORKey("\u{65}emoji", cursor: &_c) {
+                            _ncSeen |= 1 << 2
+                            _nc_emoji = try _d.decode(EmojiRef.self)
+                            _c.hasMore = try _d._advanceObjectField(&_c)
+                            if !_c.hasMore { break spec }
+                        } else {
+                            break spec
+                        }
+                        if _d._tryMatchCanonicalCBORKey("\u{67}subject", cursor: &_c) {
+                            _ncSeen |= 1 << 0
+                            _nc_subject = try _d.decode(ATProtocolURI.self)
+                            _c.hasMore = try _d._advanceObjectField(&_c)
+                            if !_c.hasMore { break spec }
+                        } else {
+                            break spec
+                        }
+                        if _d._tryMatchCanonicalCBORKey("\u{69}createdAt", cursor: &_c) {
+                            _ncSeen |= 1 << 3
+                            _nc_createdAt = try _d.decode(ATProtocolDate.self)
+                            _c.hasMore = try _d._advanceObjectField(&_c)
+                            if !_c.hasMore { break spec }
+                        } else {
+                            break spec
+                        }
+                        if _d._tryMatchCanonicalCBORKey("\u{6a}subjectCid", cursor: &_c) {
+                            _ncSeen |= 1 << 1
+                            _nc_subjectCid = try _LexiconCBORHelpers.decodeOptionalLenientFast(CIDString.self, name: "subjectCid", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
+                            _c.hasMore = try _d._advanceObjectField(&_c)
+                            if !_c.hasMore { break spec }
+                        }
+                    }
+                }
+                while _c.hasMore {
+                    switch try _d._readFieldKey(_NewCodableFields.self, cursor: &_c) {
+                    case .subject:
+                        if (_ncSeen & (1 << 0)) != 0 {
+                            try _d._skipUnknownValue(&_c)
+                        } else {
+                            _ncSeen |= 1 << 0
+                            _nc_subject = try _d.decode(ATProtocolURI.self)
+                        }
+                    case .subjectCid:
+                        if (_ncSeen & (1 << 1)) != 0 {
+                            try _d._skipUnknownValue(&_c)
+                        } else {
+                            _ncSeen |= 1 << 1
+                            _nc_subjectCid = try _LexiconCBORHelpers.decodeOptionalLenientFast(CIDString.self, name: "subjectCid", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
+                        }
+                    case .emoji:
+                        if (_ncSeen & (1 << 2)) != 0 {
+                            try _d._skipUnknownValue(&_c)
+                        } else {
+                            _ncSeen |= 1 << 2
+                            _nc_emoji = try _d.decode(EmojiRef.self)
+                        }
+                    case .createdAt:
+                        if (_ncSeen & (1 << 3)) != 0 {
+                            try _d._skipUnknownValue(&_c)
+                        } else {
+                            _ncSeen |= 1 << 3
+                            _nc_createdAt = try _d.decode(ATProtocolDate.self)
+                        }
+                    case ._petrelDollarType:
+                        try _d._skipUnknownValue(&_c)
+                    case ._petrelUnknown:
+                        try _LexiconCBORHelpers.decodeUnknownExtraFieldFast(from: &_d, cursor: &_c, extraFields: &_ncExtraFields)
+                    }
+                    _c.hasMore = try _d._advanceObjectField(&_c)
+                }
+                if _slowPath((_ncSeen & 0xD) != 0xD) {
+                    try _LexiconCBORHelpers.throwMissingRequiredField(
+                        missingBit: (0xD & ~_ncSeen).trailingZeroBitCount,
+                        nulSeparatedNames: "subject\0\0emoji\0createdAt",
+                        at: _d.codingPath
+                    )
+                }
+                return Self(
+                    subject: _nc_subject.unsafelyUnwrapped,
+                    subjectCid: _nc_subjectCid,
+                    emoji: _nc_emoji.unsafelyUnwrapped,
+                    createdAt: _nc_createdAt.unsafelyUnwrapped,
+                    extraFields: _ncExtraFields
+                )
+            }
+        }
+        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        public func _encodeDAGCBOR(
+            to encoder: inout CBORDirectEncoder,
+            withTypeTag _: String?
+        ) throws(CodingError.Encoding) {
+            let _cborDynamic = _slowPath(!extraFields.isEmpty)
+            var _cborDynHdr = 0
             if _cborDynamic {
-                encoder._abortDynamicCanonicalMap(headerOffset: _cborDynHdr)
+                _cborDynHdr = try encoder._beginDynamicCanonicalMap(estimatedCapacity: 119)
+            } else {
+                var _mapCount = 4
+                _mapCount &+= (self.subjectCid != nil ? 1 : 0)
+                try encoder._beginCanonicalMap(count: _mapCount, estimatedCapacity: 119)
+            }
+            do throws(CodingError.Encoding) {
+                encoder._appendPreformattedCBOR("\u{65}$type\u{77}blue.moji.feed.reaction")
+                encoder._appendPreformattedCBOR("\u{65}emoji")
+                try encoder.encode(self.emoji)
+                encoder._appendPreformattedCBOR("\u{67}subject")
+                try encoder.encode(self.subject)
+                encoder._appendPreformattedCBOR("\u{69}createdAt")
+                try encoder.encode(self.createdAt)
+                if let value = self.subjectCid {
+                    encoder._appendPreformattedCBOR("\u{6a}subjectCid")
+                    try encoder.encode(value)
+                }
+                if _cborDynamic {
+                    for (key, value) in extraFields {
+                        if hasValue(forField: key) { continue }
+                        try encoder._encodeDynamicMapEntry(key: key, value: value)
+                    }
+                }
+            } catch {
+                if _cborDynamic {
+                    encoder._abortDynamicCanonicalMap(headerOffset: _cborDynHdr)
+                } else {
+                    encoder._endCanonicalMap()
+                }
+                throw error
+            }
+            if _cborDynamic {
+                try encoder._endDynamicCanonicalMap(headerOffset: _cborDynHdr)
             } else {
                 encoder._endCanonicalMap()
             }
-            throw error
         }
-        if _cborDynamic {
-            try encoder._endDynamicCanonicalMap(headerOffset: _cborDynHdr)
-        } else {
-            encoder._endCanonicalMap()
-        }
-    }
 
-    public func hash(into hasher: inout Hasher) {
-        hasher.combine(subject)
-        if let value = subjectCid {
-            hasher.combine(value)
-        } else {
-            hasher.combine(nil as Int?)
+        public func hash(into hasher: inout Hasher) {
+            hasher.combine(self.subject)
+            if let value = self.subjectCid {
+                hasher.combine(value)
+            } else {
+                hasher.combine(nil as Int?)
+            }
+            hasher.combine(self.emoji)
+            hasher.combine(self.createdAt)
+            hasher.combine(extraFields)
         }
-        hasher.combine(emoji)
-        hasher.combine(createdAt)
-        hasher.combine(extraFields)
-    }
 
-    public func isEqual(to other: any ATProtocolValue) -> Bool {
-        guard let other = other as? Self else { return false }
-        return self == other
-    }
+        public func isEqual(to other: any ATProtocolValue) -> Bool {
+            guard let other = other as? Self else { return false }
+            return self == other
+        }
 
-    public static func == (lhs: Self, rhs: Self) -> Bool {
-        if lhs.subject != rhs.subject {
-            return false
+        public static func == (lhs: Self, rhs: Self) -> Bool {
+            if lhs.subject != rhs.subject {
+                return false
+            }
+            if lhs.subjectCid != rhs.subjectCid {
+                return false
+            }
+            if lhs.emoji != rhs.emoji {
+                return false
+            }
+            if lhs.createdAt != rhs.createdAt {
+                return false
+            }
+            return lhs.extraFields == rhs.extraFields
         }
-        if lhs.subjectCid != rhs.subjectCid {
-            return false
-        }
-        if lhs.emoji != rhs.emoji {
-            return false
-        }
-        if lhs.createdAt != rhs.createdAt {
-            return false
-        }
-        return lhs.extraFields == rhs.extraFields
-    }
 
-    @_optimize(size)
-    public func toCBORValue() throws -> Any {
-        var map = OrderedCBORMap(minimumCapacity: 5)
-        map.append(key: "$type", value: Self.typeIdentifier)
-        let subjectValue = try subject.toCBORValue()
-        map.append(key: "subject", value: subjectValue)
-        if let value = subjectCid {
-            let subjectCidValue = try value.toCBORValue()
-            map.append(key: "subjectCid", value: subjectCidValue)
+        @_optimize(size)
+        public func toCBORValue() throws -> Any {
+            var map = OrderedCBORMap(minimumCapacity: 5)
+            map.append(key: "$type", value: Self.typeIdentifier)
+            let subjectValue = try self.subject.toCBORValue()
+            map.append(key: "subject", value: subjectValue)
+            if let value = self.subjectCid {
+                let subjectCidValue = try value.toCBORValue()
+                map.append(key: "subjectCid", value: subjectCidValue)
+            }
+            let emojiValue = try self.emoji.toCBORValue()
+            map.append(key: "emoji", value: emojiValue)
+            let createdAtValue = try self.createdAt.toCBORValue()
+            map.append(key: "createdAt", value: createdAtValue)
+            if extraFields.isEmpty {
+                return map
+            }
+            return try ATProtoData.addingExtraFields(extraFields, to: map, unlessSet: hasValue(forField:))
         }
-        let emojiValue = try emoji.toCBORValue()
-        map.append(key: "emoji", value: emojiValue)
-        let createdAtValue = try createdAt.toCBORValue()
-        map.append(key: "createdAt", value: createdAtValue)
-        if extraFields.isEmpty {
-            return map
+
+        private static let knownFieldKeys: Swift.Set<String> = ["$type", "subject", "subjectCid", "emoji", "createdAt"]
+
+        /// Whether this value writes the wire field `name` itself. An extra field of the
+        /// same name (a malformed value kept from decoding) is written only when it is not.
+        @_optimize(size)
+        internal func hasValue(forField name: String) -> Bool {
+            switch name {
+            case "$type": return true
+            case "subject": return true
+            case "subjectCid": return self.subjectCid != nil
+            case "emoji": return true
+            case "createdAt": return true
+            default: return false
+            }
         }
-        return try ATProtoData.addingExtraFields(extraFields, to: map, unlessSet: hasValue(forField:))
-    }
 
-    private static let knownFieldKeys: Swift.Set<String> = ["$type", "subject", "subjectCid", "emoji", "createdAt"]
-
-    /// Whether this value writes the wire field `name` itself. An extra field of the
-    /// same name (a malformed value kept from decoding) is written only when it is not.
-    @_optimize(size)
-    func hasValue(forField name: String) -> Bool {
-        switch name {
-        case "$type": return true
-        case "subject": return true
-        case "subjectCid": return subjectCid != nil
-        case "emoji": return true
-        case "createdAt": return true
-        default: return false
-        }
-    }
-
-    /// Denormalized reference to the Bluemoji used, mirroring blue.moji.richtext.facet: CID-only formats let consumers build blob/CDN URLs without a getRecord round-trip. AppViews should verify against the indexed item where possible.
-    public struct EmojiRef: ATProtocolCodable, ATProtocolValue, _LexiconObjectCodable {
-        public static let typeIdentifier = "blue.moji.feed.reaction#emojiRef"
+        /// Denormalized reference to the Bluemoji used, mirroring blue.moji.richtext.facet: CID-only formats let consumers build blob/CDN URLs without a getRecord round-trip. AppViews should verify against the indexed item where possible.
+        public struct EmojiRef: ATProtocolCodable, ATProtocolValue, _LexiconObjectCodable {
+            public static let typeIdentifier = "blue.moji.feed.reaction#emojiRef"
 
         /// AT-URI of the blue.moji.collection.item record. The owning DID is derived from this.
         public let uri: ATProtocolURI
@@ -473,13 +475,15 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
         /// Colon-wrapped alias, e.g. :blobcat:. Used as fallback text.
         public let name: String
         public let alt: String?
-        /// MUST be populated by AppViews from the source item's adultOnly at hydration time (the source item is the trust anchor; do not trust a reactor-supplied value on write). Consumers SHOULD warn or blur before rendering when true, consistent with how the same item's adultOnly is handled elsewhere (facets, collection views).
+        /// Compatibility flag populated by AppViews from the source item's adultOnly at hydration time (the source item is the trust anchor; do not trust a reactor-supplied value on write). AppViews SHOULD also reflect adultOnly into labels, which is the authoritative moderation array.
         public let adultOnly: Bool?
+        /// Authoritative AppView-hydrated moderation labels populated from the verified source blue.moji.collection.item record (including self-labels and reflected adultOnly). Not meaningful on write; consumers SHOULD warn or blur before rendering when active labels are present.
+        public let labels: [ComAtprotoLabelDefs.Label]?
         public let formats: EmojiRefFormatsUnion
         /// Wire fields this Lexicon revision does not declare. They are kept on decode and
         /// written back on encode, so re-serializing data never drops them.
         public let extraFields: [String: ATProtoData]
-        let wireTypeTag: String?
+        internal let wireTypeTag: String?
 
         public init(
             uri: ATProtocolURI,
@@ -487,6 +491,7 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
             name: String,
             alt: String? = nil,
             adultOnly: Bool? = nil,
+            labels: [ComAtprotoLabelDefs.Label]? = nil,
             formats: EmojiRefFormatsUnion,
             extraFields: [String: ATProtoData] = [:]
         ) {
@@ -495,17 +500,19 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
             self.name = name
             self.alt = alt
             self.adultOnly = adultOnly
+            self.labels = labels
             self.formats = formats
             self.extraFields = extraFields
             wireTypeTag = nil
         }
 
-        init(
+        internal init(
             uri: ATProtocolURI,
             cid: CIDString?,
             name: String,
             alt: String?,
             adultOnly: Bool?,
+            labels: [ComAtprotoLabelDefs.Label]?,
             formats: EmojiRefFormatsUnion,
             extraFields: [String: ATProtoData],
             _wireTypeTag: String?
@@ -515,6 +522,7 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
             self.name = name
             self.alt = alt
             self.adultOnly = adultOnly
+            self.labels = labels
             self.formats = formats
             self.extraFields = extraFields
             wireTypeTag = _wireTypeTag
@@ -545,13 +553,14 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
             hidingTypeTag: Bool
         ) throws {
             var malformedFields: Swift.Set<String> = []
-            uri = try container.decode(ATProtocolURI.self, forKey: "uri")
-            cid = try container.decodeOptionalLenient(CIDString.self, forKey: "cid", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
-            name = try container.decode(String.self, forKey: "name")
-            alt = try container.decodeOptionalLenient(String.self, forKey: "alt", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
-            adultOnly = try container.decodeOptionalLenient(Bool.self, forKey: "adultOnly", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
-            formats = try container.decode(EmojiRefFormatsUnion.self, forKey: "formats")
-            extraFields = try ATProtoData._decodeExtraFields(from: container, knownKeys: Self.knownFieldKeys, keepingMalformed: malformedFields)
+            self.uri = try container.decode(ATProtocolURI.self, forKey: "uri")
+            self.cid = try container.decodeOptionalLenient(CIDString.self, forKey: "cid", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
+            self.name = try container.decode(String.self, forKey: "name")
+            self.alt = try container.decodeOptionalLenient(String.self, forKey: "alt", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
+            self.adultOnly = try container.decodeOptionalLenient(Bool.self, forKey: "adultOnly", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
+            self.labels = try container.decodeOptionalLenient([ComAtprotoLabelDefs.Label].self, forKey: "labels", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
+            self.formats = try container.decode(EmojiRefFormatsUnion.self, forKey: "formats")
+            self.extraFields = try ATProtoData._decodeExtraFields(from: container, knownKeys: Self.knownFieldKeys, keepingMalformed: malformedFields)
             wireTypeTag = ATProtoData._decodeTypeTag(from: container, hidingTypeTag: hidingTypeTag)
         }
 
@@ -563,18 +572,21 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
         @_optimize(size)
         public func _encode(to encoder: Encoder, withTypeTag typeTag: String?) throws {
             var container = encoder.container(keyedBy: LexiconCodingKey.self)
-            try container.encode(uri, forKey: "uri")
-            if let value = cid {
+            try container.encode(self.uri, forKey: "uri")
+            if let value = self.cid {
                 try container.encode(value, forKey: "cid")
             }
-            try container.encode(name, forKey: "name")
-            if let value = alt {
+            try container.encode(self.name, forKey: "name")
+            if let value = self.alt {
                 try container.encode(value, forKey: "alt")
             }
-            if let value = adultOnly {
+            if let value = self.adultOnly {
                 try container.encode(value, forKey: "adultOnly")
             }
-            try container.encode(formats, forKey: "formats")
+            if let value = self.labels {
+                try container.encode(value, forKey: "labels")
+            }
+            try container.encode(self.formats, forKey: "formats")
             if !extraFields.isEmpty {
                 try ATProtoData.encodeExtraFields(extraFields, to: encoder, unlessSet: hasValue(forField:))
             }
@@ -584,12 +596,13 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
         }
 
         @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-        enum _NewCodableFields: JSONOptimizedCodingField, _JSONRawKeyDecodingField, Equatable {
+        internal enum _NewCodableFields: JSONOptimizedCodingField, _JSONRawKeyDecodingField, Equatable {
             case uri
             case cid
             case name
             case alt
             case adultOnly
+            case labels
             case formats
             case _petrelDollarType
             case _petrelUnknown
@@ -602,6 +615,7 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
                 case .name: "name"
                 case .alt: "alt"
                 case .adultOnly: "adultOnly"
+                case .labels: "labels"
                 case .formats: "formats"
                 case ._petrelDollarType: "$type"
                 // Decode-only classification: decode reads raw keys, and generated encoders never
@@ -613,42 +627,46 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
             @inline(never)
             static func _fieldRawBytes(_ _base: UnsafePointer<UInt8>, count _count: Int) throws(CodingError.Decoding) -> _NewCodableFields {
                 #if _endian(little)
-                    switch _count {
-                    case 3:
-                        switch _NewCodableMacroSupport.loadU24(_base) {
-                        case 0x697275: return Self.uri
-                        case 0x646963: return Self.cid
-                        case 0x746C61: return Self.alt
-                        default: break
-                        }
-                    case 4:
-                        if _NewCodableMacroSupport.loadU32(_base) == 0x656D_616E { return Self.name }
-                    case 5:
-                        if _NewCodableMacroSupport.loadPacked5to7(_base, count: 5) == 0x6570_7974_7079_7424 { return Self._petrelDollarType }
-                    case 7:
-                        if _NewCodableMacroSupport.loadPacked5to7(_base, count: 7) == 0x7374_616D_6D72_6F66 { return Self.formats }
-                    case 9:
-                        if ((_NewCodableMacroSupport.loadU64(_base) ^ 0x6C6E_4F74_6C75_6461) | (_NewCodableMacroSupport.loadU64(_base, offset: 1) ^ 0x796C_6E4F_746C_7564)) == 0 { return Self.adultOnly }
-                    default: break
-                    }
-                    return _petrelUnknown
+                switch _count {
+case 3:
+    switch _NewCodableMacroSupport.loadU24(_base) {
+    case 0x697275: return Self.uri
+    case 0x646963: return Self.cid
+    case 0x746C61: return Self.alt
+    default: break
+    }
+case 4:
+    if _NewCodableMacroSupport.loadU32(_base) == 0x656D616E { return Self.name }
+case 5:
+    if _NewCodableMacroSupport.loadPacked5to7(_base, count: 5) == 0x6570797470797424 { return Self._petrelDollarType }
+case 6:
+    if _NewCodableMacroSupport.loadPacked5to7(_base, count: 6) == 0x736C65626562616C { return Self.labels }
+case 7:
+    if _NewCodableMacroSupport.loadPacked5to7(_base, count: 7) == 0x7374616D6D726F66 { return Self.formats }
+case 9:
+    if ((_NewCodableMacroSupport.loadU64(_base) ^ 0x6C6E4F746C756461) | (_NewCodableMacroSupport.loadU64(_base, offset: 1) ^ 0x796C6E4F746C7564)) == 0 { return Self.adultOnly }
+default: break
+}
+return Self._petrelUnknown
                 #else
-                    switch _count {
-                    case 3:
-                        if _NewCodableMacroSupport.rawBytesEqual(_base, "uri", count: 3) { return Self.uri }
-                        if _NewCodableMacroSupport.rawBytesEqual(_base, "cid", count: 3) { return Self.cid }
-                        if _NewCodableMacroSupport.rawBytesEqual(_base, "alt", count: 3) { return Self.alt }
-                    case 4:
-                        if _NewCodableMacroSupport.rawBytesEqual(_base, "name", count: 4) { return Self.name }
-                    case 5:
-                        if _NewCodableMacroSupport.rawBytesEqual(_base, "$type", count: 5) { return Self._petrelDollarType }
-                    case 7:
-                        if _NewCodableMacroSupport.rawBytesEqual(_base, "formats", count: 7) { return Self.formats }
-                    case 9:
-                        if _NewCodableMacroSupport.rawBytesEqual(_base, "adultOnly", count: 9) { return Self.adultOnly }
-                    default: break
-                    }
-                    return _petrelUnknown
+                switch _count {
+case 3:
+    if _NewCodableMacroSupport.rawBytesEqual(_base, "uri", count: 3) { return Self.uri }
+    if _NewCodableMacroSupport.rawBytesEqual(_base, "cid", count: 3) { return Self.cid }
+    if _NewCodableMacroSupport.rawBytesEqual(_base, "alt", count: 3) { return Self.alt }
+case 4:
+    if _NewCodableMacroSupport.rawBytesEqual(_base, "name", count: 4) { return Self.name }
+case 5:
+    if _NewCodableMacroSupport.rawBytesEqual(_base, "$type", count: 5) { return Self._petrelDollarType }
+case 6:
+    if _NewCodableMacroSupport.rawBytesEqual(_base, "labels", count: 6) { return Self.labels }
+case 7:
+    if _NewCodableMacroSupport.rawBytesEqual(_base, "formats", count: 7) { return Self.formats }
+case 9:
+    if _NewCodableMacroSupport.rawBytesEqual(_base, "adultOnly", count: 9) { return Self.adultOnly }
+default: break
+}
+return Self._petrelUnknown
                 #endif
             }
         }
@@ -666,6 +684,7 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
                 var _nc_name: String?
                 var _nc_alt: String?
                 var _nc_adultOnly: Bool?
+                var _nc_labels: [ComAtprotoLabelDefs.Label]?
                 var _nc_formats: EmojiRefFormatsUnion?
                 var _ncExtraFields: [String: ATProtoData] = [:]
                 var _ncWireTypeTag: String?
@@ -707,16 +726,23 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
                             _ncSeen |= 1 << 4
                             _nc_adultOnly = try _LexiconNewCodableHelpers.decodeOptionalLenientFast(Bool.self, name: "adultOnly", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
                         }
-                    case .formats:
+                    case .labels:
                         if (_ncSeen & (1 << 5)) != 0 {
                             try _d._skipUnknownValue(&_c)
                         } else {
                             _ncSeen |= 1 << 5
+                            _nc_labels = try _LexiconNewCodableHelpers.decodeOptionalLenientFast([ComAtprotoLabelDefs.Label].self, name: "labels", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
+                        }
+                    case .formats:
+                        if (_ncSeen & (1 << 6)) != 0 {
+                            try _d._skipUnknownValue(&_c)
+                        } else {
+                            _ncSeen |= 1 << 6
                             _nc_formats = try _d.decode(EmojiRefFormatsUnion.self)
                         }
                     case ._petrelDollarType:
-                        if !hidingTypeTag && (_ncSeen & (1 << 6)) == 0 {
-                            _ncSeen |= 1 << 6
+                        if !hidingTypeTag && (_ncSeen & (1 << 7)) == 0 {
+                            _ncSeen |= 1 << 7
                             _ncWireTypeTag = try _LexiconNewCodableHelpers.decodeWireTypeTagFast(from: &_d, cursor: &_c)
                         } else {
                             try _d._skipUnknownValue(&_c)
@@ -726,10 +752,10 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
                     }
                     _c.hasMore = try _d._advanceObjectField(&_c)
                 }
-                if _slowPath((_ncSeen & 0x25) != 0x25) {
+                if _slowPath((_ncSeen & 0x45) != 0x45) {
                     try _LexiconNewCodableHelpers.throwMissingRequiredField(
-                        missingBit: (0x25 & ~_ncSeen).trailingZeroBitCount,
-                        nulSeparatedNames: "uri\0\0name\0\0\0formats",
+                        missingBit: (0x45 & ~_ncSeen).trailingZeroBitCount,
+                        nulSeparatedNames: "uri\0\0name\0\0\0\0formats",
                         at: _d.codingPath
                     )
                 }
@@ -739,6 +765,7 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
                     name: _nc_name.unsafelyUnwrapped,
                     alt: _nc_alt,
                     adultOnly: _nc_adultOnly,
+                    labels: _nc_labels,
                     formats: _nc_formats.unsafelyUnwrapped,
                     extraFields: _ncExtraFields,
                     _wireTypeTag: _ncWireTypeTag
@@ -753,7 +780,7 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
             withTypeTag typeTag: String?
         ) throws(CodingError.Encoding) {
             try encoder.encodeDictionary { d throws(CodingError.Encoding) in
-                d._reserveCompactCapacity(169)
+                d._reserveCompactCapacity(191)
                 try d._encodePreformatted("\"uri\":", value: self.uri)
                 if let value = self.cid {
                     try d._encodePreformatted(",\"cid\":", value: value)
@@ -764,6 +791,9 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
                 }
                 if let value = self.adultOnly {
                     try d._encodePreformatted(",\"adultOnly\":", value: value)
+                }
+                if let value = self.labels {
+                    try d.encode(field: _NewCodableFields.labels, value: value)
                 }
                 try d.encode(field: _NewCodableFields.formats, value: self.formats)
                 if !extraFields.isEmpty {
@@ -790,6 +820,7 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
                 var _nc_name: String?
                 var _nc_alt: String?
                 var _nc_adultOnly: Bool?
+                var _nc_labels: [ComAtprotoLabelDefs.Label]?
                 var _nc_formats: EmojiRefFormatsUnion?
                 var _ncExtraFields: [String: ATProtoData] = [:]
                 var _ncWireTypeTag: String?
@@ -824,7 +855,7 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
                         }
                         if _d._tryMatchCanonicalCBORKey("\u{65}$type", cursor: &_c) {
                             if !hidingTypeTag {
-                                _ncSeen |= 1 << 6
+                                _ncSeen |= 1 << 7
                                 _ncWireTypeTag = try _LexiconCBORHelpers.decodeWireTypeTagFast(from: &_d, cursor: &_c)
                             } else {
                                 try _d._skipUnknownValue(&_c)
@@ -832,8 +863,14 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
                             _c.hasMore = try _d._advanceObjectField(&_c)
                             if !_c.hasMore { break spec }
                         }
-                        if _d._tryMatchCanonicalCBORKey("\u{67}formats", cursor: &_c) {
+                        if _d._tryMatchCanonicalCBORKey("\u{66}labels", cursor: &_c) {
                             _ncSeen |= 1 << 5
+                            _nc_labels = try _LexiconCBORHelpers.decodeOptionalLenientFast([ComAtprotoLabelDefs.Label].self, name: "labels", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
+                            _c.hasMore = try _d._advanceObjectField(&_c)
+                            if !_c.hasMore { break spec }
+                        }
+                        if _d._tryMatchCanonicalCBORKey("\u{67}formats", cursor: &_c) {
+                            _ncSeen |= 1 << 6
                             _nc_formats = try _d.decode(EmojiRefFormatsUnion.self)
                             _c.hasMore = try _d._advanceObjectField(&_c)
                             if !_c.hasMore { break spec }
@@ -885,16 +922,23 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
                             _ncSeen |= 1 << 4
                             _nc_adultOnly = try _LexiconCBORHelpers.decodeOptionalLenientFast(Bool.self, name: "adultOnly", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
                         }
-                    case .formats:
+                    case .labels:
                         if (_ncSeen & (1 << 5)) != 0 {
                             try _d._skipUnknownValue(&_c)
                         } else {
                             _ncSeen |= 1 << 5
+                            _nc_labels = try _LexiconCBORHelpers.decodeOptionalLenientFast([ComAtprotoLabelDefs.Label].self, name: "labels", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
+                        }
+                    case .formats:
+                        if (_ncSeen & (1 << 6)) != 0 {
+                            try _d._skipUnknownValue(&_c)
+                        } else {
+                            _ncSeen |= 1 << 6
                             _nc_formats = try _d.decode(EmojiRefFormatsUnion.self)
                         }
                     case ._petrelDollarType:
-                        if !hidingTypeTag && (_ncSeen & (1 << 6)) == 0 {
-                            _ncSeen |= 1 << 6
+                        if !hidingTypeTag && (_ncSeen & (1 << 7)) == 0 {
+                            _ncSeen |= 1 << 7
                             _ncWireTypeTag = try _LexiconCBORHelpers.decodeWireTypeTagFast(from: &_d, cursor: &_c)
                         } else {
                             try _d._skipUnknownValue(&_c)
@@ -904,10 +948,10 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
                     }
                     _c.hasMore = try _d._advanceObjectField(&_c)
                 }
-                if _slowPath((_ncSeen & 0x25) != 0x25) {
+                if _slowPath((_ncSeen & 0x45) != 0x45) {
                     try _LexiconCBORHelpers.throwMissingRequiredField(
-                        missingBit: (0x25 & ~_ncSeen).trailingZeroBitCount,
-                        nulSeparatedNames: "uri\0\0name\0\0\0formats",
+                        missingBit: (0x45 & ~_ncSeen).trailingZeroBitCount,
+                        nulSeparatedNames: "uri\0\0name\0\0\0\0formats",
                         at: _d.codingPath
                     )
                 }
@@ -917,13 +961,13 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
                     name: _nc_name.unsafelyUnwrapped,
                     alt: _nc_alt,
                     adultOnly: _nc_adultOnly,
+                    labels: _nc_labels,
                     formats: _nc_formats.unsafelyUnwrapped,
                     extraFields: _ncExtraFields,
                     _wireTypeTag: _ncWireTypeTag
                 )
             }
         }
-
         @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
         public func _encodeDAGCBOR(
             to encoder: inout CBORDirectEncoder,
@@ -933,14 +977,15 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
             let _cborDynamic = _slowPath(!extraFields.isEmpty)
             var _cborDynHdr = 0
             if _cborDynamic {
-                _cborDynHdr = try encoder._beginDynamicCanonicalMap(estimatedCapacity: 141)
+                _cborDynHdr = try encoder._beginDynamicCanonicalMap(estimatedCapacity: 159)
             } else {
                 var _mapCount = 3
                 _mapCount &+= (_cborTag != nil ? 1 : 0)
-                _mapCount &+= (cid != nil ? 1 : 0)
-                _mapCount &+= (alt != nil ? 1 : 0)
-                _mapCount &+= (adultOnly != nil ? 1 : 0)
-                try encoder._beginCanonicalMap(count: _mapCount, estimatedCapacity: 141)
+                _mapCount &+= (self.cid != nil ? 1 : 0)
+                _mapCount &+= (self.alt != nil ? 1 : 0)
+                _mapCount &+= (self.adultOnly != nil ? 1 : 0)
+                _mapCount &+= (self.labels != nil ? 1 : 0)
+                try encoder._beginCanonicalMap(count: _mapCount, estimatedCapacity: 159)
             }
             do throws(CodingError.Encoding) {
                 if let value = self.alt {
@@ -958,6 +1003,10 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
                 if let _cborTag {
                     encoder._appendPreformattedCBOR("\u{65}$type")
                     try encoder.encodeString(_cborTag)
+                }
+                if let value = self.labels {
+                    encoder._appendPreformattedCBOR("\u{66}labels")
+                    try encoder.encode(value)
                 }
                 encoder._appendPreformattedCBOR("\u{67}formats")
                 try encoder.encode(self.formats)
@@ -987,24 +1036,29 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
         }
 
         public func hash(into hasher: inout Hasher) {
-            hasher.combine(uri)
-            if let value = cid {
+            hasher.combine(self.uri)
+            if let value = self.cid {
                 hasher.combine(value)
             } else {
                 hasher.combine(nil as Int?)
             }
-            hasher.combine(name)
-            if let value = alt {
+            hasher.combine(self.name)
+            if let value = self.alt {
                 hasher.combine(value)
             } else {
                 hasher.combine(nil as Int?)
             }
-            if let value = adultOnly {
+            if let value = self.adultOnly {
                 hasher.combine(value)
             } else {
                 hasher.combine(nil as Int?)
             }
-            hasher.combine(formats)
+            if let value = self.labels {
+                hasher.combine(value)
+            } else {
+                hasher.combine(nil as Int?)
+            }
+            hasher.combine(self.formats)
             hasher.combine(extraFields)
         }
 
@@ -1029,6 +1083,9 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
             if lhs.adultOnly != rhs.adultOnly {
                 return false
             }
+            if lhs.labels != rhs.labels {
+                return false
+            }
             if lhs.formats != rhs.formats {
                 return false
             }
@@ -1037,24 +1094,28 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
 
         @_optimize(size)
         public func toCBORValue() throws -> Any {
-            var map = OrderedCBORMap(minimumCapacity: 6)
-            let uriValue = try uri.toCBORValue()
+            var map = OrderedCBORMap(minimumCapacity: 7)
+            let uriValue = try self.uri.toCBORValue()
             map.append(key: "uri", value: uriValue)
-            if let value = cid {
+            if let value = self.cid {
                 let cidValue = try value.toCBORValue()
                 map.append(key: "cid", value: cidValue)
             }
-            let nameValue = try name.toCBORValue()
+            let nameValue = try self.name.toCBORValue()
             map.append(key: "name", value: nameValue)
-            if let value = alt {
+            if let value = self.alt {
                 let altValue = try value.toCBORValue()
                 map.append(key: "alt", value: altValue)
             }
-            if let value = adultOnly {
+            if let value = self.adultOnly {
                 let adultOnlyValue = try value.toCBORValue()
                 map.append(key: "adultOnly", value: adultOnlyValue)
             }
-            let formatsValue = try formats.toCBORValue()
+            if let value = self.labels {
+                let labelsValue = try value.toCBORValue()
+                map.append(key: "labels", value: labelsValue)
+            }
+            let formatsValue = try self.formats.toCBORValue()
             map.append(key: "formats", value: formatsValue)
             if extraFields.isEmpty, wireTypeTag == nil {
                 return map
@@ -1062,269 +1123,281 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
             return try ATProtoData.addingTypeTag(wireTypeTag, to: ATProtoData.addingExtraFields(extraFields, to: map, unlessSet: hasValue(forField:)))
         }
 
-        private static let knownFieldKeys: Swift.Set<String> = ["$type", "uri", "cid", "name", "alt", "adultOnly", "formats"]
+        private static let knownFieldKeys: Swift.Set<String> = ["$type", "uri", "cid", "name", "alt", "adultOnly", "labels", "formats"]
 
         /// Whether this value writes the wire field `name` itself. An extra field of the
         /// same name (a malformed value kept from decoding) is written only when it is not.
         @_optimize(size)
-        func hasValue(forField name: String) -> Bool {
+        internal func hasValue(forField name: String) -> Bool {
             switch name {
             case "uri": return true
-            case "cid": return cid != nil
+            case "cid": return self.cid != nil
             case "name": return true
-            case "alt": return alt != nil
-            case "adultOnly": return adultOnly != nil
+            case "alt": return self.alt != nil
+            case "adultOnly": return self.adultOnly != nil
+            case "labels": return self.labels != nil
             case "formats": return true
             default: return false
             }
         }
+        }
+
+
+
+
+
+
+
+
+
+
+
+public enum EmojiRefFormatsUnion: Codable, ATProtocolCodable, ATProtocolValue, Sendable, Equatable {
+    case blueMojiRichtextFacetFormatsV0(BlueMojiRichtextFacet.Formats_v0)
+    case blueMojiRichtextFacetFormatsV1(BlueMojiRichtextFacet.Formats_v1)
+    /// A value whose `$type` this union does not declare. Open unions accept and
+    /// re-encode such values unchanged.
+    case unexpected(ATProtocolUnknown)
+    public init(_ value: BlueMojiRichtextFacet.Formats_v0) {
+        self = .blueMojiRichtextFacetFormatsV0(value)
+    }
+    public init(_ value: BlueMojiRichtextFacet.Formats_v1) {
+        self = .blueMojiRichtextFacetFormatsV1(value)
     }
 
-    public enum EmojiRefFormatsUnion: Codable, ATProtocolCodable, ATProtocolValue, Sendable, Equatable {
-        case blueMojiRichtextFacetFormatsV0(BlueMojiRichtextFacet.Formats_v0)
-        case blueMojiRichtextFacetFormatsV1(BlueMojiRichtextFacet.Formats_v1)
-        /// A value whose `$type` this union does not declare. Open unions accept and
-        /// re-encode such values unchanged.
-        case unexpected(ATProtocolUnknown)
-        public init(_ value: BlueMojiRichtextFacet.Formats_v0) {
+    @_optimize(size)
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: LexiconCodingKey.self)
+        let typeValue = try container.decode(String.self, forKey: "$type")
+
+        switch typeValue {
+        case "blue.moji.richtext.facet#formats_v0":
+            let value = try _LexiconUnionCoding.decodeMember(BlueMojiRichtextFacet.Formats_v0.self, from: container, decoder: decoder)
             self = .blueMojiRichtextFacetFormatsV0(value)
-        }
-
-        public init(_ value: BlueMojiRichtextFacet.Formats_v1) {
+        case "blue.moji.richtext.facet#formats_v1":
+            let value = try _LexiconUnionCoding.decodeMember(BlueMojiRichtextFacet.Formats_v1.self, from: container, decoder: decoder)
             self = .blueMojiRichtextFacetFormatsV1(value)
+        default:
+            let unknownValue = try ATProtocolUnknown(from: decoder)
+            self = .unexpected(unknownValue)
         }
+    }
 
-        @_optimize(size)
-        public init(from decoder: Decoder) throws {
-            let container = try decoder.container(keyedBy: LexiconCodingKey.self)
-            let typeValue = try container.decode(String.self, forKey: "$type")
+    @_optimize(size)
+    public func encode(to encoder: Encoder) throws {
+        switch self {
+        case .blueMojiRichtextFacetFormatsV0(let value):
+            try _LexiconUnionCoding.encodeMember(value, typeTag: "blue.moji.richtext.facet#formats_v0", to: encoder)
+        case .blueMojiRichtextFacetFormatsV1(let value):
+            try _LexiconUnionCoding.encodeMember(value, typeTag: "blue.moji.richtext.facet#formats_v1", to: encoder)
+        case .unexpected(let container):
+            try container.encode(to: encoder)
+        }
+    }
 
-            switch typeValue {
-            case "blue.moji.richtext.facet#formats_v0":
-                let value = try _LexiconUnionCoding.decodeMember(BlueMojiRichtextFacet.Formats_v0.self, from: container, decoder: decoder)
-                self = .blueMojiRichtextFacetFormatsV0(value)
-            case "blue.moji.richtext.facet#formats_v1":
-                let value = try _LexiconUnionCoding.decodeMember(BlueMojiRichtextFacet.Formats_v1.self, from: container, decoder: decoder)
-                self = .blueMojiRichtextFacetFormatsV1(value)
-            default:
-                let unknownValue = try ATProtocolUnknown(from: decoder)
-                self = .unexpected(unknownValue)
+    @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+    internal enum _NewCodableTypeTag {
+        case blueMojiRichtextFacetFormatsV0
+        case blueMojiRichtextFacetFormatsV1
+        case _petrelUnknown
+    }
+
+    @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+    internal struct _NewCodableTypeTagVisitor: DecodingStringVisitor {
+        typealias DecodedValue = _NewCodableTypeTag
+        init() {}
+
+        internal func visitUTF8Bytes(_ buffer: UTF8Span) throws(CodingError.Decoding) -> _NewCodableTypeTag {
+            return buffer.span.withUnsafeBufferPointer { _buf -> _NewCodableTypeTag in
+                let _count = _buf.count
+                let _base = _buf.baseAddress ?? _NewCodableMacroSupport._emptyPtr
+                #if _endian(little)
+                switch _count {
+case 35:
+    switch _base[34] {
+    case 0x30:
+        if _NewCodableMacroSupport.rawBytesEqual(_base, "blue.moji.richtext.facet#formats_v0", count: 35) { return _NewCodableTypeTag.blueMojiRichtextFacetFormatsV0 }
+    case 0x31:
+        if _NewCodableMacroSupport.rawBytesEqual(_base, "blue.moji.richtext.facet#formats_v1", count: 35) { return _NewCodableTypeTag.blueMojiRichtextFacetFormatsV1 }
+    default: break
+    }
+default: break
+}
+return _NewCodableTypeTag._petrelUnknown
+                #else
+                switch _count {
+case 35:
+    if _NewCodableMacroSupport.rawBytesEqual(_base, "blue.moji.richtext.facet#formats_v0", count: 35) { return _NewCodableTypeTag.blueMojiRichtextFacetFormatsV0 }
+    if _NewCodableMacroSupport.rawBytesEqual(_base, "blue.moji.richtext.facet#formats_v1", count: 35) { return _NewCodableTypeTag.blueMojiRichtextFacetFormatsV1 }
+default: break
+}
+return _NewCodableTypeTag._petrelUnknown
+                #endif
             }
         }
+    }
 
-        @_optimize(size)
-        public func encode(to encoder: Encoder) throws {
-            switch self {
-            case let .blueMojiRichtextFacetFormatsV0(value):
-                try _LexiconUnionCoding.encodeMember(value, typeTag: "blue.moji.richtext.facet#formats_v0", to: encoder)
-            case let .blueMojiRichtextFacetFormatsV1(value):
-                try _LexiconUnionCoding.encodeMember(value, typeTag: "blue.moji.richtext.facet#formats_v1", to: encoder)
-            case let .unexpected(container):
-                try container.encode(to: encoder)
+    @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+    @inline(never)
+    @_optimize(size)
+    public static func decode(from decoder: inout some JSONDecoderProtocol & ~Escapable) throws(CodingError.Decoding) -> EmojiRefFormatsUnion {
+        try _LexiconUnionNewCoding.decodeFromGeneric(Self.self, from: &decoder)
+    }
+
+    @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+    @_optimize(size)
+    public static func decode(from decoder: inout JSONParserDecoder) throws(CodingError.Decoding) -> EmojiRefFormatsUnion {
+        try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            guard let tag = try structDecoder.peekField(key: "$type", decodeValue: { d throws(CodingError.Decoding) in
+                try d.decodeString(_NewCodableTypeTagVisitor())
+            }) else {
+                throw CodingError.dataCorrupted(at: structDecoder.codingPath, debugDescription: "EmojiRefFormatsUnion: missing '$type'")
             }
-        }
-
-        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-        enum _NewCodableTypeTag {
-            case blueMojiRichtextFacetFormatsV0
-            case blueMojiRichtextFacetFormatsV1
-            case _petrelUnknown
-        }
-
-        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-        struct _NewCodableTypeTagVisitor: DecodingStringVisitor {
-            typealias DecodedValue = _NewCodableTypeTag
-            init() {}
-
-            func visitUTF8Bytes(_ buffer: UTF8Span) throws(CodingError.Decoding) -> _NewCodableTypeTag {
-                return buffer.span.withUnsafeBufferPointer { _buf -> _NewCodableTypeTag in
-                    let _count = _buf.count
-                    let _base = _buf.baseAddress ?? _NewCodableMacroSupport._emptyPtr
-                    #if _endian(little)
-                        switch _count {
-                        case 35:
-                            switch _base[34] {
-                            case 0x30:
-                                if _NewCodableMacroSupport.rawBytesEqual(_base, "blue.moji.richtext.facet#formats_v0", count: 35) { return _NewCodableTypeTag.blueMojiRichtextFacetFormatsV0 }
-                            case 0x31:
-                                if _NewCodableMacroSupport.rawBytesEqual(_base, "blue.moji.richtext.facet#formats_v1", count: 35) { return _NewCodableTypeTag.blueMojiRichtextFacetFormatsV1 }
-                            default: break
-                            }
-                        default: break
-                        }
-                        return _NewCodableTypeTag._petrelUnknown
-                    #else
-                        switch _count {
-                        case 35:
-                            if _NewCodableMacroSupport.rawBytesEqual(_base, "blue.moji.richtext.facet#formats_v0", count: 35) { return _NewCodableTypeTag.blueMojiRichtextFacetFormatsV0 }
-                            if _NewCodableMacroSupport.rawBytesEqual(_base, "blue.moji.richtext.facet#formats_v1", count: 35) { return _NewCodableTypeTag.blueMojiRichtextFacetFormatsV1 }
-                        default: break
-                        }
-                        return _NewCodableTypeTag._petrelUnknown
-                    #endif
+            if case ._petrelUnknown = tag {
+                return try structDecoder.withWrappingDecoder { d throws(CodingError.Decoding) in
+                    .unexpected(try d.decode(ATProtocolUnknown.self))
+                }
+            }
+            return try structDecoder.withWrappingDecoderSkippingPeekedField { d throws(CodingError.Decoding) in
+                switch tag {
+                case .blueMojiRichtextFacetFormatsV0:
+                    return .blueMojiRichtextFacetFormatsV0(
+                        try _LexiconUnionNewCoding.decodeMember(BlueMojiRichtextFacet.Formats_v0.self, from: &d)
+                    )
+                case .blueMojiRichtextFacetFormatsV1:
+                    return .blueMojiRichtextFacetFormatsV1(
+                        try _LexiconUnionNewCoding.decodeMember(BlueMojiRichtextFacet.Formats_v1.self, from: &d)
+                    )
+                case ._petrelUnknown:
+                    throw CodingError.dataCorrupted(at: d.codingPath, debugDescription: "EmojiRefFormatsUnion: unexpected unknown tag")
                 }
             }
         }
+    }
 
-        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-        @inline(never)
-        @_optimize(size)
-        public static func decode(from decoder: inout some JSONDecoderProtocol & ~Escapable) throws(CodingError.Decoding) -> EmojiRefFormatsUnion {
-            try _LexiconUnionNewCoding.decodeFromGeneric(Self.self, from: &decoder)
+    @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+    @_optimize(size)
+    public func encode(to encoder: inout JSONDirectEncoder) throws(CodingError.Encoding) {
+        switch self {
+        case .blueMojiRichtextFacetFormatsV0(let value):
+            try _LexiconUnionNewCoding.encodeMember(value, typeTag: "blue.moji.richtext.facet#formats_v0", to: &encoder)
+        case .blueMojiRichtextFacetFormatsV1(let value):
+            try _LexiconUnionNewCoding.encodeMember(value, typeTag: "blue.moji.richtext.facet#formats_v1", to: &encoder)
+        case .unexpected(let container):
+            try container.encode(to: &encoder)
         }
+    }
 
-        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-        @_optimize(size)
-        public static func decode(from decoder: inout JSONParserDecoder) throws(CodingError.Decoding) -> EmojiRefFormatsUnion {
-            try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
-                guard let tag = try structDecoder.peekField(key: "$type", decodeValue: { d throws(CodingError.Decoding) in
-                    try d.decodeString(_NewCodableTypeTagVisitor())
-                }) else {
-                    throw CodingError.dataCorrupted(at: structDecoder.codingPath, debugDescription: "EmojiRefFormatsUnion: missing '$type'")
-                }
-                if case ._petrelUnknown = tag {
-                    return try structDecoder.withWrappingDecoder { d throws(CodingError.Decoding) in
-                        try .unexpected(d.decode(ATProtocolUnknown.self))
-                    }
-                }
-                return try structDecoder.withWrappingDecoderSkippingPeekedField { d throws(CodingError.Decoding) in
-                    switch tag {
-                    case .blueMojiRichtextFacetFormatsV0:
-                        return try .blueMojiRichtextFacetFormatsV0(
-                            _LexiconUnionNewCoding.decodeMember(BlueMojiRichtextFacet.Formats_v0.self, from: &d)
-                        )
-                    case .blueMojiRichtextFacetFormatsV1:
-                        return try .blueMojiRichtextFacetFormatsV1(
-                            _LexiconUnionNewCoding.decodeMember(BlueMojiRichtextFacet.Formats_v1.self, from: &d)
-                        )
-                    case ._petrelUnknown:
-                        throw CodingError.dataCorrupted(at: d.codingPath, debugDescription: "EmojiRefFormatsUnion: unexpected unknown tag")
-                    }
+    @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+    @inline(never)
+    @_optimize(size)
+    public static func decode(from decoder: inout some CBORDecoderProtocol & ~Escapable) throws(CodingError.Decoding) -> EmojiRefFormatsUnion {
+        try _LexiconUnionCBORCoding.decodeFromGeneric(Self.self, from: &decoder)
+    }
+
+    @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+    public static func decode(from decoder: inout CBORParserDecoder) throws(CodingError.Decoding) -> EmojiRefFormatsUnion {
+        try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            guard let tag = try structDecoder.peekField(key: "$type", decodeValue: { d throws(CodingError.Decoding) in
+                try d.decodeString(_NewCodableTypeTagVisitor())
+            }) else {
+                throw CodingError.dataCorrupted(at: structDecoder.codingPath, debugDescription: "EmojiRefFormatsUnion: missing '$type'")
+            }
+            if case ._petrelUnknown = tag {
+                return try structDecoder.withWrappingDecoder { d throws(CodingError.Decoding) in
+                    .unexpected(try d.decode(ATProtocolUnknown.self))
                 }
             }
-        }
-
-        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-        @_optimize(size)
-        public func encode(to encoder: inout JSONDirectEncoder) throws(CodingError.Encoding) {
-            switch self {
-            case let .blueMojiRichtextFacetFormatsV0(value):
-                try _LexiconUnionNewCoding.encodeMember(value, typeTag: "blue.moji.richtext.facet#formats_v0", to: &encoder)
-            case let .blueMojiRichtextFacetFormatsV1(value):
-                try _LexiconUnionNewCoding.encodeMember(value, typeTag: "blue.moji.richtext.facet#formats_v1", to: &encoder)
-            case let .unexpected(container):
-                try container.encode(to: &encoder)
-            }
-        }
-
-        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-        @inline(never)
-        @_optimize(size)
-        public static func decode(from decoder: inout some CBORDecoderProtocol & ~Escapable) throws(CodingError.Decoding) -> EmojiRefFormatsUnion {
-            try _LexiconUnionCBORCoding.decodeFromGeneric(Self.self, from: &decoder)
-        }
-
-        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-        public static func decode(from decoder: inout CBORParserDecoder) throws(CodingError.Decoding) -> EmojiRefFormatsUnion {
-            try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
-                guard let tag = try structDecoder.peekField(key: "$type", decodeValue: { d throws(CodingError.Decoding) in
-                    try d.decodeString(_NewCodableTypeTagVisitor())
-                }) else {
-                    throw CodingError.dataCorrupted(at: structDecoder.codingPath, debugDescription: "EmojiRefFormatsUnion: missing '$type'")
-                }
-                if case ._petrelUnknown = tag {
-                    return try structDecoder.withWrappingDecoder { d throws(CodingError.Decoding) in
-                        try .unexpected(d.decode(ATProtocolUnknown.self))
-                    }
-                }
-                return try structDecoder.withWrappingDecoderSkippingPeekedField { d throws(CodingError.Decoding) in
-                    switch tag {
-                    case .blueMojiRichtextFacetFormatsV0:
-                        return try .blueMojiRichtextFacetFormatsV0(
-                            _LexiconUnionCBORCoding.decodeMember(BlueMojiRichtextFacet.Formats_v0.self, from: &d)
-                        )
-                    case .blueMojiRichtextFacetFormatsV1:
-                        return try .blueMojiRichtextFacetFormatsV1(
-                            _LexiconUnionCBORCoding.decodeMember(BlueMojiRichtextFacet.Formats_v1.self, from: &d)
-                        )
-                    case ._petrelUnknown:
-                        throw CodingError.dataCorrupted(at: d.codingPath, debugDescription: "EmojiRefFormatsUnion: unexpected unknown tag")
-                    }
+            return try structDecoder.withWrappingDecoderSkippingPeekedField { d throws(CodingError.Decoding) in
+                switch tag {
+                case .blueMojiRichtextFacetFormatsV0:
+                    return .blueMojiRichtextFacetFormatsV0(
+                        try _LexiconUnionCBORCoding.decodeMember(BlueMojiRichtextFacet.Formats_v0.self, from: &d)
+                    )
+                case .blueMojiRichtextFacetFormatsV1:
+                    return .blueMojiRichtextFacetFormatsV1(
+                        try _LexiconUnionCBORCoding.decodeMember(BlueMojiRichtextFacet.Formats_v1.self, from: &d)
+                    )
+                case ._petrelUnknown:
+                    throw CodingError.dataCorrupted(at: d.codingPath, debugDescription: "EmojiRefFormatsUnion: unexpected unknown tag")
                 }
             }
         }
+    }
 
-        @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-        public func encode(to encoder: inout CBORDirectEncoder) throws(CodingError.Encoding) {
-            switch self {
-            case let .blueMojiRichtextFacetFormatsV0(value):
-                try _LexiconUnionCBORCoding.encodeMember(value, typeTag: "blue.moji.richtext.facet#formats_v0", to: &encoder)
-            case let .blueMojiRichtextFacetFormatsV1(value):
-                try _LexiconUnionCBORCoding.encodeMember(value, typeTag: "blue.moji.richtext.facet#formats_v1", to: &encoder)
-            case let .unexpected(container):
-                try container.encode(to: &encoder)
-            }
+    @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+    public func encode(to encoder: inout CBORDirectEncoder) throws(CodingError.Encoding) {
+        switch self {
+        case .blueMojiRichtextFacetFormatsV0(let value):
+            try _LexiconUnionCBORCoding.encodeMember(value, typeTag: "blue.moji.richtext.facet#formats_v0", to: &encoder)
+        case .blueMojiRichtextFacetFormatsV1(let value):
+            try _LexiconUnionCBORCoding.encodeMember(value, typeTag: "blue.moji.richtext.facet#formats_v1", to: &encoder)
+        case .unexpected(let container):
+            try container.encode(to: &encoder)
         }
+    }
 
-        public func hash(into hasher: inout Hasher) {
-            switch self {
-            case let .blueMojiRichtextFacetFormatsV0(value):
-                hasher.combine("blue.moji.richtext.facet#formats_v0")
-                hasher.combine(value)
-            case let .blueMojiRichtextFacetFormatsV1(value):
-                hasher.combine("blue.moji.richtext.facet#formats_v1")
-                hasher.combine(value)
-            case let .unexpected(container):
-                hasher.combine("unexpected")
-                hasher.combine(container)
-            }
+    public func hash(into hasher: inout Hasher) {
+        switch self {
+        case .blueMojiRichtextFacetFormatsV0(let value):
+            hasher.combine("blue.moji.richtext.facet#formats_v0")
+            hasher.combine(value)
+        case .blueMojiRichtextFacetFormatsV1(let value):
+            hasher.combine("blue.moji.richtext.facet#formats_v1")
+            hasher.combine(value)
+        case .unexpected(let container):
+            hasher.combine("unexpected")
+            hasher.combine(container)
         }
+    }
 
-        public static func == (lhs: EmojiRefFormatsUnion, rhs: EmojiRefFormatsUnion) -> Bool {
-            switch (lhs, rhs) {
-            case let (
-                .blueMojiRichtextFacetFormatsV0(lhsValue),
-                .blueMojiRichtextFacetFormatsV0(rhsValue)
-            ):
-                return lhsValue == rhsValue
-            case let (
-                .blueMojiRichtextFacetFormatsV1(lhsValue),
-                .blueMojiRichtextFacetFormatsV1(rhsValue)
-            ):
-                return lhsValue == rhsValue
-            case let (.unexpected(lhsValue), .unexpected(rhsValue)):
-                return lhsValue == rhsValue
-            default:
-                return false
-            }
+    public static func == (lhs: EmojiRefFormatsUnion, rhs: EmojiRefFormatsUnion) -> Bool {
+        switch (lhs, rhs) {
+        case (.blueMojiRichtextFacetFormatsV0(let lhsValue),
+              .blueMojiRichtextFacetFormatsV0(let rhsValue)):
+            return lhsValue == rhsValue
+        case (.blueMojiRichtextFacetFormatsV1(let lhsValue),
+              .blueMojiRichtextFacetFormatsV1(let rhsValue)):
+            return lhsValue == rhsValue
+        case (.unexpected(let lhsValue), .unexpected(let rhsValue)):
+            return lhsValue == rhsValue
+        default:
+            return false
         }
-
-        public func isEqual(to other: any ATProtocolValue) -> Bool {
-            guard let other = other as? EmojiRefFormatsUnion else { return false }
-            return self == other
-        }
-
-        /// DAG-CBOR encoding with field ordering: `$type` first, then the variant's
-        /// own entries in order (see OrderedCBORMap.unionVariant).
-        @_optimize(size)
-        public func toCBORValue() throws -> Any {
-            switch self {
-            case let .blueMojiRichtextFacetFormatsV0(value):
-                return try OrderedCBORMap.unionVariant(
-                    typeIdentifier: "blue.moji.richtext.facet#formats_v0",
-                    payload: value.toCBORValue()
-                )
-            case let .blueMojiRichtextFacetFormatsV1(value):
-                return try OrderedCBORMap.unionVariant(
-                    typeIdentifier: "blue.moji.richtext.facet#formats_v1",
-                    payload: value.toCBORValue()
-                )
-            case let .unexpected(container):
-                return try container.toCBORValue()
-            }
+    }
+    
+    public func isEqual(to other: any ATProtocolValue) -> Bool {
+        guard let other = other as? EmojiRefFormatsUnion else { return false }
+        return self == other
+    }
+    
+    // DAG-CBOR encoding with field ordering: `$type` first, then the variant's
+    // own entries in order (see OrderedCBORMap.unionVariant).
+    @_optimize(size)
+    public func toCBORValue() throws -> Any {
+        switch self {
+        case .blueMojiRichtextFacetFormatsV0(let value):
+            return try OrderedCBORMap.unionVariant(
+                typeIdentifier: "blue.moji.richtext.facet#formats_v0",
+                payload: value.toCBORValue()
+            )
+        case .blueMojiRichtextFacetFormatsV1(let value):
+            return try OrderedCBORMap.unionVariant(
+                typeIdentifier: "blue.moji.richtext.facet#formats_v1",
+                payload: value.toCBORValue()
+            )
+        case .unexpected(let container):
+            return try container.toCBORValue()
         }
     }
 }
+
+
+}
+
+
+
+
 
 @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
 extension BlueMojiFeedReaction: _LexiconObjectNewCodable, _LexiconObjectCBORCodable {}

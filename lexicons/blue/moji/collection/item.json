@@ -132,7 +132,22 @@
           "refs": ["#stickerFormats_v0"],
           "closed": false
         },
-        "adultOnly": { "type": "boolean", "default": false },
+        "adultOnly": {
+          "type": "boolean",
+          "default": false,
+          "description": "Compatibility flag mirroring the source item's adultOnly. AppViews SHOULD reflect adultOnly into labels, which is the authoritative moderation array."
+        },
+        "labels": {
+          "type": "array",
+          "description": "Authoritative AppView-hydrated moderation labels for this item (including self-labels and reflected adultOnly).",
+          "items": { "type": "ref", "ref": "com.atproto.label.defs#label" }
+        },
+        "fallbackText": {
+          "type": "string",
+          "maxLength": 1,
+          "default": "◌",
+          "description": "Single-character fallback text to display when the emoji is gated or cannot be rendered."
+        },
         "copyOf": {
           "type": "string",
           "format": "at-uri",

@@ -2,20 +2,26 @@
 import Foundation
 import Petrel
 
+
 // lexicon: 1, id: blue.moji.packs.getPacks
 
 /// Get views for a list of Bluemoji packs.
 public struct BlueMojiPacksGetPacks {
+
     public static let typeIdentifier = "blue.moji.packs.getPacks"
     public static let typeNSID = NSID(_validatedNSID: "blue.moji.packs.getPacks", authority: "blue.moji.packs", name: "getPacks")
 
+
+
+
     public struct Parameters: Parametrizable {
         public let uris: [ATProtocolURI]
-
+        
         public init(
             uris: [ATProtocolURI]
-        ) {
+            ) {
             self.uris = uris
+            
         }
 
         public func asQueryItems() -> [URLQueryItem] {
@@ -26,7 +32,9 @@ public struct BlueMojiPacksGetPacks {
         }
     }
 
+
     public struct Output: ATProtocolCodable, _LexiconObjectCodable {
+
         public let packs: [BlueMojiPacksDefs.PackViewBasic]
 
         public init(
@@ -59,7 +67,7 @@ public struct BlueMojiPacksGetPacks {
             strict _: Bool,
             hidingTypeTag _: Bool
         ) throws {
-            packs = try container.decode([BlueMojiPacksDefs.PackViewBasic].self, forKey: "packs")
+            self.packs = try container.decode([BlueMojiPacksDefs.PackViewBasic].self, forKey: "packs")
         }
 
         @_optimize(size)
@@ -70,11 +78,11 @@ public struct BlueMojiPacksGetPacks {
         @_optimize(size)
         public func _encode(to encoder: Encoder, withTypeTag typeTag: String?) throws {
             var container = encoder.container(keyedBy: LexiconCodingKey.self)
-            try container.encode(packs, forKey: "packs")
+            try container.encode(self.packs, forKey: "packs")
         }
 
         @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-        enum _NewCodableFields: JSONOptimizedCodingField, _JSONRawKeyDecodingField, Equatable {
+        internal enum _NewCodableFields: JSONOptimizedCodingField, _JSONRawKeyDecodingField, Equatable {
             case packs
             case _petrelDollarType
             case _petrelUnknown
@@ -93,24 +101,24 @@ public struct BlueMojiPacksGetPacks {
             @inline(never)
             static func _fieldRawBytes(_ _base: UnsafePointer<UInt8>, count _count: Int) throws(CodingError.Decoding) -> _NewCodableFields {
                 #if _endian(little)
-                    switch _count {
-                    case 5:
-                        switch _NewCodableMacroSupport.loadPacked5to7(_base, count: 5) {
-                        case 0x736B_6361_6B63_6170: return Self.packs
-                        case 0x6570_7974_7079_7424: return Self._petrelDollarType
-                        default: break
-                        }
-                    default: break
-                    }
-                    return _petrelUnknown
+                switch _count {
+case 5:
+    switch _NewCodableMacroSupport.loadPacked5to7(_base, count: 5) {
+    case 0x736B63616B636170: return Self.packs
+    case 0x6570797470797424: return Self._petrelDollarType
+    default: break
+    }
+default: break
+}
+return Self._petrelUnknown
                 #else
-                    switch _count {
-                    case 5:
-                        if _NewCodableMacroSupport.rawBytesEqual(_base, "packs", count: 5) { return Self.packs }
-                        if _NewCodableMacroSupport.rawBytesEqual(_base, "$type", count: 5) { return Self._petrelDollarType }
-                    default: break
-                    }
-                    return _petrelUnknown
+                switch _count {
+case 5:
+    if _NewCodableMacroSupport.rawBytesEqual(_base, "packs", count: 5) { return Self.packs }
+    if _NewCodableMacroSupport.rawBytesEqual(_base, "$type", count: 5) { return Self._petrelDollarType }
+default: break
+}
+return Self._petrelUnknown
                 #endif
             }
         }
@@ -163,21 +171,31 @@ public struct BlueMojiPacksGetPacks {
             }
         }
     }
+
+
+
+
+
+
+
+
 }
 
-public extension ATProtoClient.Blue.Moji.Packs {
-    // MARK: - getPacks
 
+
+extension ATProtoClient.Blue.Moji.Packs {
+    // MARK: - getPacks
     /// Get views for a list of Bluemoji packs.
     ///
     /// - Parameter input: The input parameters for the request
     /// - Returns: The HTTP status code (always 2xx) and the decoded response body.
     /// - Throws: `ATProtoXRPCError` for a non-2xx response (its `error` and `message` are the server's `{error, message}` body), `XRPCResponseDecodingError` when a 2xx body does not match the output schema, and `NetworkError` for transport failures.
-    func getPacks(input: BlueMojiPacksGetPacks.Parameters) async throws -> (responseCode: Int, data: BlueMojiPacksGetPacks.Output?) {
+    public func getPacks(input: BlueMojiPacksGetPacks.Parameters) async throws -> (responseCode: Int, data: BlueMojiPacksGetPacks.Output?) {
         let endpoint = "blue.moji.packs.getPacks"
 
+        
         let queryItems = input.asQueryItems()
-
+        
         let urlRequest = try await networkService.createURLRequest(
             endpoint: endpoint,
             method: "GET",
@@ -192,10 +210,12 @@ public extension ATProtoClient.Blue.Moji.Packs {
         let (responseData, response) = try await networkService.performRequestReturningHTTPErrorResponses(urlRequest, skipTokenRefresh: false, additionalHeaders: proxyHeaders)
         let responseCode = response.statusCode
 
-        guard (200 ... 299).contains(responseCode) else {
+        guard (200...299).contains(responseCode) else {
             throw ATProtoErrorParser.xrpcError(data: responseData, response: response)
         }
 
+        
+        
         guard let contentType = response.value(forHTTPHeaderField: "Content-Type") else {
             throw NetworkError.invalidContentType(expected: "application/json", actual: "nil")
         }
@@ -203,6 +223,7 @@ public extension ATProtoClient.Blue.Moji.Packs {
         if !contentType.lowercased().contains("application/json") {
             throw NetworkError.invalidContentType(expected: "application/json", actual: contentType)
         }
+        
 
         do {
             let decodedData: BlueMojiPacksGetPacks.Output
@@ -217,8 +238,12 @@ public extension ATProtoClient.Blue.Moji.Packs {
         } catch {
             throw XRPCResponseDecodingError(endpoint: endpoint, statusCode: responseCode, underlying: error)
         }
+        
     }
 }
+
+
+
 
 @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
 extension BlueMojiPacksGetPacks.Output: _LexiconObjectNewCodable {}

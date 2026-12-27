@@ -23,7 +23,8 @@
             },
             "item": {
               "type": "ref",
-              "ref": "blue.moji.collection.item#itemView"
+              "ref": "blue.moji.collection.item",
+              "description": "The Bluemoji record payload to create or update, including optional self-labels (com.atproto.label.defs#selfLabels) and fallbackText."
             }
           }
         }
