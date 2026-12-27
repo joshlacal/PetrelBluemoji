@@ -17,3 +17,17 @@ python3 run.py --manifest ../PetrelBluemoji/manifests/petrel-bluemoji.json --lan
 ```
 
 Review the changes under `Sources/PetrelBluemoji/Generated/`. The manifest lists the Bluemoji schemas to emit and the Petrel core schemas used to resolve references. [Generator manifest](manifests/petrel-bluemoji.json)
+
+## Formatting and git hooks
+
+Enable the repository pre-commit hook to run `swift format lint --strict` on staged handwritten Swift files before committing (generated files under `Sources/PetrelBluemoji/Generated/` are skipped automatically):
+
+```bash
+git config core.hooksPath .githooks
+```
+
+To auto-format handwritten files locally using `.swift-format`:
+
+```bash
+swift format format --in-place Package.swift Tests
+```
