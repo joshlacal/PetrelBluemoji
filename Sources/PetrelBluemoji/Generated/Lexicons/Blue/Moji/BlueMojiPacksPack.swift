@@ -14,7 +14,7 @@ public struct BlueMojiPacksPack: ATProtocolCodable, ATProtocolValue, _LexiconObj
 
     public let name: String
     public let description: String?
-    public let descriptionFacets: [BlueMojiRichtextFacet]?
+    public let descriptionFacets: [AppBskyRichtextFacet]?
     public let icon: Blob?
     public let adultOnly: Bool?
     public let createdAt: ATProtocolDate
@@ -27,7 +27,7 @@ public struct BlueMojiPacksPack: ATProtocolCodable, ATProtocolValue, _LexiconObj
     public init(
         name: String,
         description: String? = nil,
-        descriptionFacets: [BlueMojiRichtextFacet]? = nil,
+        descriptionFacets: [AppBskyRichtextFacet]? = nil,
         icon: Blob? = nil,
         adultOnly: Bool? = nil,
         createdAt: ATProtocolDate,
@@ -71,7 +71,7 @@ public struct BlueMojiPacksPack: ATProtocolCodable, ATProtocolValue, _LexiconObj
         var malformedFields: Swift.Set<String> = []
         name = try container.decode(String.self, forKey: "name")
         description = try container.decodeOptionalLenient(String.self, forKey: "description", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
-        descriptionFacets = try container.decodeOptionalLenient([BlueMojiRichtextFacet].self, forKey: "descriptionFacets", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
+        descriptionFacets = try container.decodeOptionalLenient([AppBskyRichtextFacet].self, forKey: "descriptionFacets", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
         icon = try container.decodeOptionalLenient(Blob.self, forKey: "icon", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
         adultOnly = try container.decodeOptionalLenient(Bool.self, forKey: "adultOnly", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
         createdAt = try container.decode(ATProtocolDate.self, forKey: "createdAt")
@@ -201,7 +201,7 @@ public struct BlueMojiPacksPack: ATProtocolCodable, ATProtocolValue, _LexiconObj
         return try decoder._decodeStructFast { _d, _c throws(CodingError.Decoding) in
             var _nc_name: String?
             var _nc_description: String?
-            var _nc_descriptionFacets: [BlueMojiRichtextFacet]?
+            var _nc_descriptionFacets: [AppBskyRichtextFacet]?
             var _nc_icon: Blob?
             var _nc_adultOnly: Bool?
             var _nc_createdAt: ATProtocolDate?
@@ -229,7 +229,7 @@ public struct BlueMojiPacksPack: ATProtocolCodable, ATProtocolValue, _LexiconObj
                         try _d._skipUnknownValue(&_c)
                     } else {
                         _ncSeen |= 1 << 2
-                        _nc_descriptionFacets = try _LexiconNewCodableHelpers.decodeOptionalLenientFast([BlueMojiRichtextFacet].self, name: "descriptionFacets", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
+                        _nc_descriptionFacets = try _LexiconNewCodableHelpers.decodeOptionalLenientFast([AppBskyRichtextFacet].self, name: "descriptionFacets", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
                     }
                 case .icon:
                     if (_ncSeen & (1 << 3)) != 0 {
@@ -330,7 +330,7 @@ public struct BlueMojiPacksPack: ATProtocolCodable, ATProtocolValue, _LexiconObj
         return try decoder._decodeStructFast { _d, _c throws(CodingError.Decoding) in
             var _nc_name: String?
             var _nc_description: String?
-            var _nc_descriptionFacets: [BlueMojiRichtextFacet]?
+            var _nc_descriptionFacets: [AppBskyRichtextFacet]?
             var _nc_icon: Blob?
             var _nc_adultOnly: Bool?
             var _nc_createdAt: ATProtocolDate?
@@ -384,7 +384,7 @@ public struct BlueMojiPacksPack: ATProtocolCodable, ATProtocolValue, _LexiconObj
                     }
                     if _d._tryMatchCanonicalCBORKey("\u{71}descriptionFacets", cursor: &_c) {
                         _ncSeen |= 1 << 2
-                        _nc_descriptionFacets = try _LexiconCBORHelpers.decodeOptionalLenientFast([BlueMojiRichtextFacet].self, name: "descriptionFacets", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
+                        _nc_descriptionFacets = try _LexiconCBORHelpers.decodeOptionalLenientFast([AppBskyRichtextFacet].self, name: "descriptionFacets", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
                         _c.hasMore = try _d._advanceObjectField(&_c)
                         if !_c.hasMore { break spec }
                     }
@@ -411,7 +411,7 @@ public struct BlueMojiPacksPack: ATProtocolCodable, ATProtocolValue, _LexiconObj
                         try _d._skipUnknownValue(&_c)
                     } else {
                         _ncSeen |= 1 << 2
-                        _nc_descriptionFacets = try _LexiconCBORHelpers.decodeOptionalLenientFast([BlueMojiRichtextFacet].self, name: "descriptionFacets", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
+                        _nc_descriptionFacets = try _LexiconCBORHelpers.decodeOptionalLenientFast([AppBskyRichtextFacet].self, name: "descriptionFacets", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
                     }
                 case .icon:
                     if (_ncSeen & (1 << 3)) != 0 {
