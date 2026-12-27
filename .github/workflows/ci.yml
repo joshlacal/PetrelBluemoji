@@ -1,0 +1,140 @@
+name: CI
+
+'on':
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PETREL_LOCAL_INTEGRATION: '0'
+
+jobs:
+  validate-codegen:
+    name: Validate lexicons and codegen drift
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          path: PetrelBluemoji
+          persist-credentials: false
+
+      - name: Validate Bluemoji lexicon JSON schemas
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          root = Path("PetrelBluemoji")
+          manifest_path = root / "manifests" / "petrel-bluemoji.json"
+          with manifest_path.open() as f:
+              manifest = json.load(f)
+          assert manifest.get("package", {}).get("name") == "PetrelBluemoji", "Invalid manifest package name"
+
+          lexicon_root = root / "lexicons"
+          moji_dir = lexicon_root / "blue" / "moji"
+          files = sorted(moji_dir.rglob("*.json"))
+          assert len(files) >= 21, f"Expected at least 21 lexicon schemas, found {len(files)}"
+
+          for path in files:
+              with path.open() as f:
+                  doc = json.load(f)
+              expected_id = ".".join(path.relative_to(lexicon_root).with_suffix("").parts)
+              assert doc.get("lexicon") == 1, f"{path}: expected lexicon == 1"
+              assert doc.get("id") == expected_id, f"{path}: expected id {expected_id!r}, got {doc.get('id')!r}"
+              defs = doc.get("defs")
+              assert isinstance(defs, dict) and len(defs) > 0, f"{path}: missing non-empty defs"
+
+          print(f"Validated {len(files)} Bluemoji lexicon schemas and {manifest_path}.")
+          PY
+
+      - name: Resolve matching Petrel release tag
+        id: petrel-ref
+        run: |
+          set -euo pipefail
+          version=$(sed -nE 's|.*joshlacal/Petrel\.git", from: "([^"]+)".*|\1|p' PetrelBluemoji/Package.swift | head -n 1)
+          if [[ -z "$version" ]]; then
+            echo "error: could not extract Petrel version from PetrelBluemoji/Package.swift" >&2
+            exit 1
+          fi
+
+          resolved_ref=""
+          for candidate in "$version" "v$version"; do
+            if git ls-remote --exit-code --tags https://github.com/joshlacal/Petrel.git "refs/tags/$candidate" > /dev/null 2>&1; then
+              resolved_ref="$candidate"
+              break
+            fi
+          done
+
+          if [[ -z "$resolved_ref" ]]; then
+            echo "error: could not find tag $version or v$version in joshlacal/Petrel" >&2
+            exit 1
+          fi
+          echo "ref=$resolved_ref" >> "$GITHUB_OUTPUT"
+          echo "Resolved joshlacal/Petrel tag: $resolved_ref"
+
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          repository: joshlacal/Petrel
+          ref: ${{ steps.petrel-ref.outputs.ref }}
+          path: Petrel
+          persist-credentials: false
+
+      - name: Run Petrel overlay codegen and check for drift
+        run: |
+          set -euo pipefail
+          if [[ -f Petrel/requirements.txt ]]; then
+            python3 -m pip install --user -r Petrel/requirements.txt
+          elif [[ -f Petrel/generator/requirements.txt ]]; then
+            python3 -m pip install --user -r Petrel/generator/requirements.txt
+          fi
+
+          (
+            cd Petrel
+            python3 run.py --manifest ../PetrelBluemoji/manifests/petrel-bluemoji.json --language swift
+          )
+
+          git -C PetrelBluemoji diff --exit-code -- Sources/PetrelBluemoji/Generated
+          untracked=$(git -C PetrelBluemoji status --porcelain -- Sources/PetrelBluemoji/Generated)
+          if [[ -n "$untracked" ]]; then
+            echo "error: uncommitted generated files detected under Sources/PetrelBluemoji/Generated:" >&2
+            echo "$untracked" >&2
+            exit 1
+          fi
+          echo "Generated Swift code matches PetrelBluemoji/manifests/petrel-bluemoji.json."
+
+  test:
+    name: Run Swift tests
+    runs-on: xcode-27
+    timeout-minutes: 30
+    env:
+      # Petrel 3 requires Swift 6.4.
+      DEVELOPER_DIR: /Applications/Xcode_27.0.app/Contents/Developer
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Show toolchain
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          xcrun swift --version
+
+      - name: Run swift test
+        run: xcrun swift test
