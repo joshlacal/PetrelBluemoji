@@ -13,7 +13,8 @@
           "properties": {
             "data": {
               "type": "string",
-              "description": "Base64-encoded source file bytes (e.g. an APNG)."
+              "maxLength": 1333336,
+              "description": "Base64-encoded source file bytes (e.g. an APNG). Bounded to the base64 expansion of the 1,000,000-byte original budget."
             }
           }
         }
@@ -25,11 +26,13 @@
           "properties": {
             "webp128": {
               "type": "string",
-              "description": "Base64-encoded 128x128 animated WebP, for the inline formats_v1#webp_128 slot."
+              "maxLength": 170668,
+              "description": "Base64-encoded 128x128 animated WebP, for the inline formats_v1#webp_128 slot. Bounded to the base64 expansion of the 128,000-byte blob_v1 budget."
             },
             "webp512": {
               "type": "string",
-              "description": "Base64-encoded 512x512 animated WebP, for the stickerFormats_v0#webp_512 slot."
+              "maxLength": 682668,
+              "description": "Base64-encoded 512x512 animated WebP, for the stickerFormats_v0#webp_512 slot. Bounded to the base64 expansion of the 512,000-byte blob_sticker budget."
             }
           }
         }
