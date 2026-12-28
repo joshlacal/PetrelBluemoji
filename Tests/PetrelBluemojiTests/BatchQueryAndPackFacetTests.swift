@@ -61,6 +61,17 @@ struct BatchQueryAndPackFacetTests {
     ])
   }
 
+  @Test("Petrel core getPosts still emits repeated uris query items")
+  func corePetrelGetPostsUnaffected() throws {
+    let first = try ATProtocolURI(uriString: "at://did:plc:kmzpsik7s5y5fwu7nnkngfx4/app.bsky.feed.post/3mqchxbzgqh2k")
+    let second = try ATProtocolURI(uriString: "at://did:plc:kmzpsik7s5y5fwu7nnkngfx4/app.bsky.feed.post/3mqchxbzgqh2l")
+    let params = AppBskyFeedGetPosts.Parameters(uris: [first, second])
+    #expect(params.asQueryItems() == [
+      URLQueryItem(name: "uris", value: "at://did:plc:kmzpsik7s5y5fwu7nnkngfx4/app.bsky.feed.post/3mqchxbzgqh2k"),
+      URLQueryItem(name: "uris", value: "at://did:plc:kmzpsik7s5y5fwu7nnkngfx4/app.bsky.feed.post/3mqchxbzgqh2l"),
+    ])
+  }
+
   @Test("BlueMojiPacksPack round-trips AppBskyRichtextFacet descriptionFacets with byte ranges")
   func packDescriptionFacetsRoundTrip() throws {
     PetrelBluemojiLexicons.register()

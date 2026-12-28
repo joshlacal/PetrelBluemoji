@@ -248,10 +248,10 @@ public struct BlueMojiFeedGetReactionCounts {
         }
 
         public func asQueryItems() -> [URLQueryItem] {
-            guard !uris.isEmpty else {
-                return []
-            }
-            return [URLQueryItem(name: "uris", value: uris.map { $0.uriString() }.joined(separator: ","))]
+            var queryItems: [URLQueryItem] = []
+            queryItems.reserveCapacity(1)
+            QueryParameterEncoder.append(uris, name: "uris", to: &queryItems)
+            return queryItems
         }
     }
 
