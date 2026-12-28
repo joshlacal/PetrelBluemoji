@@ -18,6 +18,7 @@ public struct BlueMojiPacksDefs {
         public let descriptionFacets: [AppBskyRichtextFacet]?
         public let avatar: URI?
         public let itemCount: Int?
+        /// Authoritative AppView-hydrated moderation labels for this pack (including self-labels and any reflected content warnings).
         public let labels: [ComAtprotoLabelDefs.Label]?
         public let viewer: PackViewerState?
         public let indexedAt: ATProtocolDate?
@@ -545,6 +546,7 @@ public struct BlueMojiPacksDefs {
         public let descriptionFacets: [AppBskyRichtextFacet]?
         public let avatar: URI?
         public let packItemCount: Int?
+        /// Authoritative AppView-hydrated moderation labels for this pack (including self-labels and any reflected content warnings).
         public let labels: [ComAtprotoLabelDefs.Label]?
         public let viewer: PackViewerState?
         public let indexedAt: ATProtocolDate

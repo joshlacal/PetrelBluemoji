@@ -48,7 +48,12 @@
         "adultOnly": {
           "type": "boolean",
           "default": false,
-          "description": "MUST be populated by AppViews from the source item's adultOnly at hydration time (the source item is the trust anchor; do not trust a reactor-supplied value on write). Consumers SHOULD warn or blur before rendering when true, consistent with how the same item's adultOnly is handled elsewhere (facets, collection views)."
+          "description": "Compatibility flag populated by AppViews from the source item's adultOnly at hydration time (the source item is the trust anchor; do not trust a reactor-supplied value on write). AppViews SHOULD also reflect adultOnly into labels, which is the authoritative moderation array."
+        },
+        "labels": {
+          "type": "array",
+          "description": "Authoritative AppView-hydrated moderation labels populated from the verified source blue.moji.collection.item record (including self-labels and reflected adultOnly). Not meaningful on write; consumers SHOULD warn or blur before rendering when active labels are present.",
+          "items": { "type": "ref", "ref": "com.atproto.label.defs#label" }
         },
         "formats": {
           "type": "union",

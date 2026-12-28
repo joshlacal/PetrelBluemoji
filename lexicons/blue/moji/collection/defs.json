@@ -23,6 +23,7 @@
         "collectionItemCount": { "type": "integer", "minimum": 0 },
         "labels": {
           "type": "array",
+          "description": "Authoritative AppView-hydrated moderation labels for this collection (including self-labels and any reflected content warnings).",
           "items": { "type": "ref", "ref": "com.atproto.label.defs#label" }
         },
         "indexedAt": { "type": "string", "format": "datetime" }
