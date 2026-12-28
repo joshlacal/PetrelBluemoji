@@ -11,9 +11,11 @@ let package = Package(
       name: "PetrelBluemoji",
       dependencies: [.product(name: "Petrel", package: "Petrel")],
       path: "Sources/PetrelBluemoji"),
-    .testTarget(name: "PetrelBluemojiTests", dependencies: [
-      "PetrelBluemoji",
-      .product(name: "Petrel", package: "Petrel"),
-    ]),
+    .testTarget(
+      name: "PetrelBluemojiTests",
+      dependencies: [
+        "PetrelBluemoji",
+        .product(name: "Petrel", package: "Petrel"),
+      ]),
   ]
 )

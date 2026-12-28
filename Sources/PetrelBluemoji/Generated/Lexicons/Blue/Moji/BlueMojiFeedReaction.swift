@@ -473,8 +473,10 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
         /// Colon-wrapped alias, e.g. :blobcat:. Used as fallback text.
         public let name: String
         public let alt: String?
-        /// MUST be populated by AppViews from the source item's adultOnly at hydration time (the source item is the trust anchor; do not trust a reactor-supplied value on write). Consumers SHOULD warn or blur before rendering when true, consistent with how the same item's adultOnly is handled elsewhere (facets, collection views).
+        /// Compatibility flag populated by AppViews from the source item's adultOnly at hydration time (the source item is the trust anchor; do not trust a reactor-supplied value on write). AppViews SHOULD also reflect adultOnly into labels, which is the authoritative moderation array.
         public let adultOnly: Bool?
+        /// Authoritative AppView-hydrated moderation labels populated from the verified source blue.moji.collection.item record (including self-labels and reflected adultOnly). Not meaningful on write; consumers SHOULD warn or blur before rendering when active labels are present.
+        public let labels: [ComAtprotoLabelDefs.Label]?
         public let formats: EmojiRefFormatsUnion
         /// Wire fields this Lexicon revision does not declare. They are kept on decode and
         /// written back on encode, so re-serializing data never drops them.
@@ -487,6 +489,7 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
             name: String,
             alt: String? = nil,
             adultOnly: Bool? = nil,
+            labels: [ComAtprotoLabelDefs.Label]? = nil,
             formats: EmojiRefFormatsUnion,
             extraFields: [String: ATProtoData] = [:]
         ) {
@@ -495,6 +498,7 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
             self.name = name
             self.alt = alt
             self.adultOnly = adultOnly
+            self.labels = labels
             self.formats = formats
             self.extraFields = extraFields
             wireTypeTag = nil
@@ -506,6 +510,7 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
             name: String,
             alt: String?,
             adultOnly: Bool?,
+            labels: [ComAtprotoLabelDefs.Label]?,
             formats: EmojiRefFormatsUnion,
             extraFields: [String: ATProtoData],
             _wireTypeTag: String?
@@ -515,6 +520,7 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
             self.name = name
             self.alt = alt
             self.adultOnly = adultOnly
+            self.labels = labels
             self.formats = formats
             self.extraFields = extraFields
             wireTypeTag = _wireTypeTag
@@ -550,6 +556,7 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
             name = try container.decode(String.self, forKey: "name")
             alt = try container.decodeOptionalLenient(String.self, forKey: "alt", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
             adultOnly = try container.decodeOptionalLenient(Bool.self, forKey: "adultOnly", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
+            labels = try container.decodeOptionalLenient([ComAtprotoLabelDefs.Label].self, forKey: "labels", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
             formats = try container.decode(EmojiRefFormatsUnion.self, forKey: "formats")
             extraFields = try ATProtoData._decodeExtraFields(from: container, knownKeys: Self.knownFieldKeys, keepingMalformed: malformedFields)
             wireTypeTag = ATProtoData._decodeTypeTag(from: container, hidingTypeTag: hidingTypeTag)
@@ -574,6 +581,9 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
             if let value = adultOnly {
                 try container.encode(value, forKey: "adultOnly")
             }
+            if let value = labels {
+                try container.encode(value, forKey: "labels")
+            }
             try container.encode(formats, forKey: "formats")
             if !extraFields.isEmpty {
                 try ATProtoData.encodeExtraFields(extraFields, to: encoder, unlessSet: hasValue(forField:))
@@ -590,6 +600,7 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
             case name
             case alt
             case adultOnly
+            case labels
             case formats
             case _petrelDollarType
             case _petrelUnknown
@@ -602,6 +613,7 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
                 case .name: "name"
                 case .alt: "alt"
                 case .adultOnly: "adultOnly"
+                case .labels: "labels"
                 case .formats: "formats"
                 case ._petrelDollarType: "$type"
                 // Decode-only classification: decode reads raw keys, and generated encoders never
@@ -625,6 +637,8 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
                         if _NewCodableMacroSupport.loadU32(_base) == 0x656D_616E { return Self.name }
                     case 5:
                         if _NewCodableMacroSupport.loadPacked5to7(_base, count: 5) == 0x6570_7974_7079_7424 { return Self._petrelDollarType }
+                    case 6:
+                        if _NewCodableMacroSupport.loadPacked5to7(_base, count: 6) == 0x736C_6562_6562_616C { return Self.labels }
                     case 7:
                         if _NewCodableMacroSupport.loadPacked5to7(_base, count: 7) == 0x7374_616D_6D72_6F66 { return Self.formats }
                     case 9:
@@ -642,6 +656,8 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
                         if _NewCodableMacroSupport.rawBytesEqual(_base, "name", count: 4) { return Self.name }
                     case 5:
                         if _NewCodableMacroSupport.rawBytesEqual(_base, "$type", count: 5) { return Self._petrelDollarType }
+                    case 6:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "labels", count: 6) { return Self.labels }
                     case 7:
                         if _NewCodableMacroSupport.rawBytesEqual(_base, "formats", count: 7) { return Self.formats }
                     case 9:
@@ -666,6 +682,7 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
                 var _nc_name: String?
                 var _nc_alt: String?
                 var _nc_adultOnly: Bool?
+                var _nc_labels: [ComAtprotoLabelDefs.Label]?
                 var _nc_formats: EmojiRefFormatsUnion?
                 var _ncExtraFields: [String: ATProtoData] = [:]
                 var _ncWireTypeTag: String?
@@ -707,16 +724,23 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
                             _ncSeen |= 1 << 4
                             _nc_adultOnly = try _LexiconNewCodableHelpers.decodeOptionalLenientFast(Bool.self, name: "adultOnly", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
                         }
-                    case .formats:
+                    case .labels:
                         if (_ncSeen & (1 << 5)) != 0 {
                             try _d._skipUnknownValue(&_c)
                         } else {
                             _ncSeen |= 1 << 5
+                            _nc_labels = try _LexiconNewCodableHelpers.decodeOptionalLenientFast([ComAtprotoLabelDefs.Label].self, name: "labels", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
+                        }
+                    case .formats:
+                        if (_ncSeen & (1 << 6)) != 0 {
+                            try _d._skipUnknownValue(&_c)
+                        } else {
+                            _ncSeen |= 1 << 6
                             _nc_formats = try _d.decode(EmojiRefFormatsUnion.self)
                         }
                     case ._petrelDollarType:
-                        if !hidingTypeTag && (_ncSeen & (1 << 6)) == 0 {
-                            _ncSeen |= 1 << 6
+                        if !hidingTypeTag && (_ncSeen & (1 << 7)) == 0 {
+                            _ncSeen |= 1 << 7
                             _ncWireTypeTag = try _LexiconNewCodableHelpers.decodeWireTypeTagFast(from: &_d, cursor: &_c)
                         } else {
                             try _d._skipUnknownValue(&_c)
@@ -726,10 +750,10 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
                     }
                     _c.hasMore = try _d._advanceObjectField(&_c)
                 }
-                if _slowPath((_ncSeen & 0x25) != 0x25) {
+                if _slowPath((_ncSeen & 0x45) != 0x45) {
                     try _LexiconNewCodableHelpers.throwMissingRequiredField(
-                        missingBit: (0x25 & ~_ncSeen).trailingZeroBitCount,
-                        nulSeparatedNames: "uri\0\0name\0\0\0formats",
+                        missingBit: (0x45 & ~_ncSeen).trailingZeroBitCount,
+                        nulSeparatedNames: "uri\0\0name\0\0\0\0formats",
                         at: _d.codingPath
                     )
                 }
@@ -739,6 +763,7 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
                     name: _nc_name.unsafelyUnwrapped,
                     alt: _nc_alt,
                     adultOnly: _nc_adultOnly,
+                    labels: _nc_labels,
                     formats: _nc_formats.unsafelyUnwrapped,
                     extraFields: _ncExtraFields,
                     _wireTypeTag: _ncWireTypeTag
@@ -753,7 +778,7 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
             withTypeTag typeTag: String?
         ) throws(CodingError.Encoding) {
             try encoder.encodeDictionary { d throws(CodingError.Encoding) in
-                d._reserveCompactCapacity(169)
+                d._reserveCompactCapacity(191)
                 try d._encodePreformatted("\"uri\":", value: self.uri)
                 if let value = self.cid {
                     try d._encodePreformatted(",\"cid\":", value: value)
@@ -764,6 +789,9 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
                 }
                 if let value = self.adultOnly {
                     try d._encodePreformatted(",\"adultOnly\":", value: value)
+                }
+                if let value = self.labels {
+                    try d.encode(field: _NewCodableFields.labels, value: value)
                 }
                 try d.encode(field: _NewCodableFields.formats, value: self.formats)
                 if !extraFields.isEmpty {
@@ -790,6 +818,7 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
                 var _nc_name: String?
                 var _nc_alt: String?
                 var _nc_adultOnly: Bool?
+                var _nc_labels: [ComAtprotoLabelDefs.Label]?
                 var _nc_formats: EmojiRefFormatsUnion?
                 var _ncExtraFields: [String: ATProtoData] = [:]
                 var _ncWireTypeTag: String?
@@ -824,7 +853,7 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
                         }
                         if _d._tryMatchCanonicalCBORKey("\u{65}$type", cursor: &_c) {
                             if !hidingTypeTag {
-                                _ncSeen |= 1 << 6
+                                _ncSeen |= 1 << 7
                                 _ncWireTypeTag = try _LexiconCBORHelpers.decodeWireTypeTagFast(from: &_d, cursor: &_c)
                             } else {
                                 try _d._skipUnknownValue(&_c)
@@ -832,8 +861,14 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
                             _c.hasMore = try _d._advanceObjectField(&_c)
                             if !_c.hasMore { break spec }
                         }
-                        if _d._tryMatchCanonicalCBORKey("\u{67}formats", cursor: &_c) {
+                        if _d._tryMatchCanonicalCBORKey("\u{66}labels", cursor: &_c) {
                             _ncSeen |= 1 << 5
+                            _nc_labels = try _LexiconCBORHelpers.decodeOptionalLenientFast([ComAtprotoLabelDefs.Label].self, name: "labels", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
+                            _c.hasMore = try _d._advanceObjectField(&_c)
+                            if !_c.hasMore { break spec }
+                        }
+                        if _d._tryMatchCanonicalCBORKey("\u{67}formats", cursor: &_c) {
+                            _ncSeen |= 1 << 6
                             _nc_formats = try _d.decode(EmojiRefFormatsUnion.self)
                             _c.hasMore = try _d._advanceObjectField(&_c)
                             if !_c.hasMore { break spec }
@@ -885,16 +920,23 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
                             _ncSeen |= 1 << 4
                             _nc_adultOnly = try _LexiconCBORHelpers.decodeOptionalLenientFast(Bool.self, name: "adultOnly", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
                         }
-                    case .formats:
+                    case .labels:
                         if (_ncSeen & (1 << 5)) != 0 {
                             try _d._skipUnknownValue(&_c)
                         } else {
                             _ncSeen |= 1 << 5
+                            _nc_labels = try _LexiconCBORHelpers.decodeOptionalLenientFast([ComAtprotoLabelDefs.Label].self, name: "labels", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
+                        }
+                    case .formats:
+                        if (_ncSeen & (1 << 6)) != 0 {
+                            try _d._skipUnknownValue(&_c)
+                        } else {
+                            _ncSeen |= 1 << 6
                             _nc_formats = try _d.decode(EmojiRefFormatsUnion.self)
                         }
                     case ._petrelDollarType:
-                        if !hidingTypeTag && (_ncSeen & (1 << 6)) == 0 {
-                            _ncSeen |= 1 << 6
+                        if !hidingTypeTag && (_ncSeen & (1 << 7)) == 0 {
+                            _ncSeen |= 1 << 7
                             _ncWireTypeTag = try _LexiconCBORHelpers.decodeWireTypeTagFast(from: &_d, cursor: &_c)
                         } else {
                             try _d._skipUnknownValue(&_c)
@@ -904,10 +946,10 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
                     }
                     _c.hasMore = try _d._advanceObjectField(&_c)
                 }
-                if _slowPath((_ncSeen & 0x25) != 0x25) {
+                if _slowPath((_ncSeen & 0x45) != 0x45) {
                     try _LexiconCBORHelpers.throwMissingRequiredField(
-                        missingBit: (0x25 & ~_ncSeen).trailingZeroBitCount,
-                        nulSeparatedNames: "uri\0\0name\0\0\0formats",
+                        missingBit: (0x45 & ~_ncSeen).trailingZeroBitCount,
+                        nulSeparatedNames: "uri\0\0name\0\0\0\0formats",
                         at: _d.codingPath
                     )
                 }
@@ -917,6 +959,7 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
                     name: _nc_name.unsafelyUnwrapped,
                     alt: _nc_alt,
                     adultOnly: _nc_adultOnly,
+                    labels: _nc_labels,
                     formats: _nc_formats.unsafelyUnwrapped,
                     extraFields: _ncExtraFields,
                     _wireTypeTag: _ncWireTypeTag
@@ -933,14 +976,15 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
             let _cborDynamic = _slowPath(!extraFields.isEmpty)
             var _cborDynHdr = 0
             if _cborDynamic {
-                _cborDynHdr = try encoder._beginDynamicCanonicalMap(estimatedCapacity: 141)
+                _cborDynHdr = try encoder._beginDynamicCanonicalMap(estimatedCapacity: 159)
             } else {
                 var _mapCount = 3
                 _mapCount &+= (_cborTag != nil ? 1 : 0)
                 _mapCount &+= (cid != nil ? 1 : 0)
                 _mapCount &+= (alt != nil ? 1 : 0)
                 _mapCount &+= (adultOnly != nil ? 1 : 0)
-                try encoder._beginCanonicalMap(count: _mapCount, estimatedCapacity: 141)
+                _mapCount &+= (labels != nil ? 1 : 0)
+                try encoder._beginCanonicalMap(count: _mapCount, estimatedCapacity: 159)
             }
             do throws(CodingError.Encoding) {
                 if let value = self.alt {
@@ -958,6 +1002,10 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
                 if let _cborTag {
                     encoder._appendPreformattedCBOR("\u{65}$type")
                     try encoder.encodeString(_cborTag)
+                }
+                if let value = self.labels {
+                    encoder._appendPreformattedCBOR("\u{66}labels")
+                    try encoder.encode(value)
                 }
                 encoder._appendPreformattedCBOR("\u{67}formats")
                 try encoder.encode(self.formats)
@@ -1004,6 +1052,11 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
             } else {
                 hasher.combine(nil as Int?)
             }
+            if let value = labels {
+                hasher.combine(value)
+            } else {
+                hasher.combine(nil as Int?)
+            }
             hasher.combine(formats)
             hasher.combine(extraFields)
         }
@@ -1029,6 +1082,9 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
             if lhs.adultOnly != rhs.adultOnly {
                 return false
             }
+            if lhs.labels != rhs.labels {
+                return false
+            }
             if lhs.formats != rhs.formats {
                 return false
             }
@@ -1037,7 +1093,7 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
 
         @_optimize(size)
         public func toCBORValue() throws -> Any {
-            var map = OrderedCBORMap(minimumCapacity: 6)
+            var map = OrderedCBORMap(minimumCapacity: 7)
             let uriValue = try uri.toCBORValue()
             map.append(key: "uri", value: uriValue)
             if let value = cid {
@@ -1054,6 +1110,10 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
                 let adultOnlyValue = try value.toCBORValue()
                 map.append(key: "adultOnly", value: adultOnlyValue)
             }
+            if let value = labels {
+                let labelsValue = try value.toCBORValue()
+                map.append(key: "labels", value: labelsValue)
+            }
             let formatsValue = try formats.toCBORValue()
             map.append(key: "formats", value: formatsValue)
             if extraFields.isEmpty, wireTypeTag == nil {
@@ -1062,7 +1122,7 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
             return try ATProtoData.addingTypeTag(wireTypeTag, to: ATProtoData.addingExtraFields(extraFields, to: map, unlessSet: hasValue(forField:)))
         }
 
-        private static let knownFieldKeys: Swift.Set<String> = ["$type", "uri", "cid", "name", "alt", "adultOnly", "formats"]
+        private static let knownFieldKeys: Swift.Set<String> = ["$type", "uri", "cid", "name", "alt", "adultOnly", "labels", "formats"]
 
         /// Whether this value writes the wire field `name` itself. An extra field of the
         /// same name (a malformed value kept from decoding) is written only when it is not.
@@ -1074,6 +1134,7 @@ public struct BlueMojiFeedReaction: ATProtocolCodable, ATProtocolValue, _Lexicon
             case "name": return true
             case "alt": return alt != nil
             case "adultOnly": return adultOnly != nil
+            case "labels": return labels != nil
             case "formats": return true
             default: return false
             }

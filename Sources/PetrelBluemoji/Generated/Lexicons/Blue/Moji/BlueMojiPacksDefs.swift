@@ -15,9 +15,10 @@ public struct BlueMojiPacksDefs {
         public let cid: CIDString
         public let name: String
         public let description: String?
-        public let descriptionFacets: [BlueMojiRichtextFacet]?
+        public let descriptionFacets: [AppBskyRichtextFacet]?
         public let avatar: URI?
         public let itemCount: Int?
+        /// Authoritative AppView-hydrated moderation labels for this pack (including self-labels and any reflected content warnings).
         public let labels: [ComAtprotoLabelDefs.Label]?
         public let viewer: PackViewerState?
         public let indexedAt: ATProtocolDate?
@@ -31,7 +32,7 @@ public struct BlueMojiPacksDefs {
             cid: CIDString,
             name: String,
             description: String? = nil,
-            descriptionFacets: [BlueMojiRichtextFacet]? = nil,
+            descriptionFacets: [AppBskyRichtextFacet]? = nil,
             avatar: URI? = nil,
             itemCount: Int? = nil,
             labels: [ComAtprotoLabelDefs.Label]? = nil,
@@ -58,7 +59,7 @@ public struct BlueMojiPacksDefs {
             cid: CIDString,
             name: String,
             description: String?,
-            descriptionFacets: [BlueMojiRichtextFacet]?,
+            descriptionFacets: [AppBskyRichtextFacet]?,
             avatar: URI?,
             itemCount: Int?,
             labels: [ComAtprotoLabelDefs.Label]?,
@@ -110,7 +111,7 @@ public struct BlueMojiPacksDefs {
             cid = try container.decode(CIDString.self, forKey: "cid")
             name = try container.decode(String.self, forKey: "name")
             description = try container.decodeOptionalLenient(String.self, forKey: "description", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
-            descriptionFacets = try container.decodeOptionalLenient([BlueMojiRichtextFacet].self, forKey: "descriptionFacets", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
+            descriptionFacets = try container.decodeOptionalLenient([AppBskyRichtextFacet].self, forKey: "descriptionFacets", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
             avatar = try container.decodeOptionalLenient(URI.self, forKey: "avatar", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
             itemCount = try container.decodeOptionalLenient(Int.self, forKey: "itemCount", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
             labels = try container.decodeOptionalLenient([ComAtprotoLabelDefs.Label].self, forKey: "labels", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
@@ -270,7 +271,7 @@ public struct BlueMojiPacksDefs {
                 var _nc_cid: CIDString?
                 var _nc_name: String?
                 var _nc_description: String?
-                var _nc_descriptionFacets: [BlueMojiRichtextFacet]?
+                var _nc_descriptionFacets: [AppBskyRichtextFacet]?
                 var _nc_avatar: URI?
                 var _nc_itemCount: Int?
                 var _nc_labels: [ComAtprotoLabelDefs.Label]?
@@ -314,7 +315,7 @@ public struct BlueMojiPacksDefs {
                             try _d._skipUnknownValue(&_c)
                         } else {
                             _ncSeen |= 1 << 4
-                            _nc_descriptionFacets = try _LexiconNewCodableHelpers.decodeOptionalLenientFast([BlueMojiRichtextFacet].self, name: "descriptionFacets", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
+                            _nc_descriptionFacets = try _LexiconNewCodableHelpers.decodeOptionalLenientFast([AppBskyRichtextFacet].self, name: "descriptionFacets", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
                         }
                     case .avatar:
                         if (_ncSeen & (1 << 5)) != 0 {
@@ -545,6 +546,7 @@ public struct BlueMojiPacksDefs {
         public let descriptionFacets: [AppBskyRichtextFacet]?
         public let avatar: URI?
         public let packItemCount: Int?
+        /// Authoritative AppView-hydrated moderation labels for this pack (including self-labels and any reflected content warnings).
         public let labels: [ComAtprotoLabelDefs.Label]?
         public let viewer: PackViewerState?
         public let indexedAt: ATProtocolDate

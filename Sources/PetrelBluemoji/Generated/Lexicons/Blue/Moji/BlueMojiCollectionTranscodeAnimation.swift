@@ -10,7 +10,7 @@ public struct BlueMojiCollectionTranscodeAnimation {
     public static let typeNSID = NSID(_validatedNSID: "blue.moji.collection.transcodeAnimation", authority: "blue.moji.collection", name: "transcodeAnimation")
 
     public struct Input: ATProtocolCodable, _LexiconObjectCodable {
-        /// Base64-encoded source file bytes (e.g. an APNG).
+        /// Base64-encoded source file bytes (e.g. an APNG). Bounded to the base64 expansion of the 1,000,000-byte original budget.
         public let data: String
 
         public init(
@@ -148,9 +148,9 @@ public struct BlueMojiCollectionTranscodeAnimation {
     }
 
     public struct Output: ATProtocolCodable, _LexiconObjectCodable {
-        /// Base64-encoded 128x128 animated WebP, for the inline formats_v1#webp_128 slot.
+        /// Base64-encoded 128x128 animated WebP, for the inline formats_v1#webp_128 slot. Bounded to the base64 expansion of the 128,000-byte blob_v1 budget.
         public let webp128: String?
-        /// Base64-encoded 512x512 animated WebP, for the stickerFormats_v0#webp_512 slot.
+        /// Base64-encoded 512x512 animated WebP, for the stickerFormats_v0#webp_512 slot. Bounded to the base64 expansion of the 512,000-byte blob_sticker budget.
         public let webp512: String?
 
         public init(
