@@ -1,8 +1,8 @@
 name: Publish DocC site
 
-# Builds the PetrelBluemoji DocC site and serves it with GitHub Pages at
-# https://joshlacal.github.io/PetrelBluemoji/. Pull requests build and verify
-# the site without deploying; only pushes or manual runs on `main` deploy.
+# Builds the DocC site for PetrelBluemoji and serves it with GitHub Pages at
+# https://joshlacal.github.io/PetrelBluemoji/. Pull requests and non-main runs
+# build and verify the site without deploying; only non-PR runs on `main` deploy.
 #
 # Needs Settings > Pages > Build and deployment > Source set to "GitHub Actions".
 
@@ -19,54 +19,15 @@ concurrency:
   group: docs-pages-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-env:
-  PETREL_LOCAL_INTEGRATION: '0'
-
 jobs:
-  build-site:
-    name: Build DocC site
-    runs-on: xcode-27
-    env:
-      # Petrel 3 requires Swift 6.4.
-      DEVELOPER_DIR: /Applications/Xcode_27.0.app/Contents/Developer
-    timeout-minutes: 45
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
-        with:
-          persist-credentials: false
-      - name: Show toolchain
-        run: |
-          set -euo pipefail
-          xcodebuild -version
-          xcrun swift --version
-      - name: Build the DocC site
-        run: Scripts/build-docs-site.sh
-      - name: Package the site for GitHub Pages
-        run: |
-          set -euo pipefail
-          test -f _site/documentation/petrelbluemoji/index.html
-          COPYFILE_DISABLE=1 tar -cf "$RUNNER_TEMP/artifact.tar" -C _site .
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: github-pages
-          path: ${{ runner.temp }}/artifact.tar
-          retention-days: 1
-          if-no-files-found: error
-
-  deploy:
-    name: Deploy to GitHub Pages
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: build-site
-    runs-on: ubuntu-24.04
+  docs-pages:
+    uses: joshlacal/AdaptiveGlyphKit/.github/workflows/reusable-docc-pages.yml@0ff808cd7d8a0947e4d8f440c11c372761293e38
     permissions:
+      contents: read
       pages: write
       id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5
+    with:
+      module_name: PetrelBluemoji
+      hosting_base_path: PetrelBluemoji
+      runner_label: xcode-27
+      xcode_version: '27'
