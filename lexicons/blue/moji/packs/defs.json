@@ -16,12 +16,13 @@
         },
         "descriptionFacets": {
           "type": "array",
-          "items": { "type": "ref", "ref": "blue.moji.richtext.facet" }
+          "items": { "type": "ref", "ref": "app.bsky.richtext.facet" }
         },
         "avatar": { "type": "string", "format": "uri" },
         "itemCount": { "type": "integer", "minimum": 0 },
         "labels": {
           "type": "array",
+          "description": "Authoritative AppView-hydrated moderation labels for this pack (including self-labels and any reflected content warnings).",
           "items": { "type": "ref", "ref": "com.atproto.label.defs#label" }
         },
         "viewer": { "type": "ref", "ref": "#packViewerState" },
@@ -49,6 +50,7 @@
         "packItemCount": { "type": "integer", "minimum": 0 },
         "labels": {
           "type": "array",
+          "description": "Authoritative AppView-hydrated moderation labels for this pack (including self-labels and any reflected content warnings).",
           "items": { "type": "ref", "ref": "com.atproto.label.defs#label" }
         },
         "viewer": { "type": "ref", "ref": "#packViewerState" },

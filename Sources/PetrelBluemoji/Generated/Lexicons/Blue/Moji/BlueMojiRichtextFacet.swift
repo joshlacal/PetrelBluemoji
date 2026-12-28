@@ -323,6 +323,7 @@ public struct BlueMojiRichtextFacet: ATProtocolCodable, ATProtocolValue, _Lexico
     }
 
     @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+    @_optimize(size)
     public static func _decodeDAGCBOR(
         from decoder: inout CBORParserDecoder,
         hidingTypeTag: Bool
@@ -338,58 +339,6 @@ public struct BlueMojiRichtextFacet: ATProtocolCodable, ATProtocolValue, _Lexico
             var _ncExtraFields: [String: ATProtoData] = [:]
             var _ncWireTypeTag: String?
             var _ncSeen: UInt32 = 0
-            if _c.hasMore {
-                spec: do {
-                    if _d._tryMatchCanonicalCBORKey("\u{63}alt", cursor: &_c) {
-                        _ncSeen |= 1 << 2
-                        _nc_alt = try _LexiconCBORHelpers.decodeOptionalNonNullable(String.self, name: "alt", from: &_d, strict: strict)
-                        _c.hasMore = try _d._advanceObjectField(&_c)
-                        if !_c.hasMore { break spec }
-                    }
-                    if try _d._trySpecField("\u{63}did", into: &_nc_did, cursor: &_c) {
-                        _ncSeen |= 1 << 0
-                        if !_c.hasMore { break spec }
-                    } else {
-                        break spec
-                    }
-                    if try _d._trySpecField("\u{64}name", into: &_nc_name, cursor: &_c) {
-                        _ncSeen |= 1 << 1
-                        if !_c.hasMore { break spec }
-                    } else {
-                        break spec
-                    }
-                    if _d._tryMatchCanonicalCBORKey("\u{65}$type", cursor: &_c) {
-                        if !hidingTypeTag {
-                            _ncSeen |= 1 << 6
-                            _ncWireTypeTag = try _LexiconCBORHelpers.decodeWireTypeTagFast(from: &_d, cursor: &_c)
-                        } else {
-                            try _d._skipUnknownValue(&_c)
-                        }
-                        _c.hasMore = try _d._advanceObjectField(&_c)
-                        if !_c.hasMore { break spec }
-                    }
-                    if _d._tryMatchCanonicalCBORKey("\u{66}labels", cursor: &_c) {
-                        _ncSeen |= 1 << 4
-                        _nc_labels = try _LexiconCBORHelpers.decodeOptionalNonNullable(BlueMojiRichtextFacetLabelsUnion.self, name: "labels", from: &_d, strict: strict)
-                        _c.hasMore = try _d._advanceObjectField(&_c)
-                        if !_c.hasMore { break spec }
-                    }
-                    if _d._tryMatchCanonicalCBORKey("\u{67}formats", cursor: &_c) {
-                        _ncSeen |= 1 << 5
-                        _nc_formats = try _d.decode(BlueMojiRichtextFacetFormatsUnion.self)
-                        _c.hasMore = try _d._advanceObjectField(&_c)
-                        if !_c.hasMore { break spec }
-                    } else {
-                        break spec
-                    }
-                    if _d._tryMatchCanonicalCBORKey("\u{69}adultOnly", cursor: &_c) {
-                        _ncSeen |= 1 << 3
-                        _nc_adultOnly = try _LexiconCBORHelpers.decodeOptionalNonNullable(Bool.self, name: "adultOnly", from: &_d, strict: strict)
-                        _c.hasMore = try _d._advanceObjectField(&_c)
-                        if !_c.hasMore { break spec }
-                    }
-                }
-            }
             while _c.hasMore {
                 switch try _d._readFieldKey(_NewCodableFields.self, cursor: &_c) {
                 case .did:
@@ -467,6 +416,7 @@ public struct BlueMojiRichtextFacet: ATProtocolCodable, ATProtocolValue, _Lexico
     }
 
     @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+    @_optimize(size)
     public func _encodeDAGCBOR(
         to encoder: inout CBORDirectEncoder,
         withTypeTag typeTag: String?
@@ -1882,6 +1832,7 @@ public struct BlueMojiRichtextFacet: ATProtocolCodable, ATProtocolValue, _Lexico
         }
 
         @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @_optimize(size)
         public static func decode(from decoder: inout CBORParserDecoder) throws(CodingError.Decoding) -> BlueMojiRichtextFacetLabelsUnion {
             try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
                 guard let tag = try structDecoder.peekField(key: "$type", decodeValue: { d throws(CodingError.Decoding) in
@@ -1908,6 +1859,7 @@ public struct BlueMojiRichtextFacet: ATProtocolCodable, ATProtocolValue, _Lexico
         }
 
         @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @_optimize(size)
         public func encode(to encoder: inout CBORDirectEncoder) throws(CodingError.Encoding) {
             switch self {
             case let .comAtprotoLabelDefsSelfLabels(value):
@@ -2108,6 +2060,7 @@ public struct BlueMojiRichtextFacet: ATProtocolCodable, ATProtocolValue, _Lexico
         }
 
         @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @_optimize(size)
         public static func decode(from decoder: inout CBORParserDecoder) throws(CodingError.Decoding) -> BlueMojiRichtextFacetFormatsUnion {
             try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
                 guard let tag = try structDecoder.peekField(key: "$type", decodeValue: { d throws(CodingError.Decoding) in
@@ -2138,6 +2091,7 @@ public struct BlueMojiRichtextFacet: ATProtocolCodable, ATProtocolValue, _Lexico
         }
 
         @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
+        @_optimize(size)
         public func encode(to encoder: inout CBORDirectEncoder) throws(CodingError.Encoding) {
             switch self {
             case let .blueMojiRichtextFacetFormatsV0(value):

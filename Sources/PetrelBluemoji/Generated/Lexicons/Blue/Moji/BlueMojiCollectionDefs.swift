@@ -19,6 +19,7 @@ public struct BlueMojiCollectionDefs {
         public let descriptionFacets: [AppBskyRichtextFacet]?
         public let avatar: URI?
         public let collectionItemCount: Int?
+        /// Authoritative AppView-hydrated moderation labels for this collection (including self-labels and any reflected content warnings).
         public let labels: [ComAtprotoLabelDefs.Label]?
         public let indexedAt: ATProtocolDate
         /// Wire fields this Lexicon revision does not declare. They are kept on decode and

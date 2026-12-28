@@ -18,7 +18,7 @@
           },
           "descriptionFacets": {
             "type": "array",
-            "items": { "type": "ref", "ref": "blue.moji.richtext.facet" }
+            "items": { "type": "ref", "ref": "app.bsky.richtext.facet" }
           },
           "icon": {
             "type": "blob",
