@@ -128,15 +128,18 @@ private func assertRegisteredRoundTrip<T: ATProtocolValue>(
   return decoded
 }
 
-private func assertCodableRoundTrip<T: Codable & Equatable>(
+private func assertCodableRoundTrip<T: Codable>(
   _ type: T.Type,
   json: String
 ) throws -> T {
   let decoded = try JSONDecoder().decode(T.self, from: Data(json.utf8))
   let encoded = try JSONEncoder().encode(decoded)
   let roundTrip = try JSONDecoder().decode(T.self, from: encoded)
-  #expect(roundTrip == decoded)
-  return decoded
+  let reencoded = try JSONEncoder().encode(roundTrip)
+  let originalData = try JSONDecoder().decode(ATProtoData.self, from: encoded)
+  let roundTripData = try JSONDecoder().decode(ATProtoData.self, from: reencoded)
+  #expect(roundTripData == originalData)
+  return roundTrip
 }
 
 // MARK: - Registered Decoders (25 types across 9 object/record lexicons)
