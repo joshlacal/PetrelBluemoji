@@ -68,14 +68,24 @@ func itemViewLegacyAndUpdatedDecode() throws {
           "cts": "2026-07-08T19:13:10.369Z"
         }
       ],
-      "fallbackText": "!"
+      "fallbackText": "◌"
     }
     """.utf8)
   let updated = try JSONDecoder().decode(BlueMojiCollectionItem.ItemView.self, from: updatedJSON)
   #expect(updated.adultOnly == true)
   #expect(updated.labels?.map(\.val) == ["nudity"])
-  #expect(updated.fallbackText == "!")
+  #expect(updated.fallbackText == "◌")
+  #expect(updated.fallbackText?.count == 1)
+  #expect(updated.fallbackText?.utf8.count == 3)
   #expect(updated.extraFields.isEmpty)
+
+  let encodedUpdated = try JSONEncoder().encode(updated)
+  let roundTrippedUpdated = try JSONDecoder().decode(
+    BlueMojiCollectionItem.ItemView.self,
+    from: encodedUpdated
+  )
+  #expect(roundTrippedUpdated == updated)
+  #expect(roundTrippedUpdated.fallbackText == "◌")
 
   let malformedJSON = Data("""
     {
@@ -92,29 +102,78 @@ func itemViewLegacyAndUpdatedDecode() throws {
   #expect(malformed.extraFields["labels"] != nil)
 }
 
-@Test("PutItem.Input accepts selfLabels and fallbackText on the item record")
-func putItemInputWithLabelsAndFallbackText() throws {
+@Test("CollectionItem record decodes and round-trips selfLabels and multi-byte fallbackText")
+func collectionItemRecordFallbackAndLabels() throws {
+  PetrelBluemojiLexicons.register()
+  let cid = "bafkreid2gz6qqan76e5ixrw2tgrwof5aqhulxj2gqptryn7j7s4og5vepm"
+  let blob = """
+    {"ref":{"$link":"\(cid)"},"size":21278,"$type":"blob","mimeType":"image/png"}
+    """
+
+  let legacyRecordJSON = Data("""
+    {
+      "$type": "blue.moji.collection.item",
+      "name": ":wave:",
+      "createdAt": "2026-07-08T19:13:10.369Z",
+      "formats": {"$type": "blue.moji.collection.item#formats_v1", "png_128": \(blob)}
+    }
+    """.utf8)
+  let legacyRecord = try JSONDecoder().decode(BlueMojiCollectionItem.self, from: legacyRecordJSON)
+  #expect(legacyRecord.name == ":wave:")
+  #expect(legacyRecord.fallbackText == nil)
+  #expect(legacyRecord.labels == nil)
+  #expect(legacyRecord.extraFields.isEmpty)
+
+  let recordJSON = Data("""
+    {
+      "$type": "blue.moji.collection.item",
+      "name": ":spoiler:",
+      "alt": "A spoiler emoji",
+      "createdAt": "2026-07-08T19:13:10.369Z",
+      "formats": {"$type": "blue.moji.collection.item#formats_v1", "png_128": \(blob)},
+      "adultOnly": false,
+      "labels": {
+        "$type": "com.atproto.label.defs#selfLabels",
+        "values": [{"val": "spoiler"}]
+      },
+      "fallbackText": "◌"
+    }
+    """.utf8)
+  let unknown = try JSONDecoder().decode(ATProtocolUnknown.self, from: recordJSON)
+  let record = try #require(unknown.decoded(BlueMojiCollectionItem.self))
+  #expect(record.name == ":spoiler:")
+  #expect(record.fallbackText == "◌")
+  #expect(record.fallbackText?.count == 1)
+  #expect(record.fallbackText?.utf8.count == 3)
+  #expect(record.extraFields.isEmpty)
+  if case let .comAtprotoLabelDefsSelfLabels(labels) = record.labels {
+    #expect(labels.values.map(\.val) == ["spoiler"])
+  } else {
+    Issue.record("Expected com.atproto.label.defs#selfLabels on decoded BlueMojiCollectionItem")
+  }
+
+  let encoded = try JSONEncoder().encode(record)
+  let roundTripped = try JSONDecoder().decode(BlueMojiCollectionItem.self, from: encoded)
+  #expect(roundTripped == record)
+  #expect(roundTripped.fallbackText == "◌")
+}
+
+@Test("PutItem.Input preserves ItemView contract including multi-byte fallbackText")
+func putItemInputItemViewRoundTrip() throws {
   let did = try DID(didString: "did:plc:w5pfavrjij2ax3ur34tvbkg2")
-  let selfLabels = ComAtprotoLabelDefs.SelfLabels(values: [.init(val: "spoiler")])
-  let record = BlueMojiCollectionItem(
+  let itemView = BlueMojiCollectionItem.ItemView(
     name: ":spoiler:",
     alt: "A spoiler emoji",
-    createdAt: ATProtocolDate(date: Date(timeIntervalSince1970: 1_700_000_000)),
     formats: .blueMojiCollectionItemFormatsV1(.init()),
     adultOnly: false,
-    labels: .comAtprotoLabelDefsSelfLabels(selfLabels),
-    fallbackText: "?"
+    fallbackText: "◌"
   )
-  let input = BlueMojiCollectionPutItem.Input(repo: .did(did), validate: true, item: record)
+  let input = BlueMojiCollectionPutItem.Input(repo: .did(did), validate: true, item: itemView)
   let encoded = try JSONEncoder().encode(input)
   let decoded = try JSONDecoder().decode(BlueMojiCollectionPutItem.Input.self, from: encoded)
   #expect(decoded.item.name == ":spoiler:")
-  #expect(decoded.item.fallbackText == "?")
-  if case let .comAtprotoLabelDefsSelfLabels(labels) = decoded.item.labels {
-    #expect(labels.values.map(\.val) == ["spoiler"])
-  } else {
-    Issue.record("Expected com.atproto.label.defs#selfLabels on decoded PutItem.Input")
-  }
+  #expect(decoded.item.fallbackText == "◌")
+  #expect(decoded.item.fallbackText?.utf8.count == 3)
 }
 
 @Test("EmojiRef decodes both legacy and label-hydrated reaction views")

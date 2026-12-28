@@ -2,35 +2,29 @@
 import Foundation
 import Petrel
 
-
 // lexicon: 1, id: blue.moji.collection.listCollection
 
 /// List a range of Bluemoji in a repository. Public read: pass 'repo' to browse any repo's collection. If 'repo' is omitted, the caller must be authenticated and their own collection is listed.
 public struct BlueMojiCollectionListCollection {
-
     public static let typeIdentifier = "blue.moji.collection.listCollection"
     public static let typeNSID = NSID(_validatedNSID: "blue.moji.collection.listCollection", authority: "blue.moji.collection", name: "listCollection")
-
-
-
 
     public struct Parameters: Parametrizable {
         public let repo: ATIdentifier?
         public let limit: Int?
         public let cursor: String?
         public let reverse: Bool?
-        
+
         public init(
-            repo: ATIdentifier? = nil, 
-            limit: Int? = 50, 
-            cursor: String? = nil, 
+            repo: ATIdentifier? = nil,
+            limit: Int? = 50,
+            cursor: String? = nil,
             reverse: Bool? = nil
-            ) {
+        ) {
             self.repo = repo
             self.limit = limit
             self.cursor = cursor
             self.reverse = reverse
-            
         }
 
         public func asQueryItems() -> [URLQueryItem] {
@@ -43,9 +37,7 @@ public struct BlueMojiCollectionListCollection {
         }
     }
 
-
     public struct Output: ATProtocolCodable, _LexiconObjectCodable {
-
         public let cursor: String?
         public let items: [BlueMojiCollectionItem.ItemView]
 
@@ -81,8 +73,8 @@ public struct BlueMojiCollectionListCollection {
             strict: Bool,
             hidingTypeTag _: Bool
         ) throws {
-            self.cursor = try container.decodeOptionalLenient(String.self, forKey: "cursor", strict: strict, rejectingNull: true)
-            self.items = try container.decode([BlueMojiCollectionItem.ItemView].self, forKey: "items")
+            cursor = try container.decodeOptionalLenient(String.self, forKey: "cursor", strict: strict, rejectingNull: true)
+            items = try container.decode([BlueMojiCollectionItem.ItemView].self, forKey: "items")
         }
 
         @_optimize(size)
@@ -93,14 +85,14 @@ public struct BlueMojiCollectionListCollection {
         @_optimize(size)
         public func _encode(to encoder: Encoder, withTypeTag typeTag: String?) throws {
             var container = encoder.container(keyedBy: LexiconCodingKey.self)
-            if let value = self.cursor {
+            if let value = cursor {
                 try container.encode(value, forKey: "cursor")
             }
-            try container.encode(self.items, forKey: "items")
+            try container.encode(items, forKey: "items")
         }
 
         @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-        internal enum _NewCodableFields: JSONOptimizedCodingField, _JSONRawKeyDecodingField, Equatable {
+        enum _NewCodableFields: JSONOptimizedCodingField, _JSONRawKeyDecodingField, Equatable {
             case cursor
             case items
             case _petrelDollarType
@@ -121,28 +113,28 @@ public struct BlueMojiCollectionListCollection {
             @inline(never)
             static func _fieldRawBytes(_ _base: UnsafePointer<UInt8>, count _count: Int) throws(CodingError.Decoding) -> _NewCodableFields {
                 #if _endian(little)
-                switch _count {
-case 5:
-    switch _NewCodableMacroSupport.loadPacked5to7(_base, count: 5) {
-    case 0x736D65746D657469: return Self.items
-    case 0x6570797470797424: return Self._petrelDollarType
-    default: break
-    }
-case 6:
-    if _NewCodableMacroSupport.loadPacked5to7(_base, count: 6) == 0x726F737273727563 { return Self.cursor }
-default: break
-}
-return Self._petrelUnknown
+                    switch _count {
+                    case 5:
+                        switch _NewCodableMacroSupport.loadPacked5to7(_base, count: 5) {
+                        case 0x736D_6574_6D65_7469: return Self.items
+                        case 0x6570_7974_7079_7424: return Self._petrelDollarType
+                        default: break
+                        }
+                    case 6:
+                        if _NewCodableMacroSupport.loadPacked5to7(_base, count: 6) == 0x726F_7372_7372_7563 { return Self.cursor }
+                    default: break
+                    }
+                    return _petrelUnknown
                 #else
-                switch _count {
-case 5:
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "items", count: 5) { return Self.items }
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "$type", count: 5) { return Self._petrelDollarType }
-case 6:
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "cursor", count: 6) { return Self.cursor }
-default: break
-}
-return Self._petrelUnknown
+                    switch _count {
+                    case 5:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "items", count: 5) { return Self.items }
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "$type", count: 5) { return Self._petrelDollarType }
+                    case 6:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "cursor", count: 6) { return Self.cursor }
+                    default: break
+                    }
+                    return _petrelUnknown
                 #endif
             }
         }
@@ -208,31 +200,21 @@ return Self._petrelUnknown
             }
         }
     }
-
-
-
-
-
-
-
-
 }
 
-
-
-extension ATProtoClient.Blue.Moji.Collection {
+public extension ATProtoClient.Blue.Moji.Collection {
     // MARK: - listCollection
+
     /// List a range of Bluemoji in a repository. Public read: pass 'repo' to browse any repo's collection. If 'repo' is omitted, the caller must be authenticated and their own collection is listed.
     ///
     /// - Parameter input: The input parameters for the request
     /// - Returns: The HTTP status code (always 2xx) and the decoded response body.
     /// - Throws: `ATProtoXRPCError` for a non-2xx response (its `error` and `message` are the server's `{error, message}` body), `XRPCResponseDecodingError` when a 2xx body does not match the output schema, and `NetworkError` for transport failures.
-    public func listCollection(input: BlueMojiCollectionListCollection.Parameters) async throws -> (responseCode: Int, data: BlueMojiCollectionListCollection.Output?) {
+    func listCollection(input: BlueMojiCollectionListCollection.Parameters) async throws -> (responseCode: Int, data: BlueMojiCollectionListCollection.Output?) {
         let endpoint = "blue.moji.collection.listCollection"
 
-        
         let queryItems = input.asQueryItems()
-        
+
         let urlRequest = try await networkService.createURLRequest(
             endpoint: endpoint,
             method: "GET",
@@ -247,12 +229,10 @@ extension ATProtoClient.Blue.Moji.Collection {
         let (responseData, response) = try await networkService.performRequestReturningHTTPErrorResponses(urlRequest, skipTokenRefresh: false, additionalHeaders: proxyHeaders)
         let responseCode = response.statusCode
 
-        guard (200...299).contains(responseCode) else {
+        guard (200 ... 299).contains(responseCode) else {
             throw ATProtoErrorParser.xrpcError(data: responseData, response: response)
         }
 
-        
-        
         guard let contentType = response.value(forHTTPHeaderField: "Content-Type") else {
             throw NetworkError.invalidContentType(expected: "application/json", actual: "nil")
         }
@@ -260,7 +240,6 @@ extension ATProtoClient.Blue.Moji.Collection {
         if !contentType.lowercased().contains("application/json") {
             throw NetworkError.invalidContentType(expected: "application/json", actual: contentType)
         }
-        
 
         do {
             let decodedData: BlueMojiCollectionListCollection.Output
@@ -275,11 +254,8 @@ extension ATProtoClient.Blue.Moji.Collection {
         } catch {
             throw XRPCResponseDecodingError(endpoint: endpoint, statusCode: responseCode, underlying: error)
         }
-        
     }
 }
-
-
 
 extension BlueMojiCollectionListCollection.Parameters: XRPCCursorPaginatedParameters {
     public func withCursor(_ cursor: String?) -> Self {
@@ -288,8 +264,6 @@ extension BlueMojiCollectionListCollection.Parameters: XRPCCursorPaginatedParame
 }
 
 extension BlueMojiCollectionListCollection.Output: XRPCCursorPaginatedOutput {}
-
-
 
 @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
 extension BlueMojiCollectionListCollection.Output: _LexiconObjectNewCodable {}

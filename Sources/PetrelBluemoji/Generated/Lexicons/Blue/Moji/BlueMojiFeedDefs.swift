@@ -2,20 +2,15 @@
 import Foundation
 import Petrel
 
-
 // lexicon: 1, id: blue.moji.feed.defs
 
 public struct BlueMojiFeedDefs {
-
     public static let typeIdentifier = "blue.moji.feed.defs"
     public static let typeNSID = NSID(_validatedNSID: "blue.moji.feed.defs", authority: "blue.moji.feed", name: "defs")
 
-
-
-
-        /// A single reaction by a single actor.
-        public struct ReactionView: ATProtocolCodable, ATProtocolValue, _LexiconObjectCodable {
-            public static let typeIdentifier = "blue.moji.feed.defs#reactionView"
+    /// A single reaction by a single actor.
+    public struct ReactionView: ATProtocolCodable, ATProtocolValue, _LexiconObjectCodable {
+        public static let typeIdentifier = "blue.moji.feed.defs#reactionView"
 
         public let uri: ATProtocolURI
         public let actor: AppBskyActorDefs.ProfileViewBasic
@@ -24,7 +19,7 @@ public struct BlueMojiFeedDefs {
         /// Wire fields this Lexicon revision does not declare. They are kept on decode and
         /// written back on encode, so re-serializing data never drops them.
         public let extraFields: [String: ATProtoData]
-        internal let wireTypeTag: String?
+        let wireTypeTag: String?
 
         public init(
             uri: ATProtocolURI,
@@ -41,7 +36,7 @@ public struct BlueMojiFeedDefs {
             wireTypeTag = nil
         }
 
-        internal init(
+        init(
             uri: ATProtocolURI,
             actor: AppBskyActorDefs.ProfileViewBasic,
             emoji: BlueMojiFeedReaction.EmojiRef,
@@ -81,11 +76,11 @@ public struct BlueMojiFeedDefs {
             strict _: Bool,
             hidingTypeTag: Bool
         ) throws {
-            self.uri = try container.decode(ATProtocolURI.self, forKey: "uri")
-            self.actor = try container.decode(AppBskyActorDefs.ProfileViewBasic.self, forKey: "actor")
-            self.emoji = try container.decode(BlueMojiFeedReaction.EmojiRef.self, forKey: "emoji")
-            self.createdAt = try container.decode(ATProtocolDate.self, forKey: "createdAt")
-            self.extraFields = try ATProtoData._decodeExtraFields(from: container, knownKeys: Self.knownFieldKeys)
+            uri = try container.decode(ATProtocolURI.self, forKey: "uri")
+            actor = try container.decode(AppBskyActorDefs.ProfileViewBasic.self, forKey: "actor")
+            emoji = try container.decode(BlueMojiFeedReaction.EmojiRef.self, forKey: "emoji")
+            createdAt = try container.decode(ATProtocolDate.self, forKey: "createdAt")
+            extraFields = try ATProtoData._decodeExtraFields(from: container, knownKeys: Self.knownFieldKeys)
             wireTypeTag = ATProtoData._decodeTypeTag(from: container, hidingTypeTag: hidingTypeTag)
         }
 
@@ -97,10 +92,10 @@ public struct BlueMojiFeedDefs {
         @_optimize(size)
         public func _encode(to encoder: Encoder, withTypeTag typeTag: String?) throws {
             var container = encoder.container(keyedBy: LexiconCodingKey.self)
-            try container.encode(self.uri, forKey: "uri")
-            try container.encode(self.actor, forKey: "actor")
-            try container.encode(self.emoji, forKey: "emoji")
-            try container.encode(self.createdAt, forKey: "createdAt")
+            try container.encode(uri, forKey: "uri")
+            try container.encode(actor, forKey: "actor")
+            try container.encode(emoji, forKey: "emoji")
+            try container.encode(createdAt, forKey: "createdAt")
             if !extraFields.isEmpty {
                 try ATProtoData.encodeExtraFields(extraFields, to: encoder)
             }
@@ -110,7 +105,7 @@ public struct BlueMojiFeedDefs {
         }
 
         @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-        internal enum _NewCodableFields: JSONOptimizedCodingField, _JSONRawKeyDecodingField, Equatable {
+        enum _NewCodableFields: JSONOptimizedCodingField, _JSONRawKeyDecodingField, Equatable {
             case uri
             case actor
             case emoji
@@ -135,34 +130,34 @@ public struct BlueMojiFeedDefs {
             @inline(never)
             static func _fieldRawBytes(_ _base: UnsafePointer<UInt8>, count _count: Int) throws(CodingError.Decoding) -> _NewCodableFields {
                 #if _endian(little)
-                switch _count {
-case 3:
-    if _NewCodableMacroSupport.loadU24(_base) == 0x697275 { return Self.uri }
-case 5:
-    switch _NewCodableMacroSupport.loadPacked5to7(_base, count: 5) {
-    case 0x726F74636F746361: return Self.actor
-    case 0x696A6F6D6A6F6D65: return Self.emoji
-    case 0x6570797470797424: return Self._petrelDollarType
-    default: break
-    }
-case 9:
-    if ((_NewCodableMacroSupport.loadU64(_base) ^ 0x4164657461657263) | (_NewCodableMacroSupport.loadU64(_base, offset: 1) ^ 0x7441646574616572)) == 0 { return Self.createdAt }
-default: break
-}
-return Self._petrelUnknown
+                    switch _count {
+                    case 3:
+                        if _NewCodableMacroSupport.loadU24(_base) == 0x697275 { return Self.uri }
+                    case 5:
+                        switch _NewCodableMacroSupport.loadPacked5to7(_base, count: 5) {
+                        case 0x726F_7463_6F74_6361: return Self.actor
+                        case 0x696A_6F6D_6A6F_6D65: return Self.emoji
+                        case 0x6570_7974_7079_7424: return Self._petrelDollarType
+                        default: break
+                        }
+                    case 9:
+                        if ((_NewCodableMacroSupport.loadU64(_base) ^ 0x4164_6574_6165_7263) | (_NewCodableMacroSupport.loadU64(_base, offset: 1) ^ 0x7441_6465_7461_6572)) == 0 { return Self.createdAt }
+                    default: break
+                    }
+                    return _petrelUnknown
                 #else
-                switch _count {
-case 3:
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "uri", count: 3) { return Self.uri }
-case 5:
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "actor", count: 5) { return Self.actor }
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "emoji", count: 5) { return Self.emoji }
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "$type", count: 5) { return Self._petrelDollarType }
-case 9:
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "createdAt", count: 9) { return Self.createdAt }
-default: break
-}
-return Self._petrelUnknown
+                    switch _count {
+                    case 3:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "uri", count: 3) { return Self.uri }
+                    case 5:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "actor", count: 5) { return Self.actor }
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "emoji", count: 5) { return Self.emoji }
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "$type", count: 5) { return Self._petrelDollarType }
+                    case 9:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "createdAt", count: 9) { return Self.createdAt }
+                    default: break
+                    }
+                    return _petrelUnknown
                 #endif
             }
         }
@@ -265,10 +260,10 @@ return Self._petrelUnknown
         }
 
         public func hash(into hasher: inout Hasher) {
-            hasher.combine(self.uri)
-            hasher.combine(self.actor)
-            hasher.combine(self.emoji)
-            hasher.combine(self.createdAt)
+            hasher.combine(uri)
+            hasher.combine(actor)
+            hasher.combine(emoji)
+            hasher.combine(createdAt)
             hasher.combine(extraFields)
         }
 
@@ -294,10 +289,11 @@ return Self._petrelUnknown
         }
 
         private static let knownFieldKeys: Swift.Set<String> = ["$type", "uri", "actor", "emoji", "createdAt"]
-        }
-        /// Aggregated reactions to a subject, grouped by emoji item URI.
-        public struct ReactionGroup: ATProtocolCodable, ATProtocolValue, _LexiconObjectCodable {
-            public static let typeIdentifier = "blue.moji.feed.defs#reactionGroup"
+    }
+
+    /// Aggregated reactions to a subject, grouped by emoji item URI.
+    public struct ReactionGroup: ATProtocolCodable, ATProtocolValue, _LexiconObjectCodable {
+        public static let typeIdentifier = "blue.moji.feed.defs#reactionGroup"
 
         public let emoji: BlueMojiFeedReaction.EmojiRef
         public let count: Int
@@ -306,7 +302,7 @@ return Self._petrelUnknown
         /// Wire fields this Lexicon revision does not declare. They are kept on decode and
         /// written back on encode, so re-serializing data never drops them.
         public let extraFields: [String: ATProtoData]
-        internal let wireTypeTag: String?
+        let wireTypeTag: String?
 
         public init(
             emoji: BlueMojiFeedReaction.EmojiRef,
@@ -321,7 +317,7 @@ return Self._petrelUnknown
             wireTypeTag = nil
         }
 
-        internal init(
+        init(
             emoji: BlueMojiFeedReaction.EmojiRef,
             count: Int,
             viewer: ATProtocolURI?,
@@ -360,10 +356,10 @@ return Self._petrelUnknown
             hidingTypeTag: Bool
         ) throws {
             var malformedFields: Swift.Set<String> = []
-            self.emoji = try container.decode(BlueMojiFeedReaction.EmojiRef.self, forKey: "emoji")
-            self.count = try container.decode(Int.self, forKey: "count")
-            self.viewer = try container.decodeOptionalLenient(ATProtocolURI.self, forKey: "viewer", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
-            self.extraFields = try ATProtoData._decodeExtraFields(from: container, knownKeys: Self.knownFieldKeys, keepingMalformed: malformedFields)
+            emoji = try container.decode(BlueMojiFeedReaction.EmojiRef.self, forKey: "emoji")
+            count = try container.decode(Int.self, forKey: "count")
+            viewer = try container.decodeOptionalLenient(ATProtocolURI.self, forKey: "viewer", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
+            extraFields = try ATProtoData._decodeExtraFields(from: container, knownKeys: Self.knownFieldKeys, keepingMalformed: malformedFields)
             wireTypeTag = ATProtoData._decodeTypeTag(from: container, hidingTypeTag: hidingTypeTag)
         }
 
@@ -375,9 +371,9 @@ return Self._petrelUnknown
         @_optimize(size)
         public func _encode(to encoder: Encoder, withTypeTag typeTag: String?) throws {
             var container = encoder.container(keyedBy: LexiconCodingKey.self)
-            try container.encode(self.emoji, forKey: "emoji")
-            try container.encode(self.count, forKey: "count")
-            if let value = self.viewer {
+            try container.encode(emoji, forKey: "emoji")
+            try container.encode(count, forKey: "count")
+            if let value = viewer {
                 try container.encode(value, forKey: "viewer")
             }
             if !extraFields.isEmpty {
@@ -389,7 +385,7 @@ return Self._petrelUnknown
         }
 
         @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-        internal enum _NewCodableFields: JSONOptimizedCodingField, _JSONRawKeyDecodingField, Equatable {
+        enum _NewCodableFields: JSONOptimizedCodingField, _JSONRawKeyDecodingField, Equatable {
             case emoji
             case count
             case viewer
@@ -412,30 +408,30 @@ return Self._petrelUnknown
             @inline(never)
             static func _fieldRawBytes(_ _base: UnsafePointer<UInt8>, count _count: Int) throws(CodingError.Decoding) -> _NewCodableFields {
                 #if _endian(little)
-                switch _count {
-case 5:
-    switch _NewCodableMacroSupport.loadPacked5to7(_base, count: 5) {
-    case 0x696A6F6D6A6F6D65: return Self.emoji
-    case 0x746E756F6E756F63: return Self.count
-    case 0x6570797470797424: return Self._petrelDollarType
-    default: break
-    }
-case 6:
-    if _NewCodableMacroSupport.loadPacked5to7(_base, count: 6) == 0x7265776577656976 { return Self.viewer }
-default: break
-}
-return Self._petrelUnknown
+                    switch _count {
+                    case 5:
+                        switch _NewCodableMacroSupport.loadPacked5to7(_base, count: 5) {
+                        case 0x696A_6F6D_6A6F_6D65: return Self.emoji
+                        case 0x746E_756F_6E75_6F63: return Self.count
+                        case 0x6570_7974_7079_7424: return Self._petrelDollarType
+                        default: break
+                        }
+                    case 6:
+                        if _NewCodableMacroSupport.loadPacked5to7(_base, count: 6) == 0x7265_7765_7765_6976 { return Self.viewer }
+                    default: break
+                    }
+                    return _petrelUnknown
                 #else
-                switch _count {
-case 5:
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "emoji", count: 5) { return Self.emoji }
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "count", count: 5) { return Self.count }
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "$type", count: 5) { return Self._petrelDollarType }
-case 6:
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "viewer", count: 6) { return Self.viewer }
-default: break
-}
-return Self._petrelUnknown
+                    switch _count {
+                    case 5:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "emoji", count: 5) { return Self.emoji }
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "count", count: 5) { return Self.count }
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "$type", count: 5) { return Self._petrelDollarType }
+                    case 6:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "viewer", count: 6) { return Self.viewer }
+                    default: break
+                    }
+                    return _petrelUnknown
                 #endif
             }
         }
@@ -532,9 +528,9 @@ return Self._petrelUnknown
         }
 
         public func hash(into hasher: inout Hasher) {
-            hasher.combine(self.emoji)
-            hasher.combine(self.count)
-            if let value = self.viewer {
+            hasher.combine(emoji)
+            hasher.combine(count)
+            if let value = viewer {
                 hasher.combine(value)
             } else {
                 hasher.combine(nil as Int?)
@@ -565,30 +561,16 @@ return Self._petrelUnknown
         /// Whether this value writes the wire field `name` itself. An extra field of the
         /// same name (a malformed value kept from decoding) is written only when it is not.
         @_optimize(size)
-        internal func hasValue(forField name: String) -> Bool {
+        func hasValue(forField name: String) -> Bool {
             switch name {
             case "emoji": return true
             case "count": return true
-            case "viewer": return self.viewer != nil
+            case "viewer": return viewer != nil
             default: return false
             }
         }
-        }
-
-
-
-
-
-
-
-
-
-
+    }
 }
-
-
-
-
 
 @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
 extension BlueMojiFeedDefs.ReactionView: _LexiconObjectNewCodable {}

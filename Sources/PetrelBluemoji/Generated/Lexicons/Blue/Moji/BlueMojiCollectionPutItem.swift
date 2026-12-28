@@ -2,32 +2,24 @@
 import Foundation
 import Petrel
 
-
 // lexicon: 1, id: blue.moji.collection.putItem
 
 /// Write a Bluemoji record, creating or updating it as needed. Requires auth, implemented by AppView.
 public struct BlueMojiCollectionPutItem {
-
     public static let typeIdentifier = "blue.moji.collection.putItem"
     public static let typeNSID = NSID(_validatedNSID: "blue.moji.collection.putItem", authority: "blue.moji.collection", name: "putItem")
 
-
-
-
-
-public struct Input: ATProtocolCodable, _LexiconObjectCodable {
-
+    public struct Input: ATProtocolCodable, _LexiconObjectCodable {
         /// The handle or DID of the repo (aka, current account).
         public let repo: ATIdentifier
         /// Can be set to 'false' to skip Lexicon schema validation of record data.
         public let validate: Bool?
-        /// The Bluemoji record payload to create or update, including optional self-labels (com.atproto.label.defs#selfLabels) and fallbackText.
-        public let item: BlueMojiCollectionItem
+        public let item: BlueMojiCollectionItem.ItemView
 
         public init(
             repo: ATIdentifier,
             validate: Bool? = nil,
-            item: BlueMojiCollectionItem
+            item: BlueMojiCollectionItem.ItemView
         ) {
             self.repo = repo
             self.validate = validate
@@ -58,9 +50,9 @@ public struct Input: ATProtocolCodable, _LexiconObjectCodable {
             strict: Bool,
             hidingTypeTag _: Bool
         ) throws {
-            self.repo = try container.decode(ATIdentifier.self, forKey: "repo")
-            self.validate = try container.decodeIfPresent(Bool.self, forKey: "validate", rejectingNull: strict)
-            self.item = try container.decode(BlueMojiCollectionItem.self, forKey: "item")
+            repo = try container.decode(ATIdentifier.self, forKey: "repo")
+            validate = try container.decodeIfPresent(Bool.self, forKey: "validate", rejectingNull: strict)
+            item = try container.decode(BlueMojiCollectionItem.ItemView.self, forKey: "item")
         }
 
         @_optimize(size)
@@ -71,15 +63,15 @@ public struct Input: ATProtocolCodable, _LexiconObjectCodable {
         @_optimize(size)
         public func _encode(to encoder: Encoder, withTypeTag typeTag: String?) throws {
             var container = encoder.container(keyedBy: LexiconCodingKey.self)
-            try container.encode(self.repo, forKey: "repo")
-            if let value = self.validate {
+            try container.encode(repo, forKey: "repo")
+            if let value = validate {
                 try container.encode(value, forKey: "validate")
             }
-            try container.encode(self.item, forKey: "item")
+            try container.encode(item, forKey: "item")
         }
 
         @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-        internal enum _NewCodableFields: JSONOptimizedCodingField, _JSONRawKeyDecodingField, Equatable {
+        enum _NewCodableFields: JSONOptimizedCodingField, _JSONRawKeyDecodingField, Equatable {
             case repo
             case validate
             case item
@@ -102,32 +94,32 @@ public struct Input: ATProtocolCodable, _LexiconObjectCodable {
             @inline(never)
             static func _fieldRawBytes(_ _base: UnsafePointer<UInt8>, count _count: Int) throws(CodingError.Decoding) -> _NewCodableFields {
                 #if _endian(little)
-                switch _count {
-case 4:
-    switch _NewCodableMacroSupport.loadU32(_base) {
-    case 0x6F706572: return Self.repo
-    case 0x6D657469: return Self.item
-    default: break
-    }
-case 5:
-    if _NewCodableMacroSupport.loadPacked5to7(_base, count: 5) == 0x6570797470797424 { return Self._petrelDollarType }
-case 8:
-    if _NewCodableMacroSupport.loadU64(_base) == 0x65746164696C6176 { return Self.validate }
-default: break
-}
-return Self._petrelUnknown
+                    switch _count {
+                    case 4:
+                        switch _NewCodableMacroSupport.loadU32(_base) {
+                        case 0x6F70_6572: return Self.repo
+                        case 0x6D65_7469: return Self.item
+                        default: break
+                        }
+                    case 5:
+                        if _NewCodableMacroSupport.loadPacked5to7(_base, count: 5) == 0x6570_7974_7079_7424 { return Self._petrelDollarType }
+                    case 8:
+                        if _NewCodableMacroSupport.loadU64(_base) == 0x6574_6164_696C_6176 { return Self.validate }
+                    default: break
+                    }
+                    return _petrelUnknown
                 #else
-                switch _count {
-case 4:
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "repo", count: 4) { return Self.repo }
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "item", count: 4) { return Self.item }
-case 5:
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "$type", count: 5) { return Self._petrelDollarType }
-case 8:
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "validate", count: 8) { return Self.validate }
-default: break
-}
-return Self._petrelUnknown
+                    switch _count {
+                    case 4:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "repo", count: 4) { return Self.repo }
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "item", count: 4) { return Self.item }
+                    case 5:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "$type", count: 5) { return Self._petrelDollarType }
+                    case 8:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "validate", count: 8) { return Self.validate }
+                    default: break
+                    }
+                    return _petrelUnknown
                 #endif
             }
         }
@@ -142,7 +134,7 @@ return Self._petrelUnknown
             return try decoder._decodeStructFast { _d, _c throws(CodingError.Decoding) in
                 var _nc_repo: ATIdentifier?
                 var _nc_validate: Bool?
-                var _nc_item: BlueMojiCollectionItem?
+                var _nc_item: BlueMojiCollectionItem.ItemView?
                 var _ncSeen: UInt32 = 0
                 while _c.hasMore {
                     switch try _d._readFieldKey(_NewCodableFields.self) {
@@ -165,7 +157,7 @@ return Self._petrelUnknown
                             try _d._skipUnknownValue(&_c)
                         } else {
                             _ncSeen |= 1 << 2
-                            _nc_item = try _d.decode(BlueMojiCollectionItem.self)
+                            _nc_item = try _d.decode(BlueMojiCollectionItem.ItemView.self)
                         }
                     case ._petrelDollarType:
                         try _d._skipUnknownValue(&_c)
@@ -210,7 +202,6 @@ return Self._petrelUnknown
     }
 
     public struct Output: ATProtocolCodable, _LexiconObjectCodable {
-
         public let uri: ATProtocolURI
 
         public init(
@@ -243,7 +234,7 @@ return Self._petrelUnknown
             strict _: Bool,
             hidingTypeTag _: Bool
         ) throws {
-            self.uri = try container.decode(ATProtocolURI.self, forKey: "uri")
+            uri = try container.decode(ATProtocolURI.self, forKey: "uri")
         }
 
         @_optimize(size)
@@ -254,11 +245,11 @@ return Self._petrelUnknown
         @_optimize(size)
         public func _encode(to encoder: Encoder, withTypeTag typeTag: String?) throws {
             var container = encoder.container(keyedBy: LexiconCodingKey.self)
-            try container.encode(self.uri, forKey: "uri")
+            try container.encode(uri, forKey: "uri")
         }
 
         @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-        internal enum _NewCodableFields: JSONOptimizedCodingField, _JSONRawKeyDecodingField, Equatable {
+        enum _NewCodableFields: JSONOptimizedCodingField, _JSONRawKeyDecodingField, Equatable {
             case uri
             case _petrelDollarType
             case _petrelUnknown
@@ -277,23 +268,23 @@ return Self._petrelUnknown
             @inline(never)
             static func _fieldRawBytes(_ _base: UnsafePointer<UInt8>, count _count: Int) throws(CodingError.Decoding) -> _NewCodableFields {
                 #if _endian(little)
-                switch _count {
-case 3:
-    if _NewCodableMacroSupport.loadU24(_base) == 0x697275 { return Self.uri }
-case 5:
-    if _NewCodableMacroSupport.loadPacked5to7(_base, count: 5) == 0x6570797470797424 { return Self._petrelDollarType }
-default: break
-}
-return Self._petrelUnknown
+                    switch _count {
+                    case 3:
+                        if _NewCodableMacroSupport.loadU24(_base) == 0x697275 { return Self.uri }
+                    case 5:
+                        if _NewCodableMacroSupport.loadPacked5to7(_base, count: 5) == 0x6570_7974_7079_7424 { return Self._petrelDollarType }
+                    default: break
+                    }
+                    return _petrelUnknown
                 #else
-                switch _count {
-case 3:
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "uri", count: 3) { return Self.uri }
-case 5:
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "$type", count: 5) { return Self._petrelDollarType }
-default: break
-}
-return Self._petrelUnknown
+                    switch _count {
+                    case 3:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "uri", count: 3) { return Self.uri }
+                    case 5:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "$type", count: 5) { return Self._petrelDollarType }
+                    default: break
+                    }
+                    return _petrelUnknown
                 #endif
             }
         }
@@ -346,43 +337,31 @@ return Self._petrelUnknown
             }
         }
     }
-
-
-
-
-
-
-
-
 }
 
-extension ATProtoClient.Blue.Moji.Collection {
+public extension ATProtoClient.Blue.Moji.Collection {
     // MARK: - putItem
+
     /// Write a Bluemoji record, creating or updating it as needed. Requires auth, implemented by AppView.
     ///
     /// - Parameters:
     ///   - input: The request body
     /// - Returns: The HTTP status code (always 2xx) and the decoded response body.
     /// - Throws: `ATProtoXRPCError` for a non-2xx response (its `error` and `message` are the server's `{error, message}` body), `XRPCResponseDecodingError` when a 2xx body does not match the output schema, and `NetworkError` for transport failures.
-    public func putItem(
-        
+    func putItem(
         input: BlueMojiCollectionPutItem.Input
-        
+
     ) async throws -> (responseCode: Int, data: BlueMojiCollectionPutItem.Output?) {
         let endpoint = "blue.moji.collection.putItem"
-        
-        var headers: [String: String] = [:]
-        
-        headers["Content-Type"] = "application/json"
-        
-        
-        
-        headers["Accept"] = "application/json"
-        
 
-        
+        var headers: [String: String] = [:]
+
+        headers["Content-Type"] = "application/json"
+
+        headers["Accept"] = "application/json"
+
         let requestData: Data?
-        
+
         if #available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *),
            _PetrelSerializationBackendControl.shouldUseNewCodable
         {
@@ -390,11 +369,9 @@ extension ATProtoClient.Blue.Moji.Collection {
         } else {
             requestData = try JSONEncoder().encode(input)
         }
-        
-        
-        
+
         let queryItems: [URLQueryItem]? = nil
-        
+
         let urlRequest = try await networkService.createURLRequest(
             endpoint: endpoint,
             method: "POST",
@@ -409,12 +386,10 @@ extension ATProtoClient.Blue.Moji.Collection {
         let (responseData, response) = try await networkService.performRequestReturningHTTPErrorResponses(urlRequest, skipTokenRefresh: false, additionalHeaders: proxyHeaders)
         let responseCode = response.statusCode
 
-        guard (200...299).contains(responseCode) else {
+        guard (200 ... 299).contains(responseCode) else {
             throw ATProtoErrorParser.xrpcError(data: responseData, response: response)
         }
 
-        
-        
         guard let contentType = response.value(forHTTPHeaderField: "Content-Type") else {
             throw NetworkError.invalidContentType(expected: "application/json", actual: "nil")
         }
@@ -422,7 +397,6 @@ extension ATProtoClient.Blue.Moji.Collection {
         if !contentType.lowercased().contains("application/json") {
             throw NetworkError.invalidContentType(expected: "application/json", actual: contentType)
         }
-        
 
         do {
             let decodedData: BlueMojiCollectionPutItem.Output
@@ -437,11 +411,8 @@ extension ATProtoClient.Blue.Moji.Collection {
         } catch {
             throw XRPCResponseDecodingError(endpoint: endpoint, statusCode: responseCode, underlying: error)
         }
-        
     }
 }
-
-
 
 @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
 extension BlueMojiCollectionPutItem.Input: _LexiconObjectNewCodable {}

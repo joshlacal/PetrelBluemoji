@@ -2,19 +2,14 @@
 import Foundation
 import Petrel
 
-
 // lexicon: 1, id: blue.moji.packs.defs
 
 public struct BlueMojiPacksDefs {
-
     public static let typeIdentifier = "blue.moji.packs.defs"
     public static let typeNSID = NSID(_validatedNSID: "blue.moji.packs.defs", authority: "blue.moji.packs", name: "defs")
 
-
-
-
-        public struct PackViewBasic: ATProtocolCodable, ATProtocolValue, _LexiconObjectCodable {
-            public static let typeIdentifier = "blue.moji.packs.defs#packViewBasic"
+    public struct PackViewBasic: ATProtocolCodable, ATProtocolValue, _LexiconObjectCodable {
+        public static let typeIdentifier = "blue.moji.packs.defs#packViewBasic"
 
         public let uri: ATProtocolURI
         public let cid: CIDString
@@ -30,7 +25,7 @@ public struct BlueMojiPacksDefs {
         /// Wire fields this Lexicon revision does not declare. They are kept on decode and
         /// written back on encode, so re-serializing data never drops them.
         public let extraFields: [String: ATProtoData]
-        internal let wireTypeTag: String?
+        let wireTypeTag: String?
 
         public init(
             uri: ATProtocolURI,
@@ -59,7 +54,7 @@ public struct BlueMojiPacksDefs {
             wireTypeTag = nil
         }
 
-        internal init(
+        init(
             uri: ATProtocolURI,
             cid: CIDString,
             name: String,
@@ -112,17 +107,17 @@ public struct BlueMojiPacksDefs {
             hidingTypeTag: Bool
         ) throws {
             var malformedFields: Swift.Set<String> = []
-            self.uri = try container.decode(ATProtocolURI.self, forKey: "uri")
-            self.cid = try container.decode(CIDString.self, forKey: "cid")
-            self.name = try container.decode(String.self, forKey: "name")
-            self.description = try container.decodeOptionalLenient(String.self, forKey: "description", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
-            self.descriptionFacets = try container.decodeOptionalLenient([BlueMojiRichtextFacet].self, forKey: "descriptionFacets", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
-            self.avatar = try container.decodeOptionalLenient(URI.self, forKey: "avatar", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
-            self.itemCount = try container.decodeOptionalLenient(Int.self, forKey: "itemCount", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
-            self.labels = try container.decodeOptionalLenient([ComAtprotoLabelDefs.Label].self, forKey: "labels", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
-            self.viewer = try container.decodeOptionalLenient(PackViewerState.self, forKey: "viewer", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
-            self.indexedAt = try container.decodeOptionalLenient(ATProtocolDate.self, forKey: "indexedAt", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
-            self.extraFields = try ATProtoData._decodeExtraFields(from: container, knownKeys: Self.knownFieldKeys, keepingMalformed: malformedFields)
+            uri = try container.decode(ATProtocolURI.self, forKey: "uri")
+            cid = try container.decode(CIDString.self, forKey: "cid")
+            name = try container.decode(String.self, forKey: "name")
+            description = try container.decodeOptionalLenient(String.self, forKey: "description", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
+            descriptionFacets = try container.decodeOptionalLenient([BlueMojiRichtextFacet].self, forKey: "descriptionFacets", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
+            avatar = try container.decodeOptionalLenient(URI.self, forKey: "avatar", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
+            itemCount = try container.decodeOptionalLenient(Int.self, forKey: "itemCount", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
+            labels = try container.decodeOptionalLenient([ComAtprotoLabelDefs.Label].self, forKey: "labels", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
+            viewer = try container.decodeOptionalLenient(PackViewerState.self, forKey: "viewer", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
+            indexedAt = try container.decodeOptionalLenient(ATProtocolDate.self, forKey: "indexedAt", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
+            extraFields = try ATProtoData._decodeExtraFields(from: container, knownKeys: Self.knownFieldKeys, keepingMalformed: malformedFields)
             wireTypeTag = ATProtoData._decodeTypeTag(from: container, hidingTypeTag: hidingTypeTag)
         }
 
@@ -134,28 +129,28 @@ public struct BlueMojiPacksDefs {
         @_optimize(size)
         public func _encode(to encoder: Encoder, withTypeTag typeTag: String?) throws {
             var container = encoder.container(keyedBy: LexiconCodingKey.self)
-            try container.encode(self.uri, forKey: "uri")
-            try container.encode(self.cid, forKey: "cid")
-            try container.encode(self.name, forKey: "name")
-            if let value = self.description {
+            try container.encode(uri, forKey: "uri")
+            try container.encode(cid, forKey: "cid")
+            try container.encode(name, forKey: "name")
+            if let value = description {
                 try container.encode(value, forKey: "description")
             }
-            if let value = self.descriptionFacets {
+            if let value = descriptionFacets {
                 try container.encode(value, forKey: "descriptionFacets")
             }
-            if let value = self.avatar {
+            if let value = avatar {
                 try container.encode(value, forKey: "avatar")
             }
-            if let value = self.itemCount {
+            if let value = itemCount {
                 try container.encode(value, forKey: "itemCount")
             }
-            if let value = self.labels {
+            if let value = labels {
                 try container.encode(value, forKey: "labels")
             }
-            if let value = self.viewer {
+            if let value = viewer {
                 try container.encode(value, forKey: "viewer")
             }
-            if let value = self.indexedAt {
+            if let value = indexedAt {
                 try container.encode(value, forKey: "indexedAt")
             }
             if !extraFields.isEmpty {
@@ -167,7 +162,7 @@ public struct BlueMojiPacksDefs {
         }
 
         @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-        internal enum _NewCodableFields: JSONOptimizedCodingField, _JSONRawKeyDecodingField, Equatable {
+        enum _NewCodableFields: JSONOptimizedCodingField, _JSONRawKeyDecodingField, Equatable {
             case uri
             case cid
             case name
@@ -204,62 +199,62 @@ public struct BlueMojiPacksDefs {
             @inline(never)
             static func _fieldRawBytes(_ _base: UnsafePointer<UInt8>, count _count: Int) throws(CodingError.Decoding) -> _NewCodableFields {
                 #if _endian(little)
-                switch _count {
-case 3:
-    switch _NewCodableMacroSupport.loadU24(_base) {
-    case 0x697275: return Self.uri
-    case 0x646963: return Self.cid
-    default: break
-    }
-case 4:
-    if _NewCodableMacroSupport.loadU32(_base) == 0x656D616E { return Self.name }
-case 5:
-    if _NewCodableMacroSupport.loadPacked5to7(_base, count: 5) == 0x6570797470797424 { return Self._petrelDollarType }
-case 6:
-    switch _NewCodableMacroSupport.loadPacked5to7(_base, count: 6) {
-    case 0x7261746174617661: return Self.avatar
-    case 0x736C65626562616C: return Self.labels
-    case 0x7265776577656976: return Self.viewer
-    default: break
-    }
-case 9:
-    switch _NewCodableMacroSupport.loadU64(_base) {
-    case 0x6E756F436D657469:
-        if _NewCodableMacroSupport.loadU64(_base, offset: 1) == 0x746E756F436D6574 { return Self.itemCount }
-    case 0x4164657865646E69:
-        if _NewCodableMacroSupport.loadU64(_base, offset: 1) == 0x744164657865646E { return Self.indexedAt }
-    default: break
-    }
-case 11:
-    if ((_NewCodableMacroSupport.loadU64(_base) ^ 0x7470697263736564) | (_NewCodableMacroSupport.loadU64(_base, offset: 3) ^ 0x6E6F697470697263)) == 0 { return Self.description }
-case 17:
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "descriptionFacets", count: 17) { return Self.descriptionFacets }
-default: break
-}
-return Self._petrelUnknown
+                    switch _count {
+                    case 3:
+                        switch _NewCodableMacroSupport.loadU24(_base) {
+                        case 0x697275: return Self.uri
+                        case 0x646963: return Self.cid
+                        default: break
+                        }
+                    case 4:
+                        if _NewCodableMacroSupport.loadU32(_base) == 0x656D_616E { return Self.name }
+                    case 5:
+                        if _NewCodableMacroSupport.loadPacked5to7(_base, count: 5) == 0x6570_7974_7079_7424 { return Self._petrelDollarType }
+                    case 6:
+                        switch _NewCodableMacroSupport.loadPacked5to7(_base, count: 6) {
+                        case 0x7261_7461_7461_7661: return Self.avatar
+                        case 0x736C_6562_6562_616C: return Self.labels
+                        case 0x7265_7765_7765_6976: return Self.viewer
+                        default: break
+                        }
+                    case 9:
+                        switch _NewCodableMacroSupport.loadU64(_base) {
+                        case 0x6E75_6F43_6D65_7469:
+                            if _NewCodableMacroSupport.loadU64(_base, offset: 1) == 0x746E_756F_436D_6574 { return Self.itemCount }
+                        case 0x4164_6578_6564_6E69:
+                            if _NewCodableMacroSupport.loadU64(_base, offset: 1) == 0x7441_6465_7865_646E { return Self.indexedAt }
+                        default: break
+                        }
+                    case 11:
+                        if ((_NewCodableMacroSupport.loadU64(_base) ^ 0x7470_6972_6373_6564) | (_NewCodableMacroSupport.loadU64(_base, offset: 3) ^ 0x6E6F_6974_7069_7263)) == 0 { return Self.description }
+                    case 17:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "descriptionFacets", count: 17) { return Self.descriptionFacets }
+                    default: break
+                    }
+                    return _petrelUnknown
                 #else
-                switch _count {
-case 3:
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "uri", count: 3) { return Self.uri }
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "cid", count: 3) { return Self.cid }
-case 4:
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "name", count: 4) { return Self.name }
-case 5:
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "$type", count: 5) { return Self._petrelDollarType }
-case 6:
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "avatar", count: 6) { return Self.avatar }
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "labels", count: 6) { return Self.labels }
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "viewer", count: 6) { return Self.viewer }
-case 9:
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "itemCount", count: 9) { return Self.itemCount }
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "indexedAt", count: 9) { return Self.indexedAt }
-case 11:
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "description", count: 11) { return Self.description }
-case 17:
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "descriptionFacets", count: 17) { return Self.descriptionFacets }
-default: break
-}
-return Self._petrelUnknown
+                    switch _count {
+                    case 3:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "uri", count: 3) { return Self.uri }
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "cid", count: 3) { return Self.cid }
+                    case 4:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "name", count: 4) { return Self.name }
+                    case 5:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "$type", count: 5) { return Self._petrelDollarType }
+                    case 6:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "avatar", count: 6) { return Self.avatar }
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "labels", count: 6) { return Self.labels }
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "viewer", count: 6) { return Self.viewer }
+                    case 9:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "itemCount", count: 9) { return Self.itemCount }
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "indexedAt", count: 9) { return Self.indexedAt }
+                    case 11:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "description", count: 11) { return Self.description }
+                    case 17:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "descriptionFacets", count: 17) { return Self.descriptionFacets }
+                    default: break
+                    }
+                    return _petrelUnknown
                 #endif
             }
         }
@@ -438,40 +433,40 @@ return Self._petrelUnknown
         }
 
         public func hash(into hasher: inout Hasher) {
-            hasher.combine(self.uri)
-            hasher.combine(self.cid)
-            hasher.combine(self.name)
-            if let value = self.description {
+            hasher.combine(uri)
+            hasher.combine(cid)
+            hasher.combine(name)
+            if let value = description {
                 hasher.combine(value)
             } else {
                 hasher.combine(nil as Int?)
             }
-            if let value = self.descriptionFacets {
+            if let value = descriptionFacets {
                 hasher.combine(value)
             } else {
                 hasher.combine(nil as Int?)
             }
-            if let value = self.avatar {
+            if let value = avatar {
                 hasher.combine(value)
             } else {
                 hasher.combine(nil as Int?)
             }
-            if let value = self.itemCount {
+            if let value = itemCount {
                 hasher.combine(value)
             } else {
                 hasher.combine(nil as Int?)
             }
-            if let value = self.labels {
+            if let value = labels {
                 hasher.combine(value)
             } else {
                 hasher.combine(nil as Int?)
             }
-            if let value = self.viewer {
+            if let value = viewer {
                 hasher.combine(value)
             } else {
                 hasher.combine(nil as Int?)
             }
-            if let value = self.indexedAt {
+            if let value = indexedAt {
                 hasher.combine(value)
             } else {
                 hasher.combine(nil as Int?)
@@ -523,24 +518,25 @@ return Self._petrelUnknown
         /// Whether this value writes the wire field `name` itself. An extra field of the
         /// same name (a malformed value kept from decoding) is written only when it is not.
         @_optimize(size)
-        internal func hasValue(forField name: String) -> Bool {
+        func hasValue(forField name: String) -> Bool {
             switch name {
             case "uri": return true
             case "cid": return true
             case "name": return true
-            case "description": return self.description != nil
-            case "descriptionFacets": return self.descriptionFacets != nil
-            case "avatar": return self.avatar != nil
-            case "itemCount": return self.itemCount != nil
-            case "labels": return self.labels != nil
-            case "viewer": return self.viewer != nil
-            case "indexedAt": return self.indexedAt != nil
+            case "description": return description != nil
+            case "descriptionFacets": return descriptionFacets != nil
+            case "avatar": return avatar != nil
+            case "itemCount": return itemCount != nil
+            case "labels": return labels != nil
+            case "viewer": return viewer != nil
+            case "indexedAt": return indexedAt != nil
             default: return false
             }
         }
-        }
-        public struct PackView: ATProtocolCodable, ATProtocolValue, _LexiconObjectCodable {
-            public static let typeIdentifier = "blue.moji.packs.defs#packView"
+    }
+
+    public struct PackView: ATProtocolCodable, ATProtocolValue, _LexiconObjectCodable {
+        public static let typeIdentifier = "blue.moji.packs.defs#packView"
 
         public let uri: ATProtocolURI
         public let cid: CIDString
@@ -557,7 +553,7 @@ return Self._petrelUnknown
         /// Wire fields this Lexicon revision does not declare. They are kept on decode and
         /// written back on encode, so re-serializing data never drops them.
         public let extraFields: [String: ATProtoData]
-        internal let wireTypeTag: String?
+        let wireTypeTag: String?
 
         public init(
             uri: ATProtocolURI,
@@ -588,7 +584,7 @@ return Self._petrelUnknown
             wireTypeTag = nil
         }
 
-        internal init(
+        init(
             uri: ATProtocolURI,
             cid: CIDString,
             creator: AppBskyActorDefs.ProfileView,
@@ -643,18 +639,18 @@ return Self._petrelUnknown
             hidingTypeTag: Bool
         ) throws {
             var malformedFields: Swift.Set<String> = []
-            self.uri = try container.decode(ATProtocolURI.self, forKey: "uri")
-            self.cid = try container.decode(CIDString.self, forKey: "cid")
-            self.creator = try container.decode(AppBskyActorDefs.ProfileView.self, forKey: "creator")
-            self.name = try container.decode(String.self, forKey: "name")
-            self.description = try container.decodeOptionalLenient(String.self, forKey: "description", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
-            self.descriptionFacets = try container.decodeOptionalLenient([AppBskyRichtextFacet].self, forKey: "descriptionFacets", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
-            self.avatar = try container.decodeOptionalLenient(URI.self, forKey: "avatar", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
-            self.packItemCount = try container.decodeOptionalLenient(Int.self, forKey: "packItemCount", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
-            self.labels = try container.decodeOptionalLenient([ComAtprotoLabelDefs.Label].self, forKey: "labels", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
-            self.viewer = try container.decodeOptionalLenient(PackViewerState.self, forKey: "viewer", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
-            self.indexedAt = try container.decode(ATProtocolDate.self, forKey: "indexedAt")
-            self.extraFields = try ATProtoData._decodeExtraFields(from: container, knownKeys: Self.knownFieldKeys, keepingMalformed: malformedFields)
+            uri = try container.decode(ATProtocolURI.self, forKey: "uri")
+            cid = try container.decode(CIDString.self, forKey: "cid")
+            creator = try container.decode(AppBskyActorDefs.ProfileView.self, forKey: "creator")
+            name = try container.decode(String.self, forKey: "name")
+            description = try container.decodeOptionalLenient(String.self, forKey: "description", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
+            descriptionFacets = try container.decodeOptionalLenient([AppBskyRichtextFacet].self, forKey: "descriptionFacets", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
+            avatar = try container.decodeOptionalLenient(URI.self, forKey: "avatar", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
+            packItemCount = try container.decodeOptionalLenient(Int.self, forKey: "packItemCount", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
+            labels = try container.decodeOptionalLenient([ComAtprotoLabelDefs.Label].self, forKey: "labels", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
+            viewer = try container.decodeOptionalLenient(PackViewerState.self, forKey: "viewer", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
+            indexedAt = try container.decode(ATProtocolDate.self, forKey: "indexedAt")
+            extraFields = try ATProtoData._decodeExtraFields(from: container, knownKeys: Self.knownFieldKeys, keepingMalformed: malformedFields)
             wireTypeTag = ATProtoData._decodeTypeTag(from: container, hidingTypeTag: hidingTypeTag)
         }
 
@@ -666,29 +662,29 @@ return Self._petrelUnknown
         @_optimize(size)
         public func _encode(to encoder: Encoder, withTypeTag typeTag: String?) throws {
             var container = encoder.container(keyedBy: LexiconCodingKey.self)
-            try container.encode(self.uri, forKey: "uri")
-            try container.encode(self.cid, forKey: "cid")
-            try container.encode(self.creator, forKey: "creator")
-            try container.encode(self.name, forKey: "name")
-            if let value = self.description {
+            try container.encode(uri, forKey: "uri")
+            try container.encode(cid, forKey: "cid")
+            try container.encode(creator, forKey: "creator")
+            try container.encode(name, forKey: "name")
+            if let value = description {
                 try container.encode(value, forKey: "description")
             }
-            if let value = self.descriptionFacets {
+            if let value = descriptionFacets {
                 try container.encode(value, forKey: "descriptionFacets")
             }
-            if let value = self.avatar {
+            if let value = avatar {
                 try container.encode(value, forKey: "avatar")
             }
-            if let value = self.packItemCount {
+            if let value = packItemCount {
                 try container.encode(value, forKey: "packItemCount")
             }
-            if let value = self.labels {
+            if let value = labels {
                 try container.encode(value, forKey: "labels")
             }
-            if let value = self.viewer {
+            if let value = viewer {
                 try container.encode(value, forKey: "viewer")
             }
-            try container.encode(self.indexedAt, forKey: "indexedAt")
+            try container.encode(indexedAt, forKey: "indexedAt")
             if !extraFields.isEmpty {
                 try ATProtoData.encodeExtraFields(extraFields, to: encoder, unlessSet: hasValue(forField:))
             }
@@ -698,7 +694,7 @@ return Self._petrelUnknown
         }
 
         @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-        internal enum _NewCodableFields: JSONOptimizedCodingField, _JSONRawKeyDecodingField, Equatable {
+        enum _NewCodableFields: JSONOptimizedCodingField, _JSONRawKeyDecodingField, Equatable {
             case uri
             case cid
             case creator
@@ -737,63 +733,63 @@ return Self._petrelUnknown
             @inline(never)
             static func _fieldRawBytes(_ _base: UnsafePointer<UInt8>, count _count: Int) throws(CodingError.Decoding) -> _NewCodableFields {
                 #if _endian(little)
-                switch _count {
-case 3:
-    switch _NewCodableMacroSupport.loadU24(_base) {
-    case 0x697275: return Self.uri
-    case 0x646963: return Self.cid
-    default: break
-    }
-case 4:
-    if _NewCodableMacroSupport.loadU32(_base) == 0x656D616E { return Self.name }
-case 5:
-    if _NewCodableMacroSupport.loadPacked5to7(_base, count: 5) == 0x6570797470797424 { return Self._petrelDollarType }
-case 6:
-    switch _NewCodableMacroSupport.loadPacked5to7(_base, count: 6) {
-    case 0x7261746174617661: return Self.avatar
-    case 0x736C65626562616C: return Self.labels
-    case 0x7265776577656976: return Self.viewer
-    default: break
-    }
-case 7:
-    if _NewCodableMacroSupport.loadPacked5to7(_base, count: 7) == 0x726F746161657263 { return Self.creator }
-case 9:
-    if ((_NewCodableMacroSupport.loadU64(_base) ^ 0x4164657865646E69) | (_NewCodableMacroSupport.loadU64(_base, offset: 1) ^ 0x744164657865646E)) == 0 { return Self.indexedAt }
-case 11:
-    if ((_NewCodableMacroSupport.loadU64(_base) ^ 0x7470697263736564) | (_NewCodableMacroSupport.loadU64(_base, offset: 3) ^ 0x6E6F697470697263)) == 0 { return Self.description }
-case 13:
-    if ((_NewCodableMacroSupport.loadU64(_base) ^ 0x6D6574496B636170) | (_NewCodableMacroSupport.loadU64(_base, offset: 5) ^ 0x746E756F436D6574)) == 0 { return Self.packItemCount }
-case 17:
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "descriptionFacets", count: 17) { return Self.descriptionFacets }
-default: break
-}
-return Self._petrelUnknown
+                    switch _count {
+                    case 3:
+                        switch _NewCodableMacroSupport.loadU24(_base) {
+                        case 0x697275: return Self.uri
+                        case 0x646963: return Self.cid
+                        default: break
+                        }
+                    case 4:
+                        if _NewCodableMacroSupport.loadU32(_base) == 0x656D_616E { return Self.name }
+                    case 5:
+                        if _NewCodableMacroSupport.loadPacked5to7(_base, count: 5) == 0x6570_7974_7079_7424 { return Self._petrelDollarType }
+                    case 6:
+                        switch _NewCodableMacroSupport.loadPacked5to7(_base, count: 6) {
+                        case 0x7261_7461_7461_7661: return Self.avatar
+                        case 0x736C_6562_6562_616C: return Self.labels
+                        case 0x7265_7765_7765_6976: return Self.viewer
+                        default: break
+                        }
+                    case 7:
+                        if _NewCodableMacroSupport.loadPacked5to7(_base, count: 7) == 0x726F_7461_6165_7263 { return Self.creator }
+                    case 9:
+                        if ((_NewCodableMacroSupport.loadU64(_base) ^ 0x4164_6578_6564_6E69) | (_NewCodableMacroSupport.loadU64(_base, offset: 1) ^ 0x7441_6465_7865_646E)) == 0 { return Self.indexedAt }
+                    case 11:
+                        if ((_NewCodableMacroSupport.loadU64(_base) ^ 0x7470_6972_6373_6564) | (_NewCodableMacroSupport.loadU64(_base, offset: 3) ^ 0x6E6F_6974_7069_7263)) == 0 { return Self.description }
+                    case 13:
+                        if ((_NewCodableMacroSupport.loadU64(_base) ^ 0x6D65_7449_6B63_6170) | (_NewCodableMacroSupport.loadU64(_base, offset: 5) ^ 0x746E_756F_436D_6574)) == 0 { return Self.packItemCount }
+                    case 17:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "descriptionFacets", count: 17) { return Self.descriptionFacets }
+                    default: break
+                    }
+                    return _petrelUnknown
                 #else
-                switch _count {
-case 3:
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "uri", count: 3) { return Self.uri }
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "cid", count: 3) { return Self.cid }
-case 4:
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "name", count: 4) { return Self.name }
-case 5:
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "$type", count: 5) { return Self._petrelDollarType }
-case 6:
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "avatar", count: 6) { return Self.avatar }
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "labels", count: 6) { return Self.labels }
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "viewer", count: 6) { return Self.viewer }
-case 7:
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "creator", count: 7) { return Self.creator }
-case 9:
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "indexedAt", count: 9) { return Self.indexedAt }
-case 11:
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "description", count: 11) { return Self.description }
-case 13:
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "packItemCount", count: 13) { return Self.packItemCount }
-case 17:
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "descriptionFacets", count: 17) { return Self.descriptionFacets }
-default: break
-}
-return Self._petrelUnknown
+                    switch _count {
+                    case 3:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "uri", count: 3) { return Self.uri }
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "cid", count: 3) { return Self.cid }
+                    case 4:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "name", count: 4) { return Self.name }
+                    case 5:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "$type", count: 5) { return Self._petrelDollarType }
+                    case 6:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "avatar", count: 6) { return Self.avatar }
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "labels", count: 6) { return Self.labels }
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "viewer", count: 6) { return Self.viewer }
+                    case 7:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "creator", count: 7) { return Self.creator }
+                    case 9:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "indexedAt", count: 9) { return Self.indexedAt }
+                    case 11:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "description", count: 11) { return Self.description }
+                    case 13:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "packItemCount", count: 13) { return Self.packItemCount }
+                    case 17:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "descriptionFacets", count: 17) { return Self.descriptionFacets }
+                    default: break
+                    }
+                    return _petrelUnknown
                 #endif
             }
         }
@@ -980,41 +976,41 @@ return Self._petrelUnknown
         }
 
         public func hash(into hasher: inout Hasher) {
-            hasher.combine(self.uri)
-            hasher.combine(self.cid)
-            hasher.combine(self.creator)
-            hasher.combine(self.name)
-            if let value = self.description {
+            hasher.combine(uri)
+            hasher.combine(cid)
+            hasher.combine(creator)
+            hasher.combine(name)
+            if let value = description {
                 hasher.combine(value)
             } else {
                 hasher.combine(nil as Int?)
             }
-            if let value = self.descriptionFacets {
+            if let value = descriptionFacets {
                 hasher.combine(value)
             } else {
                 hasher.combine(nil as Int?)
             }
-            if let value = self.avatar {
+            if let value = avatar {
                 hasher.combine(value)
             } else {
                 hasher.combine(nil as Int?)
             }
-            if let value = self.packItemCount {
+            if let value = packItemCount {
                 hasher.combine(value)
             } else {
                 hasher.combine(nil as Int?)
             }
-            if let value = self.labels {
+            if let value = labels {
                 hasher.combine(value)
             } else {
                 hasher.combine(nil as Int?)
             }
-            if let value = self.viewer {
+            if let value = viewer {
                 hasher.combine(value)
             } else {
                 hasher.combine(nil as Int?)
             }
-            hasher.combine(self.indexedAt)
+            hasher.combine(indexedAt)
             hasher.combine(extraFields)
         }
 
@@ -1065,32 +1061,33 @@ return Self._petrelUnknown
         /// Whether this value writes the wire field `name` itself. An extra field of the
         /// same name (a malformed value kept from decoding) is written only when it is not.
         @_optimize(size)
-        internal func hasValue(forField name: String) -> Bool {
+        func hasValue(forField name: String) -> Bool {
             switch name {
             case "uri": return true
             case "cid": return true
             case "creator": return true
             case "name": return true
-            case "description": return self.description != nil
-            case "descriptionFacets": return self.descriptionFacets != nil
-            case "avatar": return self.avatar != nil
-            case "packItemCount": return self.packItemCount != nil
-            case "labels": return self.labels != nil
-            case "viewer": return self.viewer != nil
+            case "description": return description != nil
+            case "descriptionFacets": return descriptionFacets != nil
+            case "avatar": return avatar != nil
+            case "packItemCount": return packItemCount != nil
+            case "labels": return labels != nil
+            case "viewer": return viewer != nil
             case "indexedAt": return true
             default: return false
             }
         }
-        }
-        public struct PackItemView: ATProtocolCodable, ATProtocolValue, _LexiconObjectCodable {
-            public static let typeIdentifier = "blue.moji.packs.defs#packItemView"
+    }
+
+    public struct PackItemView: ATProtocolCodable, ATProtocolValue, _LexiconObjectCodable {
+        public static let typeIdentifier = "blue.moji.packs.defs#packItemView"
 
         public let uri: ATProtocolURI
         public let subject: BlueMojiCollectionItem.ItemView
         /// Wire fields this Lexicon revision does not declare. They are kept on decode and
         /// written back on encode, so re-serializing data never drops them.
         public let extraFields: [String: ATProtoData]
-        internal let wireTypeTag: String?
+        let wireTypeTag: String?
 
         public init(
             uri: ATProtocolURI,
@@ -1103,7 +1100,7 @@ return Self._petrelUnknown
             wireTypeTag = nil
         }
 
-        internal init(
+        init(
             uri: ATProtocolURI,
             subject: BlueMojiCollectionItem.ItemView,
             extraFields: [String: ATProtoData],
@@ -1139,9 +1136,9 @@ return Self._petrelUnknown
             strict _: Bool,
             hidingTypeTag: Bool
         ) throws {
-            self.uri = try container.decode(ATProtocolURI.self, forKey: "uri")
-            self.subject = try container.decode(BlueMojiCollectionItem.ItemView.self, forKey: "subject")
-            self.extraFields = try ATProtoData._decodeExtraFields(from: container, knownKeys: Self.knownFieldKeys)
+            uri = try container.decode(ATProtocolURI.self, forKey: "uri")
+            subject = try container.decode(BlueMojiCollectionItem.ItemView.self, forKey: "subject")
+            extraFields = try ATProtoData._decodeExtraFields(from: container, knownKeys: Self.knownFieldKeys)
             wireTypeTag = ATProtoData._decodeTypeTag(from: container, hidingTypeTag: hidingTypeTag)
         }
 
@@ -1153,8 +1150,8 @@ return Self._petrelUnknown
         @_optimize(size)
         public func _encode(to encoder: Encoder, withTypeTag typeTag: String?) throws {
             var container = encoder.container(keyedBy: LexiconCodingKey.self)
-            try container.encode(self.uri, forKey: "uri")
-            try container.encode(self.subject, forKey: "subject")
+            try container.encode(uri, forKey: "uri")
+            try container.encode(subject, forKey: "subject")
             if !extraFields.isEmpty {
                 try ATProtoData.encodeExtraFields(extraFields, to: encoder)
             }
@@ -1164,7 +1161,7 @@ return Self._petrelUnknown
         }
 
         @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-        internal enum _NewCodableFields: JSONOptimizedCodingField, _JSONRawKeyDecodingField, Equatable {
+        enum _NewCodableFields: JSONOptimizedCodingField, _JSONRawKeyDecodingField, Equatable {
             case uri
             case subject
             case _petrelDollarType
@@ -1185,27 +1182,27 @@ return Self._petrelUnknown
             @inline(never)
             static func _fieldRawBytes(_ _base: UnsafePointer<UInt8>, count _count: Int) throws(CodingError.Decoding) -> _NewCodableFields {
                 #if _endian(little)
-                switch _count {
-case 3:
-    if _NewCodableMacroSupport.loadU24(_base) == 0x697275 { return Self.uri }
-case 5:
-    if _NewCodableMacroSupport.loadPacked5to7(_base, count: 5) == 0x6570797470797424 { return Self._petrelDollarType }
-case 7:
-    if _NewCodableMacroSupport.loadPacked5to7(_base, count: 7) == 0x7463656A6A627573 { return Self.subject }
-default: break
-}
-return Self._petrelUnknown
+                    switch _count {
+                    case 3:
+                        if _NewCodableMacroSupport.loadU24(_base) == 0x697275 { return Self.uri }
+                    case 5:
+                        if _NewCodableMacroSupport.loadPacked5to7(_base, count: 5) == 0x6570_7974_7079_7424 { return Self._petrelDollarType }
+                    case 7:
+                        if _NewCodableMacroSupport.loadPacked5to7(_base, count: 7) == 0x7463_656A_6A62_7573 { return Self.subject }
+                    default: break
+                    }
+                    return _petrelUnknown
                 #else
-                switch _count {
-case 3:
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "uri", count: 3) { return Self.uri }
-case 5:
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "$type", count: 5) { return Self._petrelDollarType }
-case 7:
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "subject", count: 7) { return Self.subject }
-default: break
-}
-return Self._petrelUnknown
+                    switch _count {
+                    case 3:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "uri", count: 3) { return Self.uri }
+                    case 5:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "$type", count: 5) { return Self._petrelDollarType }
+                    case 7:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "subject", count: 7) { return Self.subject }
+                    default: break
+                    }
+                    return _petrelUnknown
                 #endif
             }
         }
@@ -1287,8 +1284,8 @@ return Self._petrelUnknown
         }
 
         public func hash(into hasher: inout Hasher) {
-            hasher.combine(self.uri)
-            hasher.combine(self.subject)
+            hasher.combine(uri)
+            hasher.combine(subject)
             hasher.combine(extraFields)
         }
 
@@ -1308,15 +1305,16 @@ return Self._petrelUnknown
         }
 
         private static let knownFieldKeys: Swift.Set<String> = ["$type", "uri", "subject"]
-        }
-        public struct PackViewerState: ATProtocolCodable, ATProtocolValue, _LexiconObjectCodable {
-            public static let typeIdentifier = "blue.moji.packs.defs#packViewerState"
+    }
+
+    public struct PackViewerState: ATProtocolCodable, ATProtocolValue, _LexiconObjectCodable {
+        public static let typeIdentifier = "blue.moji.packs.defs#packViewerState"
 
         public let savedToCollection: Bool?
         /// Wire fields this Lexicon revision does not declare. They are kept on decode and
         /// written back on encode, so re-serializing data never drops them.
         public let extraFields: [String: ATProtoData]
-        internal let wireTypeTag: String?
+        let wireTypeTag: String?
 
         public init(
             savedToCollection: Bool? = nil,
@@ -1327,7 +1325,7 @@ return Self._petrelUnknown
             wireTypeTag = nil
         }
 
-        internal init(
+        init(
             savedToCollection: Bool?,
             extraFields: [String: ATProtoData],
             _wireTypeTag: String?
@@ -1362,8 +1360,8 @@ return Self._petrelUnknown
             hidingTypeTag: Bool
         ) throws {
             var malformedFields: Swift.Set<String> = []
-            self.savedToCollection = try container.decodeOptionalLenient(Bool.self, forKey: "savedToCollection", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
-            self.extraFields = try ATProtoData._decodeExtraFields(from: container, knownKeys: Self.knownFieldKeys, keepingMalformed: malformedFields)
+            savedToCollection = try container.decodeOptionalLenient(Bool.self, forKey: "savedToCollection", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
+            extraFields = try ATProtoData._decodeExtraFields(from: container, knownKeys: Self.knownFieldKeys, keepingMalformed: malformedFields)
             wireTypeTag = ATProtoData._decodeTypeTag(from: container, hidingTypeTag: hidingTypeTag)
         }
 
@@ -1375,7 +1373,7 @@ return Self._petrelUnknown
         @_optimize(size)
         public func _encode(to encoder: Encoder, withTypeTag typeTag: String?) throws {
             var container = encoder.container(keyedBy: LexiconCodingKey.self)
-            if let value = self.savedToCollection {
+            if let value = savedToCollection {
                 try container.encode(value, forKey: "savedToCollection")
             }
             if !extraFields.isEmpty {
@@ -1387,7 +1385,7 @@ return Self._petrelUnknown
         }
 
         @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-        internal enum _NewCodableFields: JSONOptimizedCodingField, _JSONRawKeyDecodingField, Equatable {
+        enum _NewCodableFields: JSONOptimizedCodingField, _JSONRawKeyDecodingField, Equatable {
             case savedToCollection
             case _petrelDollarType
             case _petrelUnknown
@@ -1406,23 +1404,23 @@ return Self._petrelUnknown
             @inline(never)
             static func _fieldRawBytes(_ _base: UnsafePointer<UInt8>, count _count: Int) throws(CodingError.Decoding) -> _NewCodableFields {
                 #if _endian(little)
-                switch _count {
-case 5:
-    if _NewCodableMacroSupport.loadPacked5to7(_base, count: 5) == 0x6570797470797424 { return Self._petrelDollarType }
-case 17:
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "savedToCollection", count: 17) { return Self.savedToCollection }
-default: break
-}
-return Self._petrelUnknown
+                    switch _count {
+                    case 5:
+                        if _NewCodableMacroSupport.loadPacked5to7(_base, count: 5) == 0x6570_7974_7079_7424 { return Self._petrelDollarType }
+                    case 17:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "savedToCollection", count: 17) { return Self.savedToCollection }
+                    default: break
+                    }
+                    return _petrelUnknown
                 #else
-                switch _count {
-case 5:
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "$type", count: 5) { return Self._petrelDollarType }
-case 17:
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "savedToCollection", count: 17) { return Self.savedToCollection }
-default: break
-}
-return Self._petrelUnknown
+                    switch _count {
+                    case 5:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "$type", count: 5) { return Self._petrelDollarType }
+                    case 17:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "savedToCollection", count: 17) { return Self.savedToCollection }
+                    default: break
+                    }
+                    return _petrelUnknown
                 #endif
             }
         }
@@ -1491,7 +1489,7 @@ return Self._petrelUnknown
         }
 
         public func hash(into hasher: inout Hasher) {
-            if let value = self.savedToCollection {
+            if let value = savedToCollection {
                 hasher.combine(value)
             } else {
                 hasher.combine(nil as Int?)
@@ -1516,28 +1514,14 @@ return Self._petrelUnknown
         /// Whether this value writes the wire field `name` itself. An extra field of the
         /// same name (a malformed value kept from decoding) is written only when it is not.
         @_optimize(size)
-        internal func hasValue(forField name: String) -> Bool {
+        func hasValue(forField name: String) -> Bool {
             switch name {
-            case "savedToCollection": return self.savedToCollection != nil
+            case "savedToCollection": return savedToCollection != nil
             default: return false
             }
         }
-        }
-
-
-
-
-
-
-
-
-
-
+    }
 }
-
-
-
-
 
 @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
 extension BlueMojiPacksDefs.PackViewBasic: _LexiconObjectNewCodable {}

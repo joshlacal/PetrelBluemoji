@@ -35,7 +35,13 @@
             "refs": ["com.atproto.label.defs#selfLabels"]
           },
           "copyOf": { "type": "string", "format": "at-uri" },
-          "fallbackText": { "type": "string", "maxLength": 1, "default": "◌" }
+          "fallbackText": {
+            "type": "string",
+            "maxGraphemes": 1,
+            "maxLength": 64,
+            "default": "◌",
+            "description": "Single-character (one grapheme cluster) fallback text to display when the emoji is gated or cannot be rendered."
+          }
         }
       }
     },
@@ -144,9 +150,10 @@
         },
         "fallbackText": {
           "type": "string",
-          "maxLength": 1,
+          "maxGraphemes": 1,
+          "maxLength": 64,
           "default": "◌",
-          "description": "Single-character fallback text to display when the emoji is gated or cannot be rendered."
+          "description": "Single-character (one grapheme cluster) fallback text to display when the emoji is gated or cannot be rendered."
         },
         "copyOf": {
           "type": "string",
