@@ -20,14 +20,34 @@ Review the changes under `Sources/PetrelBluemoji/Generated/`. The manifest lists
 
 ## Formatting and git hooks
 
-Enable the repository pre-commit hook to run `swift format lint --strict` on staged handwritten Swift files before committing (generated files under `Sources/PetrelBluemoji/Generated/` are skipped automatically):
+To auto-format all hand-written Swift files recursively using `.swift-format` while excluding generated sources under `Sources/PetrelBluemoji/Generated/`:
 
 ```bash
-git config core.hooksPath .githooks
+find Package.swift Sources Tests -name '*.swift' ! -path 'Sources/PetrelBluemoji/Generated/*' -print0 \
+  | xargs -0 swift format format --in-place --configuration .swift-format
 ```
 
-To auto-format handwritten files locally using `.swift-format`:
+To run the same strict lint check as CI locally:
 
 ```bash
-swift format format --in-place Package.swift Tests
+find Package.swift Sources Tests -name '*.swift' ! -path 'Sources/PetrelBluemoji/Generated/*' -print0 \
+  | xargs -0 swift format lint --strict --configuration .swift-format
+```
+
+### Optional pre-commit hook
+
+An optional `.githooks/pre-commit` script runs `swift format lint --strict` on staged hand-written Swift files before committing (generated files under `Sources/PetrelBluemoji/Generated/` are skipped automatically). Do not overwrite `core.hooksPath`, as that disables other active repository or machine-wide hooks.
+
+Instead, opt in by chaining `.githooks/pre-commit` from your existing `pre-commit` hook (for example `.git/hooks/pre-commit` or the `pre-commit` script in your active `core.hooksPath` directory):
+
+```bash
+"$(git rev-parse --show-toplevel)/.githooks/pre-commit"
+```
+
+If you do not have an existing `pre-commit` hook in this repository and do not use a global `core.hooksPath`, you can create an executable `.git/hooks/pre-commit` containing:
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+"$(git rev-parse --show-toplevel)/.githooks/pre-commit"
 ```
