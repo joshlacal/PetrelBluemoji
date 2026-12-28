@@ -31,6 +31,7 @@ extension BlueMojiCollectionItem: BluemojiValidatable {
         try BluemojiValidation.validateOptionalString(
             fallbackText,
             field: "blue.moji.collection.item.fallbackText",
+            maxLength: 64,
             maxGraphemes: 1
         )
         try formats.validate()
@@ -64,6 +65,12 @@ extension BlueMojiCollectionItem.BlueMojiCollectionItemStickerFormatsUnion: Blue
 
 extension BlueMojiCollectionItem.ItemView: BluemojiValidatable {
     public func validate() throws {
+        try BluemojiValidation.validateOptionalString(
+            fallbackText,
+            field: "blue.moji.collection.item#itemView.fallbackText",
+            maxLength: 64,
+            maxGraphemes: 1
+        )
         try formats.validate()
         try stickerFormats?.validate()
         try originalCreator?.validate()

@@ -24,6 +24,7 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue, _Lexic
     /// Self-label values for this emoji. Effectively content warnings.
     public let labels: BlueMojiCollectionItemLabelsUnion?
     public let copyOf: ATProtocolURI?
+    /// Single-character (one grapheme cluster) fallback text to display when the emoji is gated or cannot be rendered.
     public let fallbackText: String?
     /// Wire fields this Lexicon revision does not declare. They are kept on decode and
     /// written back on encode, so re-serializing data never drops them.
@@ -2618,7 +2619,12 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue, _Lexic
         public let createdAt: ATProtocolDate?
         public let formats: ItemViewFormatsUnion
         public let stickerFormats: ItemViewStickerFormatsUnion?
+        /// Compatibility flag mirroring the source item's adultOnly. AppViews SHOULD reflect adultOnly into labels, which is the authoritative moderation array.
         public let adultOnly: Bool?
+        /// Authoritative AppView-hydrated moderation labels for this item (including self-labels and reflected adultOnly).
+        public let labels: [ComAtprotoLabelDefs.Label]?
+        /// Single-character (one grapheme cluster) fallback text to display when the emoji is gated or cannot be rendered.
+        public let fallbackText: String?
         /// AT-URI of the item this was directly copied from, mirroring the record's own copyOf field.
         public let copyOf: ATProtocolURI?
         /// The account at the root of this item's copyOf chain (walked server-side, since a copy can itself be copied), if this item is a copy at all. Omitted for original items. If a link in the chain is missing (e.g. a source account deleted its copy), resolves to whatever the chain reaches rather than failing outright.
@@ -2638,6 +2644,8 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue, _Lexic
             formats: ItemViewFormatsUnion,
             stickerFormats: ItemViewStickerFormatsUnion? = nil,
             adultOnly: Bool? = nil,
+            labels: [ComAtprotoLabelDefs.Label]? = nil,
+            fallbackText: String? = nil,
             copyOf: ATProtocolURI? = nil,
             originalCreator: OriginalCreator? = nil,
             extraFields: [String: ATProtoData] = [:]
@@ -2651,6 +2659,8 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue, _Lexic
             self.formats = formats
             self.stickerFormats = stickerFormats
             self.adultOnly = adultOnly
+            self.labels = labels
+            self.fallbackText = fallbackText
             self.copyOf = copyOf
             self.originalCreator = originalCreator
             self.extraFields = extraFields
@@ -2667,6 +2677,8 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue, _Lexic
             formats: ItemViewFormatsUnion,
             stickerFormats: ItemViewStickerFormatsUnion?,
             adultOnly: Bool?,
+            labels: [ComAtprotoLabelDefs.Label]?,
+            fallbackText: String?,
             copyOf: ATProtocolURI?,
             originalCreator: OriginalCreator?,
             extraFields: [String: ATProtoData],
@@ -2681,6 +2693,8 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue, _Lexic
             self.formats = formats
             self.stickerFormats = stickerFormats
             self.adultOnly = adultOnly
+            self.labels = labels
+            self.fallbackText = fallbackText
             self.copyOf = copyOf
             self.originalCreator = originalCreator
             self.extraFields = extraFields
@@ -2721,6 +2735,8 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue, _Lexic
             formats = try container.decode(ItemViewFormatsUnion.self, forKey: "formats")
             stickerFormats = try container.decodeOptionalLenient(ItemViewStickerFormatsUnion.self, forKey: "stickerFormats", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
             adultOnly = try container.decodeOptionalLenient(Bool.self, forKey: "adultOnly", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
+            labels = try container.decodeOptionalLenient([ComAtprotoLabelDefs.Label].self, forKey: "labels", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
+            fallbackText = try container.decodeOptionalLenient(String.self, forKey: "fallbackText", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
             copyOf = try container.decodeOptionalLenient(ATProtocolURI.self, forKey: "copyOf", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
             originalCreator = try container.decodeOptionalLenient(OriginalCreator.self, forKey: "originalCreator", strict: strict, rejectingNull: true, malformedFields: &malformedFields)
             extraFields = try ATProtoData._decodeExtraFields(from: container, knownKeys: Self.knownFieldKeys, keepingMalformed: malformedFields)
@@ -2758,6 +2774,12 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue, _Lexic
             if let value = adultOnly {
                 try container.encode(value, forKey: "adultOnly")
             }
+            if let value = labels {
+                try container.encode(value, forKey: "labels")
+            }
+            if let value = fallbackText {
+                try container.encode(value, forKey: "fallbackText")
+            }
             if let value = copyOf {
                 try container.encode(value, forKey: "copyOf")
             }
@@ -2783,6 +2805,8 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue, _Lexic
             case formats
             case stickerFormats
             case adultOnly
+            case labels
+            case fallbackText
             case copyOf
             case originalCreator
             case _petrelDollarType
@@ -2800,6 +2824,8 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue, _Lexic
                 case .formats: "formats"
                 case .stickerFormats: "stickerFormats"
                 case .adultOnly: "adultOnly"
+                case .labels: "labels"
+                case .fallbackText: "fallbackText"
                 case .copyOf: "copyOf"
                 case .originalCreator: "originalCreator"
                 case ._petrelDollarType: "$type"
@@ -2826,7 +2852,11 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue, _Lexic
                     case 5:
                         if _NewCodableMacroSupport.loadPacked5to7(_base, count: 5) == 0x6570_7974_7079_7424 { return Self._petrelDollarType }
                     case 6:
-                        if _NewCodableMacroSupport.loadPacked5to7(_base, count: 6) == 0x664F_7970_7970_6F63 { return Self.copyOf }
+                        switch _NewCodableMacroSupport.loadPacked5to7(_base, count: 6) {
+                        case 0x736C_6562_6562_616C: return Self.labels
+                        case 0x664F_7970_7970_6F63: return Self.copyOf
+                        default: break
+                        }
                     case 7:
                         if _NewCodableMacroSupport.loadPacked5to7(_base, count: 7) == 0x7374_616D_6D72_6F66 { return Self.formats }
                     case 9:
@@ -2837,6 +2867,8 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue, _Lexic
                             if _NewCodableMacroSupport.loadU64(_base, offset: 1) == 0x796C_6E4F_746C_7564 { return Self.adultOnly }
                         default: break
                         }
+                    case 12:
+                        if ((_NewCodableMacroSupport.loadU64(_base) ^ 0x6B63_6162_6C6C_6166) | (_NewCodableMacroSupport.loadU64(_base, offset: 4) ^ 0x7478_6554_6B63_6162)) == 0 { return Self.fallbackText }
                     case 14:
                         if ((_NewCodableMacroSupport.loadU64(_base) ^ 0x4672_656B_6369_7473) | (_NewCodableMacroSupport.loadU64(_base, offset: 6) ^ 0x7374_616D_726F_4672)) == 0 { return Self.stickerFormats }
                     case 15:
@@ -2856,12 +2888,15 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue, _Lexic
                     case 5:
                         if _NewCodableMacroSupport.rawBytesEqual(_base, "$type", count: 5) { return Self._petrelDollarType }
                     case 6:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "labels", count: 6) { return Self.labels }
                         if _NewCodableMacroSupport.rawBytesEqual(_base, "copyOf", count: 6) { return Self.copyOf }
                     case 7:
                         if _NewCodableMacroSupport.rawBytesEqual(_base, "formats", count: 7) { return Self.formats }
                     case 9:
                         if _NewCodableMacroSupport.rawBytesEqual(_base, "createdAt", count: 9) { return Self.createdAt }
                         if _NewCodableMacroSupport.rawBytesEqual(_base, "adultOnly", count: 9) { return Self.adultOnly }
+                    case 12:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "fallbackText", count: 12) { return Self.fallbackText }
                     case 14:
                         if _NewCodableMacroSupport.rawBytesEqual(_base, "stickerFormats", count: 14) { return Self.stickerFormats }
                     case 15:
@@ -2890,6 +2925,8 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue, _Lexic
                 var _nc_formats: ItemViewFormatsUnion?
                 var _nc_stickerFormats: ItemViewStickerFormatsUnion?
                 var _nc_adultOnly: Bool?
+                var _nc_labels: [ComAtprotoLabelDefs.Label]?
+                var _nc_fallbackText: String?
                 var _nc_copyOf: ATProtocolURI?
                 var _nc_originalCreator: OriginalCreator?
                 var _ncExtraFields: [String: ATProtoData] = [:]
@@ -2960,23 +2997,37 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue, _Lexic
                             _ncSeen |= 1 << 8
                             _nc_adultOnly = try _LexiconNewCodableHelpers.decodeOptionalLenientFast(Bool.self, name: "adultOnly", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
                         }
-                    case .copyOf:
+                    case .labels:
                         if (_ncSeen & (1 << 9)) != 0 {
                             try _d._skipUnknownValue(&_c)
                         } else {
                             _ncSeen |= 1 << 9
-                            _nc_copyOf = try _LexiconNewCodableHelpers.decodeOptionalLenientFast(ATProtocolURI.self, name: "copyOf", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
+                            _nc_labels = try _LexiconNewCodableHelpers.decodeOptionalLenientFast([ComAtprotoLabelDefs.Label].self, name: "labels", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
                         }
-                    case .originalCreator:
+                    case .fallbackText:
                         if (_ncSeen & (1 << 10)) != 0 {
                             try _d._skipUnknownValue(&_c)
                         } else {
                             _ncSeen |= 1 << 10
+                            _nc_fallbackText = try _LexiconNewCodableHelpers.decodeOptionalLenientFast(String.self, name: "fallbackText", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
+                        }
+                    case .copyOf:
+                        if (_ncSeen & (1 << 11)) != 0 {
+                            try _d._skipUnknownValue(&_c)
+                        } else {
+                            _ncSeen |= 1 << 11
+                            _nc_copyOf = try _LexiconNewCodableHelpers.decodeOptionalLenientFast(ATProtocolURI.self, name: "copyOf", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
+                        }
+                    case .originalCreator:
+                        if (_ncSeen & (1 << 12)) != 0 {
+                            try _d._skipUnknownValue(&_c)
+                        } else {
+                            _ncSeen |= 1 << 12
                             _nc_originalCreator = try _LexiconNewCodableHelpers.decodeOptionalLenientFast(OriginalCreator.self, name: "originalCreator", from: &_d, cursor: &_c, strict: strict, rejectingNull: true, extraFields: &_ncExtraFields)
                         }
                     case ._petrelDollarType:
-                        if !hidingTypeTag && (_ncSeen & (1 << 11)) == 0 {
-                            _ncSeen |= 1 << 11
+                        if !hidingTypeTag && (_ncSeen & (1 << 13)) == 0 {
+                            _ncSeen |= 1 << 13
                             _ncWireTypeTag = try _LexiconNewCodableHelpers.decodeWireTypeTagFast(from: &_d, cursor: &_c)
                         } else {
                             try _d._skipUnknownValue(&_c)
@@ -3003,6 +3054,8 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue, _Lexic
                     formats: _nc_formats.unsafelyUnwrapped,
                     stickerFormats: _nc_stickerFormats,
                     adultOnly: _nc_adultOnly,
+                    labels: _nc_labels,
+                    fallbackText: _nc_fallbackText,
                     copyOf: _nc_copyOf,
                     originalCreator: _nc_originalCreator,
                     extraFields: _ncExtraFields,
@@ -3018,7 +3071,7 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue, _Lexic
             withTypeTag typeTag: String?
         ) throws(CodingError.Encoding) {
             try encoder.encodeDictionary { d throws(CodingError.Encoding) in
-                d._reserveCompactCapacity(296)
+                d._reserveCompactCapacity(346)
                 if let value = self.uri {
                     try d.encode(field: _NewCodableFields.uri, value: value)
                 }
@@ -3041,6 +3094,12 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue, _Lexic
                 }
                 if let value = self.adultOnly {
                     try d._encodePreformatted(",\"adultOnly\":", value: value)
+                }
+                if let value = self.labels {
+                    try d.encode(field: _NewCodableFields.labels, value: value)
+                }
+                if let value = self.fallbackText {
+                    try d._encodePreformatted(",\"fallbackText\":", value: value)
                 }
                 if let value = self.copyOf {
                     try d._encodePreformatted(",\"copyOf\":", value: value)
@@ -3098,6 +3157,16 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue, _Lexic
             } else {
                 hasher.combine(nil as Int?)
             }
+            if let value = labels {
+                hasher.combine(value)
+            } else {
+                hasher.combine(nil as Int?)
+            }
+            if let value = fallbackText {
+                hasher.combine(value)
+            } else {
+                hasher.combine(nil as Int?)
+            }
             if let value = copyOf {
                 hasher.combine(value)
             } else {
@@ -3144,6 +3213,12 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue, _Lexic
             if lhs.adultOnly != rhs.adultOnly {
                 return false
             }
+            if lhs.labels != rhs.labels {
+                return false
+            }
+            if lhs.fallbackText != rhs.fallbackText {
+                return false
+            }
             if lhs.copyOf != rhs.copyOf {
                 return false
             }
@@ -3153,7 +3228,7 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue, _Lexic
             return lhs.extraFields == rhs.extraFields
         }
 
-        private static let knownFieldKeys: Swift.Set<String> = ["$type", "uri", "cid", "did", "name", "alt", "createdAt", "formats", "stickerFormats", "adultOnly", "copyOf", "originalCreator"]
+        private static let knownFieldKeys: Swift.Set<String> = ["$type", "uri", "cid", "did", "name", "alt", "createdAt", "formats", "stickerFormats", "adultOnly", "labels", "fallbackText", "copyOf", "originalCreator"]
 
         /// Whether this value writes the wire field `name` itself. An extra field of the
         /// same name (a malformed value kept from decoding) is written only when it is not.
@@ -3169,6 +3244,8 @@ public struct BlueMojiCollectionItem: ATProtocolCodable, ATProtocolValue, _Lexic
             case "formats": return true
             case "stickerFormats": return stickerFormats != nil
             case "adultOnly": return adultOnly != nil
+            case "labels": return labels != nil
+            case "fallbackText": return fallbackText != nil
             case "copyOf": return copyOf != nil
             case "originalCreator": return originalCreator != nil
             default: return false

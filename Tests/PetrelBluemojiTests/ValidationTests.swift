@@ -322,7 +322,7 @@ struct CollectionValidationTests {
 
     @Test("BlueMojiCollectionItem enforces fallbackText, formats_v0, formats_v1, and stickerFormats_v0")
     func collectionItemBounds() throws {
-        // Schema default "◌" (3 UTF-8 bytes, 1 grapheme) must pass validation.
+        // Schema default "◌" (3 UTF-8 bytes, 1 grapheme) must pass validation on both record and ItemView.
         let defaultFallback = "◌"
         #expect(defaultFallback.utf8.count == 3)
         #expect(defaultFallback.count == 1)
@@ -334,8 +334,18 @@ struct CollectionValidationTests {
         )
         try defaultFallbackItem.validate()
 
-        // Single ASCII character and single multi-byte emoji also pass maxGraphemes: 1.
-        for validFallback in ["x", "😀"] {
+        let defaultFallbackView = BlueMojiCollectionItem.ItemView(
+            name: ":wave:",
+            formats: .blueMojiCollectionItemFormatsV1(BlueMojiCollectionItem.Formats_v1()),
+            fallbackText: defaultFallback
+        )
+        try defaultFallbackView.validate()
+
+        // Single ASCII character, single multi-byte emoji, and a single grapheme within 64 UTF-8 bytes pass on both shapes.
+        let maxByteSingleGrapheme = "a" + String(repeating: "\u{0301}", count: 31) // 1 + 62 = 63 UTF-8 bytes, 1 grapheme
+        #expect(maxByteSingleGrapheme.count == 1)
+        #expect(maxByteSingleGrapheme.utf8.count == 63)
+        for validFallback in ["x", "😀", maxByteSingleGrapheme] {
             let item = BlueMojiCollectionItem(
                 name: ":wave:",
                 createdAt: ValidationTestFixtures.date,
@@ -343,9 +353,16 @@ struct CollectionValidationTests {
                 fallbackText: validFallback
             )
             try item.validate()
+
+            let view = BlueMojiCollectionItem.ItemView(
+                name: ":wave:",
+                formats: .blueMojiCollectionItemFormatsV1(BlueMojiCollectionItem.Formats_v1()),
+                fallbackText: validFallback
+            )
+            try view.validate()
         }
 
-        // Multi-grapheme strings exceed maxGraphemes: 1.
+        // Multi-grapheme strings exceed maxGraphemes: 1 on both shapes.
         for invalidFallback in ["xy", "◌◌"] {
             let item = BlueMojiCollectionItem(
                 name: ":wave:",
@@ -360,6 +377,52 @@ struct CollectionValidationTests {
             )) {
                 try item.validate()
             }
+
+            let view = BlueMojiCollectionItem.ItemView(
+                name: ":wave:",
+                formats: .blueMojiCollectionItemFormatsV1(BlueMojiCollectionItem.Formats_v1()),
+                fallbackText: invalidFallback
+            )
+            #expect(throws: BluemojiValidationError.tooManyGraphemes(
+                field: "blue.moji.collection.item#itemView.fallbackText",
+                maxGraphemes: 1,
+                actual: 2
+            )) {
+                try view.validate()
+            }
+        }
+
+        // Regression: a single grapheme exceeding 64 UTF-8 bytes ("a" + 40 combining acute accents = 81 bytes)
+        // must fail maxLength: 64 on both BlueMojiCollectionItem and BlueMojiCollectionItem.ItemView.
+        let oversizedSingleGrapheme = "a" + String(repeating: "\u{0301}", count: 40)
+        #expect(oversizedSingleGrapheme.count == 1)
+        #expect(oversizedSingleGrapheme.utf8.count == 81)
+
+        let oversizedItem = BlueMojiCollectionItem(
+            name: ":wave:",
+            createdAt: ValidationTestFixtures.date,
+            formats: .blueMojiCollectionItemFormatsV1(BlueMojiCollectionItem.Formats_v1()),
+            fallbackText: oversizedSingleGrapheme
+        )
+        #expect(throws: BluemojiValidationError.stringTooLong(
+            field: "blue.moji.collection.item.fallbackText",
+            maxLength: 64,
+            actual: 81
+        )) {
+            try oversizedItem.validate()
+        }
+
+        let oversizedView = BlueMojiCollectionItem.ItemView(
+            name: ":wave:",
+            formats: .blueMojiCollectionItemFormatsV1(BlueMojiCollectionItem.Formats_v1()),
+            fallbackText: oversizedSingleGrapheme
+        )
+        #expect(throws: BluemojiValidationError.stringTooLong(
+            field: "blue.moji.collection.item#itemView.fallbackText",
+            maxLength: 64,
+            actual: 81
+        )) {
+            try oversizedView.validate()
         }
 
         // formats_v0 boundaries

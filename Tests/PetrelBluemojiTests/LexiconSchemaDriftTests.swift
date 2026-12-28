@@ -26,8 +26,11 @@ struct LexiconSchemaDriftTests {
         "blue.moji.collection.defs :: defs.collectionView.properties.description :: maxGraphemes",
         "blue.moji.collection.defs :: defs.collectionView.properties.collectionItemCount :: minimum",
 
-        // blue.moji.collection.item (9)
+        // blue.moji.collection.item (12)
         "blue.moji.collection.item :: defs.main.record.properties.fallbackText :: maxGraphemes",
+        "blue.moji.collection.item :: defs.main.record.properties.fallbackText :: maxLength",
+        "blue.moji.collection.item :: defs.itemView.properties.fallbackText :: maxGraphemes",
+        "blue.moji.collection.item :: defs.itemView.properties.fallbackText :: maxLength",
         "blue.moji.collection.item :: defs.formats_v0.properties.original :: maxSize",
         "blue.moji.collection.item :: defs.formats_v0.properties.original :: accept",
         "blue.moji.collection.item :: defs.formats_v1.properties.original :: maxSize",
@@ -159,7 +162,7 @@ struct LexiconSchemaDriftTests {
         let staleCoverage = Self.coveredConstraints.subtracting(discovered).sorted()
         #expect(missingCoverage.isEmpty, "Uncovered lexicon constraints: \(missingCoverage)")
         #expect(staleCoverage.isEmpty, "Stale constraint entries no longer in schemas: \(staleCoverage)")
-        #expect(discovered.count == 51)
+        #expect(discovered.count == 54)
     }
 
     @Test("Every string default declared in lexicons satisfies its own length and grapheme constraints")
@@ -206,6 +209,6 @@ struct LexiconSchemaDriftTests {
             inspect(object, path: lexiconId)
         }
 
-        #expect(checkedDefaults >= 1)
+        #expect(checkedDefaults >= 2)
     }
 }
