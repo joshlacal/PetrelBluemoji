@@ -1,9 +1,5 @@
 # Security Policy
 
-## Supported versions
-
-The latest 0.1.x release receives security fixes.
-
 ## Reporting a vulnerability
 
 Use [GitHub private vulnerability reporting](https://github.com/joshlacal/PetrelBluemoji/security/advisories/new)
