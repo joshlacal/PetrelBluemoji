@@ -5,7 +5,9 @@ import Petrel
 // Generated namespace extensions for the PetrelBluemoji overlay package.
 
 public extension ATProtoClient.Blue {
-    var moji: Moji { Moji(networkService: networkService) }
+    var moji: Moji {
+        Moji(networkService: networkService)
+    }
 
     struct Moji: Sendable {
         public let networkService: NetworkService
@@ -13,57 +15,59 @@ public extension ATProtoClient.Blue {
             self.networkService = networkService
         }
 
-        public var collection: Collection { Collection(networkService: networkService) }
+        public var collection: Collection {
+            Collection(networkService: networkService)
+        }
 
         public struct Collection: Sendable {
             public let networkService: NetworkService
             public init(networkService: NetworkService) {
                 self.networkService = networkService
             }
-
         }
 
-        public var embed: Embed { Embed(networkService: networkService) }
+        public var embed: Embed {
+            Embed(networkService: networkService)
+        }
 
         public struct Embed: Sendable {
             public let networkService: NetworkService
             public init(networkService: NetworkService) {
                 self.networkService = networkService
             }
-
         }
 
-        public var feed: Feed { Feed(networkService: networkService) }
+        public var feed: Feed {
+            Feed(networkService: networkService)
+        }
 
         public struct Feed: Sendable {
             public let networkService: NetworkService
             public init(networkService: NetworkService) {
                 self.networkService = networkService
             }
-
         }
 
-        public var packs: Packs { Packs(networkService: networkService) }
+        public var packs: Packs {
+            Packs(networkService: networkService)
+        }
 
         public struct Packs: Sendable {
             public let networkService: NetworkService
             public init(networkService: NetworkService) {
                 self.networkService = networkService
             }
-
         }
 
-        public var richtext: Richtext { Richtext(networkService: networkService) }
+        public var richtext: Richtext {
+            Richtext(networkService: networkService)
+        }
 
         public struct Richtext: Sendable {
             public let networkService: NetworkService
             public init(networkService: NetworkService) {
                 self.networkService = networkService
             }
-
         }
-
     }
-
 }
-

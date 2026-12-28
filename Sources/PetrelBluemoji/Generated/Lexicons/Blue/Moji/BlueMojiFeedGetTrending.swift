@@ -2,29 +2,23 @@
 import Foundation
 import Petrel
 
-
 // lexicon: 1, id: blue.moji.feed.getTrending
 
 /// AppView-computed "Weekly Top Bluemoji": the custom emoji reacted with by the most distinct actors in a recent window. Purely a discovery/trending signal derived from indexed blue.moji.feed.reaction records verified against their source blue.moji.collection.item — not a network-wide count (only reflects reactions this AppView has indexed), and not the same per-post cap applied by getReactions/getReactionCounts.
 public struct BlueMojiFeedGetTrending {
-
     public static let typeIdentifier = "blue.moji.feed.getTrending"
     public static let typeNSID = NSID(_validatedNSID: "blue.moji.feed.getTrending", authority: "blue.moji.feed", name: "getTrending")
-
-
-
 
     public struct Parameters: Parametrizable {
         public let period: String?
         public let limit: Int?
-        
+
         public init(
-            period: String? = "week", 
+            period: String? = "week",
             limit: Int? = 25
-            ) {
+        ) {
             self.period = period
             self.limit = limit
-            
         }
 
         public func asQueryItems() -> [URLQueryItem] {
@@ -35,9 +29,7 @@ public struct BlueMojiFeedGetTrending {
         }
     }
 
-
     public struct Output: ATProtocolCodable, _LexiconObjectCodable {
-
         public let period: String
         /// blue.moji.feed.defs#reactionGroup entries reused here: 'count' is the distinct-reactor count within the window (not a per-post count), and 'viewer' is always omitted since there's no single subject.
         public let items: [BlueMojiFeedDefs.ReactionGroup]
@@ -74,8 +66,8 @@ public struct BlueMojiFeedGetTrending {
             strict _: Bool,
             hidingTypeTag _: Bool
         ) throws {
-            self.period = try container.decode(String.self, forKey: "period")
-            self.items = try container.decode([BlueMojiFeedDefs.ReactionGroup].self, forKey: "items")
+            period = try container.decode(String.self, forKey: "period")
+            items = try container.decode([BlueMojiFeedDefs.ReactionGroup].self, forKey: "items")
         }
 
         @_optimize(size)
@@ -86,12 +78,12 @@ public struct BlueMojiFeedGetTrending {
         @_optimize(size)
         public func _encode(to encoder: Encoder, withTypeTag typeTag: String?) throws {
             var container = encoder.container(keyedBy: LexiconCodingKey.self)
-            try container.encode(self.period, forKey: "period")
-            try container.encode(self.items, forKey: "items")
+            try container.encode(period, forKey: "period")
+            try container.encode(items, forKey: "items")
         }
 
         @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-        internal enum _NewCodableFields: JSONOptimizedCodingField, _JSONRawKeyDecodingField, Equatable {
+        enum _NewCodableFields: JSONOptimizedCodingField, _JSONRawKeyDecodingField, Equatable {
             case period
             case items
             case _petrelDollarType
@@ -112,28 +104,28 @@ public struct BlueMojiFeedGetTrending {
             @inline(never)
             static func _fieldRawBytes(_ _base: UnsafePointer<UInt8>, count _count: Int) throws(CodingError.Decoding) -> _NewCodableFields {
                 #if _endian(little)
-                switch _count {
-case 5:
-    switch _NewCodableMacroSupport.loadPacked5to7(_base, count: 5) {
-    case 0x736D65746D657469: return Self.items
-    case 0x6570797470797424: return Self._petrelDollarType
-    default: break
-    }
-case 6:
-    if _NewCodableMacroSupport.loadPacked5to7(_base, count: 6) == 0x646F697269726570 { return Self.period }
-default: break
-}
-return Self._petrelUnknown
+                    switch _count {
+                    case 5:
+                        switch _NewCodableMacroSupport.loadPacked5to7(_base, count: 5) {
+                        case 0x736D_6574_6D65_7469: return Self.items
+                        case 0x6570_7974_7079_7424: return Self._petrelDollarType
+                        default: break
+                        }
+                    case 6:
+                        if _NewCodableMacroSupport.loadPacked5to7(_base, count: 6) == 0x646F_6972_6972_6570 { return Self.period }
+                    default: break
+                    }
+                    return _petrelUnknown
                 #else
-                switch _count {
-case 5:
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "items", count: 5) { return Self.items }
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "$type", count: 5) { return Self._petrelDollarType }
-case 6:
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "period", count: 6) { return Self.period }
-default: break
-}
-return Self._petrelUnknown
+                    switch _count {
+                    case 5:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "items", count: 5) { return Self.items }
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "$type", count: 5) { return Self._petrelDollarType }
+                    case 6:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "period", count: 6) { return Self.period }
+                    default: break
+                    }
+                    return _petrelUnknown
                 #endif
             }
         }
@@ -200,31 +192,21 @@ return Self._petrelUnknown
             }
         }
     }
-
-
-
-
-
-
-
-
 }
 
-
-
-extension ATProtoClient.Blue.Moji.Feed {
+public extension ATProtoClient.Blue.Moji.Feed {
     // MARK: - getTrending
+
     /// AppView-computed "Weekly Top Bluemoji": the custom emoji reacted with by the most distinct actors in a recent window. Purely a discovery/trending signal derived from indexed blue.moji.feed.reaction records verified against their source blue.moji.collection.item — not a network-wide count (only reflects reactions this AppView has indexed), and not the same per-post cap applied by getReactions/getReactionCounts.
     ///
     /// - Parameter input: The input parameters for the request
     /// - Returns: The HTTP status code (always 2xx) and the decoded response body.
     /// - Throws: `ATProtoXRPCError` for a non-2xx response (its `error` and `message` are the server's `{error, message}` body), `XRPCResponseDecodingError` when a 2xx body does not match the output schema, and `NetworkError` for transport failures.
-    public func getTrending(input: BlueMojiFeedGetTrending.Parameters) async throws -> (responseCode: Int, data: BlueMojiFeedGetTrending.Output?) {
+    func getTrending(input: BlueMojiFeedGetTrending.Parameters) async throws -> (responseCode: Int, data: BlueMojiFeedGetTrending.Output?) {
         let endpoint = "blue.moji.feed.getTrending"
 
-        
         let queryItems = input.asQueryItems()
-        
+
         let urlRequest = try await networkService.createURLRequest(
             endpoint: endpoint,
             method: "GET",
@@ -239,12 +221,10 @@ extension ATProtoClient.Blue.Moji.Feed {
         let (responseData, response) = try await networkService.performRequestReturningHTTPErrorResponses(urlRequest, skipTokenRefresh: false, additionalHeaders: proxyHeaders)
         let responseCode = response.statusCode
 
-        guard (200...299).contains(responseCode) else {
+        guard (200 ... 299).contains(responseCode) else {
             throw ATProtoErrorParser.xrpcError(data: responseData, response: response)
         }
 
-        
-        
         guard let contentType = response.value(forHTTPHeaderField: "Content-Type") else {
             throw NetworkError.invalidContentType(expected: "application/json", actual: "nil")
         }
@@ -252,7 +232,6 @@ extension ATProtoClient.Blue.Moji.Feed {
         if !contentType.lowercased().contains("application/json") {
             throw NetworkError.invalidContentType(expected: "application/json", actual: contentType)
         }
-        
 
         do {
             let decodedData: BlueMojiFeedGetTrending.Output
@@ -267,12 +246,8 @@ extension ATProtoClient.Blue.Moji.Feed {
         } catch {
             throw XRPCResponseDecodingError(endpoint: endpoint, statusCode: responseCode, underlying: error)
         }
-        
     }
 }
-
-
-
 
 @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
 extension BlueMojiFeedGetTrending.Output: _LexiconObjectNewCodable {}

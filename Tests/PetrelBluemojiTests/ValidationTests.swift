@@ -90,12 +90,12 @@ private enum ValidationTestFixtures {
     }
 }
 
-// MARK: - Format Decoding Tests (DID & Handle)
+// MARK: - Format Validation Tests (DID & Handle)
 
-@Suite("Format Decoding")
-struct FormatDecodingTests {
-    @Test("BlueMojiRichtextFacet decodes valid DID as strongly typed DID")
-    func facetDecodesValidDID() throws {
+@Suite("Format Validation")
+struct FormatValidationTests {
+    @Test("BlueMojiRichtextFacet preserves String did for consumer compatibility and validates valid DIDs")
+    func facetValidatesValidDID() throws {
         let json = Data("""
         {
           "$type": "blue.moji.richtext.facet",
@@ -105,11 +105,21 @@ struct FormatDecodingTests {
         }
         """.utf8)
         let facet = try JSONDecoder().decode(BlueMojiRichtextFacet.self, from: json)
-        #expect(facet.did == ValidationTestFixtures.did)
+        let didAsString: String = facet.did
+        #expect(didAsString == "did:plc:kmzpsik7s5y5fwu7nnkngfx4")
         #expect(facet.name == ":wave:")
+        try facet.validate()
+
+        // Verify String-based construction (used by consumers such as BluemojiKit) continues to compile and validate.
+        let constructed = BlueMojiRichtextFacet(
+            did: "did:plc:kmzpsik7s5y5fwu7nnkngfx4",
+            name: ":wave:",
+            formats: .blueMojiRichtextFacetFormatsV1(BlueMojiRichtextFacet.Formats_v1())
+        )
+        try constructed.validate()
     }
 
-    @Test("BlueMojiRichtextFacet rejects malformed DIDs during JSON decoding", arguments: [
+    @Test("BlueMojiRichtextFacet rejects malformed DIDs during validation", arguments: [
         "../../evil",
         "not-a-did",
         "",
@@ -117,20 +127,21 @@ struct FormatDecodingTests {
         "https://evil.example/did:plc:abc",
     ])
     func facetRejectsInvalidDID(invalidDID: String) throws {
-        let payload: [String: Any] = [
-            "$type": "blue.moji.richtext.facet",
-            "did": invalidDID,
-            "name": ":wave:",
-            "formats": ["$type": "blue.moji.richtext.facet#formats_v1"],
-        ]
-        let json = try JSONSerialization.data(withJSONObject: payload)
-        #expect(throws: Error.self) {
-            _ = try JSONDecoder().decode(BlueMojiRichtextFacet.self, from: json)
+        let facet = BlueMojiRichtextFacet(
+            did: invalidDID,
+            name: ":wave:",
+            formats: .blueMojiRichtextFacetFormatsV1(BlueMojiRichtextFacet.Formats_v1())
+        )
+        #expect(throws: BluemojiValidationError.invalidDID(
+            field: "blue.moji.richtext.facet.did",
+            value: invalidDID
+        )) {
+            try facet.validate()
         }
     }
 
-    @Test("OriginalCreator decodes valid handle as strongly typed Handle")
-    func originalCreatorDecodesValidHandle() throws {
+    @Test("OriginalCreator preserves String handle for consumer compatibility and validates valid handles")
+    func originalCreatorValidatesValidHandle() throws {
         let json = Data("""
         {
           "did": "did:plc:kmzpsik7s5y5fwu7nnkngfx4",
@@ -138,11 +149,13 @@ struct FormatDecodingTests {
         }
         """.utf8)
         let creator = try JSONDecoder().decode(BlueMojiCollectionItem.OriginalCreator.self, from: json)
+        let handleAsString: String = creator.handle
         #expect(creator.did == ValidationTestFixtures.did)
-        #expect(creator.handle == ValidationTestFixtures.handle)
+        #expect(handleAsString == "alice.bsky.social")
+        try creator.validate()
     }
 
-    @Test("OriginalCreator rejects malformed handles during JSON decoding", arguments: [
+    @Test("OriginalCreator rejects malformed handles during validation and cascades from ItemView", arguments: [
         "not a handle",
         "invalid..handle",
         "",
@@ -150,13 +163,27 @@ struct FormatDecodingTests {
         "singlelabel",
     ])
     func originalCreatorRejectsInvalidHandle(invalidHandle: String) throws {
-        let payload: [String: Any] = [
-            "did": "did:plc:kmzpsik7s5y5fwu7nnkngfx4",
-            "handle": invalidHandle,
-        ]
-        let json = try JSONSerialization.data(withJSONObject: payload)
-        #expect(throws: Error.self) {
-            _ = try JSONDecoder().decode(BlueMojiCollectionItem.OriginalCreator.self, from: json)
+        let creator = BlueMojiCollectionItem.OriginalCreator(
+            did: ValidationTestFixtures.did,
+            handle: invalidHandle
+        )
+        #expect(throws: BluemojiValidationError.invalidHandle(
+            field: "blue.moji.collection.item#originalCreator.handle",
+            value: invalidHandle
+        )) {
+            try creator.validate()
+        }
+
+        let itemView = BlueMojiCollectionItem.ItemView(
+            name: ":wave:",
+            formats: .blueMojiCollectionItemFormatsV1(BlueMojiCollectionItem.Formats_v1()),
+            originalCreator: creator
+        )
+        #expect(throws: BluemojiValidationError.invalidHandle(
+            field: "blue.moji.collection.item#originalCreator.handle",
+            value: invalidHandle
+        )) {
+            try itemView.validate()
         }
     }
 }
@@ -295,42 +322,44 @@ struct CollectionValidationTests {
 
     @Test("BlueMojiCollectionItem enforces fallbackText, formats_v0, formats_v1, and stickerFormats_v0")
     func collectionItemBounds() throws {
-        // fallbackText maxLength (1 UTF-8 byte)
-        let validItem = BlueMojiCollectionItem(
+        // Schema default "◌" (3 UTF-8 bytes, 1 grapheme) must pass validation.
+        let defaultFallback = "◌"
+        #expect(defaultFallback.utf8.count == 3)
+        #expect(defaultFallback.count == 1)
+        let defaultFallbackItem = BlueMojiCollectionItem(
             name: ":wave:",
             createdAt: ValidationTestFixtures.date,
             formats: .blueMojiCollectionItemFormatsV1(BlueMojiCollectionItem.Formats_v1()),
-            fallbackText: "x"
+            fallbackText: defaultFallback
         )
-        try validItem.validate()
+        try defaultFallbackItem.validate()
 
-        let invalidFallbackAscii = BlueMojiCollectionItem(
-            name: ":wave:",
-            createdAt: ValidationTestFixtures.date,
-            formats: .blueMojiCollectionItemFormatsV1(BlueMojiCollectionItem.Formats_v1()),
-            fallbackText: "xy"
-        )
-        #expect(throws: BluemojiValidationError.stringTooLong(
-            field: "blue.moji.collection.item.fallbackText",
-            maxLength: 1,
-            actual: 2
-        )) {
-            try invalidFallbackAscii.validate()
+        // Single ASCII character and single multi-byte emoji also pass maxGraphemes: 1.
+        for validFallback in ["x", "😀"] {
+            let item = BlueMojiCollectionItem(
+                name: ":wave:",
+                createdAt: ValidationTestFixtures.date,
+                formats: .blueMojiCollectionItemFormatsV1(BlueMojiCollectionItem.Formats_v1()),
+                fallbackText: validFallback
+            )
+            try item.validate()
         }
 
-        // Multi-byte single grapheme ("◌" is 3 UTF-8 bytes) exceeds maxLength: 1
-        let invalidFallbackMultibyte = BlueMojiCollectionItem(
-            name: ":wave:",
-            createdAt: ValidationTestFixtures.date,
-            formats: .blueMojiCollectionItemFormatsV1(BlueMojiCollectionItem.Formats_v1()),
-            fallbackText: "◌"
-        )
-        #expect(throws: BluemojiValidationError.stringTooLong(
-            field: "blue.moji.collection.item.fallbackText",
-            maxLength: 1,
-            actual: 3
-        )) {
-            try invalidFallbackMultibyte.validate()
+        // Multi-grapheme strings exceed maxGraphemes: 1.
+        for invalidFallback in ["xy", "◌◌"] {
+            let item = BlueMojiCollectionItem(
+                name: ":wave:",
+                createdAt: ValidationTestFixtures.date,
+                formats: .blueMojiCollectionItemFormatsV1(BlueMojiCollectionItem.Formats_v1()),
+                fallbackText: invalidFallback
+            )
+            #expect(throws: BluemojiValidationError.tooManyGraphemes(
+                field: "blue.moji.collection.item.fallbackText",
+                maxGraphemes: 1,
+                actual: 2
+            )) {
+                try item.validate()
+            }
         }
 
         // formats_v0 boundaries

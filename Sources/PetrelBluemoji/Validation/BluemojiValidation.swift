@@ -35,6 +35,10 @@ public enum BluemojiValidationError: Error, Equatable, Sendable, LocalizedError,
     case blobTooLarge(field: String, maxSize: Int, actual: Int)
     /// A `Blob`'s `mimeType` does not match any pattern in the schema's `accept` list.
     case blobMimeTypeNotAccepted(field: String, mimeType: String, accepted: [String])
+    /// A string field expected to contain an AT Protocol DID is malformed.
+    case invalidDID(field: String, value: String)
+    /// A string field expected to contain an AT Protocol Handle is malformed.
+    case invalidHandle(field: String, value: String)
 
     public var description: String {
         switch self {
@@ -56,6 +60,10 @@ public enum BluemojiValidationError: Error, Equatable, Sendable, LocalizedError,
             return "\(field) blob size \(actual) exceeds maximum \(maxSize)"
         case let .blobMimeTypeNotAccepted(field, mimeType, accepted):
             return "\(field) blob MIME type '\(mimeType)' is not accepted (expected: \(accepted.joined(separator: ", ")))"
+        case let .invalidDID(field, value):
+            return "\(field) value '\(value)' is not a valid AT Protocol DID"
+        case let .invalidHandle(field, value):
+            return "\(field) value '\(value)' is not a valid AT Protocol Handle"
         }
     }
 
@@ -247,6 +255,22 @@ public enum BluemojiValidation {
                 mimeType: value.mimeType,
                 accepted: accept
             )
+        }
+    }
+
+    static func validateDID(_ value: String, field: String) throws {
+        do {
+            _ = try DID(didString: value)
+        } catch {
+            throw BluemojiValidationError.invalidDID(field: field, value: value)
+        }
+    }
+
+    static func validateHandle(_ value: String, field: String) throws {
+        do {
+            _ = try Handle(handleString: value)
+        } catch {
+            throw BluemojiValidationError.invalidHandle(field: field, value: value)
         }
     }
 }

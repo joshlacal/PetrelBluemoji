@@ -27,7 +27,7 @@ struct LexiconSchemaDriftTests {
         "blue.moji.collection.defs :: defs.collectionView.properties.collectionItemCount :: minimum",
 
         // blue.moji.collection.item (9)
-        "blue.moji.collection.item :: defs.main.record.properties.fallbackText :: maxLength",
+        "blue.moji.collection.item :: defs.main.record.properties.fallbackText :: maxGraphemes",
         "blue.moji.collection.item :: defs.formats_v0.properties.original :: maxSize",
         "blue.moji.collection.item :: defs.formats_v0.properties.original :: accept",
         "blue.moji.collection.item :: defs.formats_v1.properties.original :: maxSize",
@@ -162,24 +162,50 @@ struct LexiconSchemaDriftTests {
         #expect(discovered.count == 51)
     }
 
-    @Test("Lexicon schemas declare format annotations for facet.did and originalCreator.handle")
-    func requiredFormatAnnotationsExist() throws {
+    @Test("Every string default declared in lexicons satisfies its own length and grapheme constraints")
+    func stringDefaultsSatisfyDeclaredConstraints() throws {
         let root = Self.lexiconsRootURL()
+        let enumerator = try #require(
+            FileManager.default.enumerator(
+                at: root,
+                includingPropertiesForKeys: nil,
+                options: [.skipsHiddenFiles]
+            )
+        )
 
-        let facetData = try Data(contentsOf: root.appendingPathComponent("richtext/facet.json"))
-        let facetJSON = try #require(JSONSerialization.jsonObject(with: facetData) as? [String: Any])
-        let facetDefs = try #require(facetJSON["defs"] as? [String: Any])
-        let facetMain = try #require(facetDefs["main"] as? [String: Any])
-        let facetProps = try #require(facetMain["properties"] as? [String: Any])
-        let facetDid = try #require(facetProps["did"] as? [String: Any])
-        #expect(facetDid["format"] as? String == "did")
+        var checkedDefaults = 0
 
-        let itemData = try Data(contentsOf: root.appendingPathComponent("collection/item.json"))
-        let itemJSON = try #require(JSONSerialization.jsonObject(with: itemData) as? [String: Any])
-        let itemDefs = try #require(itemJSON["defs"] as? [String: Any])
-        let originalCreator = try #require(itemDefs["originalCreator"] as? [String: Any])
-        let creatorProps = try #require(originalCreator["properties"] as? [String: Any])
-        let creatorHandle = try #require(creatorProps["handle"] as? [String: Any])
-        #expect(creatorHandle["format"] as? String == "handle")
+        func inspect(_ value: Any, path: String) {
+            if let dict = value as? [String: Any] {
+                if dict["type"] as? String == "string", let defaultValue = dict["default"] as? String {
+                    checkedDefaults += 1
+                    if let minLength = dict["minLength"] as? Int {
+                        #expect(defaultValue.utf8.count >= minLength, "\(path): default UTF-8 length below minLength")
+                    }
+                    if let maxLength = dict["maxLength"] as? Int {
+                        #expect(defaultValue.utf8.count <= maxLength, "\(path): default UTF-8 length exceeds maxLength")
+                    }
+                    if let maxGraphemes = dict["maxGraphemes"] as? Int {
+                        #expect(defaultValue.count <= maxGraphemes, "\(path): default grapheme count exceeds maxGraphemes")
+                    }
+                }
+                for (key, child) in dict {
+                    inspect(child, path: path.isEmpty ? key : "\(path).\(key)")
+                }
+            } else if let array = value as? [Any] {
+                for (index, child) in array.enumerated() {
+                    inspect(child, path: "\(path)[\(index)]")
+                }
+            }
+        }
+
+        for case let fileURL as URL in enumerator where fileURL.pathExtension == "json" {
+            let data = try Data(contentsOf: fileURL)
+            let object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+            let lexiconId = try #require(object["id"] as? String)
+            inspect(object, path: lexiconId)
+        }
+
+        #expect(checkedDefaults >= 1)
     }
 }

@@ -14,10 +14,10 @@ Constrained Bluemoji models, records, and XRPC parameter structs conform to `Blu
 
 ## Update a schema
 
-Edit the corresponding JSON file under `lexicons/blue/moji/`. With `Petrel` and `PetrelBluemoji` checked out as siblings, run the Swift lexicon generator from the Petrel checkout:
+Edit the corresponding JSON file under `lexicons/blue/moji/`. With `Petrel` and `PetrelBluemoji` checked out as siblings, checkpoint the overlay and run the generator from the Petrel checkout:
 
 ```sh
-swift run --package-path SwiftGenerator petrel-gen-swift --manifest ../PetrelBluemoji/manifests/petrel-bluemoji.json
+python3 run.py --manifest ../PetrelBluemoji/manifests/petrel-bluemoji.json --language swift
 ```
 
 Review the changes under `Sources/PetrelBluemoji/Generated/` (hand-written validation code lives under `Sources/PetrelBluemoji/Validation/` and is preserved across regenerations). The manifest lists the Bluemoji schemas to emit and the Petrel core schemas used to resolve references. [Generator manifest](manifests/petrel-bluemoji.json)

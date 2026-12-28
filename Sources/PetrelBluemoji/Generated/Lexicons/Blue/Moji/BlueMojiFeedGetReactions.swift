@@ -2,32 +2,26 @@
 import Foundation
 import Petrel
 
-
 // lexicon: 1, id: blue.moji.feed.getReactions
 
 /// Get reactions for a post: aggregated per-emoji groups plus a paginated list of individual reactions.
 public struct BlueMojiFeedGetReactions {
-
     public static let typeIdentifier = "blue.moji.feed.getReactions"
     public static let typeNSID = NSID(_validatedNSID: "blue.moji.feed.getReactions", authority: "blue.moji.feed", name: "getReactions")
-
-
-
 
     public struct Parameters: Parametrizable {
         public let uri: ATProtocolURI
         public let limit: Int?
         public let cursor: String?
-        
+
         public init(
-            uri: ATProtocolURI, 
-            limit: Int? = 50, 
+            uri: ATProtocolURI,
+            limit: Int? = 50,
             cursor: String? = nil
-            ) {
+        ) {
             self.uri = uri
             self.limit = limit
             self.cursor = cursor
-            
         }
 
         public func asQueryItems() -> [URLQueryItem] {
@@ -40,9 +34,7 @@ public struct BlueMojiFeedGetReactions {
         }
     }
 
-
     public struct Output: ATProtocolCodable, _LexiconObjectCodable {
-
         public let uri: ATProtocolURI
         public let cursor: String?
         public let groups: [BlueMojiFeedDefs.ReactionGroup]
@@ -84,10 +76,10 @@ public struct BlueMojiFeedGetReactions {
             strict: Bool,
             hidingTypeTag _: Bool
         ) throws {
-            self.uri = try container.decode(ATProtocolURI.self, forKey: "uri")
-            self.cursor = try container.decodeOptionalLenient(String.self, forKey: "cursor", strict: strict, rejectingNull: true)
-            self.groups = try container.decode([BlueMojiFeedDefs.ReactionGroup].self, forKey: "groups")
-            self.reactions = try container.decode([BlueMojiFeedDefs.ReactionView].self, forKey: "reactions")
+            uri = try container.decode(ATProtocolURI.self, forKey: "uri")
+            cursor = try container.decodeOptionalLenient(String.self, forKey: "cursor", strict: strict, rejectingNull: true)
+            groups = try container.decode([BlueMojiFeedDefs.ReactionGroup].self, forKey: "groups")
+            reactions = try container.decode([BlueMojiFeedDefs.ReactionView].self, forKey: "reactions")
         }
 
         @_optimize(size)
@@ -98,16 +90,16 @@ public struct BlueMojiFeedGetReactions {
         @_optimize(size)
         public func _encode(to encoder: Encoder, withTypeTag typeTag: String?) throws {
             var container = encoder.container(keyedBy: LexiconCodingKey.self)
-            try container.encode(self.uri, forKey: "uri")
-            if let value = self.cursor {
+            try container.encode(uri, forKey: "uri")
+            if let value = cursor {
                 try container.encode(value, forKey: "cursor")
             }
-            try container.encode(self.groups, forKey: "groups")
-            try container.encode(self.reactions, forKey: "reactions")
+            try container.encode(groups, forKey: "groups")
+            try container.encode(reactions, forKey: "reactions")
         }
 
         @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
-        internal enum _NewCodableFields: JSONOptimizedCodingField, _JSONRawKeyDecodingField, Equatable {
+        enum _NewCodableFields: JSONOptimizedCodingField, _JSONRawKeyDecodingField, Equatable {
             case uri
             case cursor
             case groups
@@ -132,36 +124,36 @@ public struct BlueMojiFeedGetReactions {
             @inline(never)
             static func _fieldRawBytes(_ _base: UnsafePointer<UInt8>, count _count: Int) throws(CodingError.Decoding) -> _NewCodableFields {
                 #if _endian(little)
-                switch _count {
-case 3:
-    if _NewCodableMacroSupport.loadU24(_base) == 0x697275 { return Self.uri }
-case 5:
-    if _NewCodableMacroSupport.loadPacked5to7(_base, count: 5) == 0x6570797470797424 { return Self._petrelDollarType }
-case 6:
-    switch _NewCodableMacroSupport.loadPacked5to7(_base, count: 6) {
-    case 0x726F737273727563: return Self.cursor
-    case 0x7370756F756F7267: return Self.groups
-    default: break
-    }
-case 9:
-    if ((_NewCodableMacroSupport.loadU64(_base) ^ 0x6E6F697463616572) | (_NewCodableMacroSupport.loadU64(_base, offset: 1) ^ 0x736E6F6974636165)) == 0 { return Self.reactions }
-default: break
-}
-return Self._petrelUnknown
+                    switch _count {
+                    case 3:
+                        if _NewCodableMacroSupport.loadU24(_base) == 0x697275 { return Self.uri }
+                    case 5:
+                        if _NewCodableMacroSupport.loadPacked5to7(_base, count: 5) == 0x6570_7974_7079_7424 { return Self._petrelDollarType }
+                    case 6:
+                        switch _NewCodableMacroSupport.loadPacked5to7(_base, count: 6) {
+                        case 0x726F_7372_7372_7563: return Self.cursor
+                        case 0x7370_756F_756F_7267: return Self.groups
+                        default: break
+                        }
+                    case 9:
+                        if ((_NewCodableMacroSupport.loadU64(_base) ^ 0x6E6F_6974_6361_6572) | (_NewCodableMacroSupport.loadU64(_base, offset: 1) ^ 0x736E_6F69_7463_6165)) == 0 { return Self.reactions }
+                    default: break
+                    }
+                    return _petrelUnknown
                 #else
-                switch _count {
-case 3:
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "uri", count: 3) { return Self.uri }
-case 5:
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "$type", count: 5) { return Self._petrelDollarType }
-case 6:
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "cursor", count: 6) { return Self.cursor }
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "groups", count: 6) { return Self.groups }
-case 9:
-    if _NewCodableMacroSupport.rawBytesEqual(_base, "reactions", count: 9) { return Self.reactions }
-default: break
-}
-return Self._petrelUnknown
+                    switch _count {
+                    case 3:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "uri", count: 3) { return Self.uri }
+                    case 5:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "$type", count: 5) { return Self._petrelDollarType }
+                    case 6:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "cursor", count: 6) { return Self.cursor }
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "groups", count: 6) { return Self.groups }
+                    case 9:
+                        if _NewCodableMacroSupport.rawBytesEqual(_base, "reactions", count: 9) { return Self.reactions }
+                    default: break
+                    }
+                    return _petrelUnknown
                 #endif
             }
         }
@@ -252,31 +244,21 @@ return Self._petrelUnknown
             }
         }
     }
-
-
-
-
-
-
-
-
 }
 
-
-
-extension ATProtoClient.Blue.Moji.Feed {
+public extension ATProtoClient.Blue.Moji.Feed {
     // MARK: - getReactions
+
     /// Get reactions for a post: aggregated per-emoji groups plus a paginated list of individual reactions.
     ///
     /// - Parameter input: The input parameters for the request
     /// - Returns: The HTTP status code (always 2xx) and the decoded response body.
     /// - Throws: `ATProtoXRPCError` for a non-2xx response (its `error` and `message` are the server's `{error, message}` body), `XRPCResponseDecodingError` when a 2xx body does not match the output schema, and `NetworkError` for transport failures.
-    public func getReactions(input: BlueMojiFeedGetReactions.Parameters) async throws -> (responseCode: Int, data: BlueMojiFeedGetReactions.Output?) {
+    func getReactions(input: BlueMojiFeedGetReactions.Parameters) async throws -> (responseCode: Int, data: BlueMojiFeedGetReactions.Output?) {
         let endpoint = "blue.moji.feed.getReactions"
 
-        
         let queryItems = input.asQueryItems()
-        
+
         let urlRequest = try await networkService.createURLRequest(
             endpoint: endpoint,
             method: "GET",
@@ -291,12 +273,10 @@ extension ATProtoClient.Blue.Moji.Feed {
         let (responseData, response) = try await networkService.performRequestReturningHTTPErrorResponses(urlRequest, skipTokenRefresh: false, additionalHeaders: proxyHeaders)
         let responseCode = response.statusCode
 
-        guard (200...299).contains(responseCode) else {
+        guard (200 ... 299).contains(responseCode) else {
             throw ATProtoErrorParser.xrpcError(data: responseData, response: response)
         }
 
-        
-        
         guard let contentType = response.value(forHTTPHeaderField: "Content-Type") else {
             throw NetworkError.invalidContentType(expected: "application/json", actual: "nil")
         }
@@ -304,7 +284,6 @@ extension ATProtoClient.Blue.Moji.Feed {
         if !contentType.lowercased().contains("application/json") {
             throw NetworkError.invalidContentType(expected: "application/json", actual: contentType)
         }
-        
 
         do {
             let decodedData: BlueMojiFeedGetReactions.Output
@@ -319,11 +298,8 @@ extension ATProtoClient.Blue.Moji.Feed {
         } catch {
             throw XRPCResponseDecodingError(endpoint: endpoint, statusCode: responseCode, underlying: error)
         }
-        
     }
 }
-
-
 
 extension BlueMojiFeedGetReactions.Parameters: XRPCCursorPaginatedParameters {
     public func withCursor(_ cursor: String?) -> Self {
@@ -332,8 +308,6 @@ extension BlueMojiFeedGetReactions.Parameters: XRPCCursorPaginatedParameters {
 }
 
 extension BlueMojiFeedGetReactions.Output: XRPCCursorPaginatedOutput {}
-
-
 
 @available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *)
 extension BlueMojiFeedGetReactions.Output: _LexiconObjectNewCodable {}

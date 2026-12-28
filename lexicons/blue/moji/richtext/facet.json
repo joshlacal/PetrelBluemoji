@@ -9,7 +9,6 @@
       "properties": {
         "did": {
           "type": "string",
-          "format": "did",
           "description": "DID of the user posting the Bluemoji. Self-attested; see security note on this object."
         },
         "name": {

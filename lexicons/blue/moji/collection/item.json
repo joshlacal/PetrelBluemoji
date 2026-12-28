@@ -35,7 +35,7 @@
             "refs": ["com.atproto.label.defs#selfLabels"]
           },
           "copyOf": { "type": "string", "format": "at-uri" },
-          "fallbackText": { "type": "string", "maxLength": 1, "default": "◌" }
+          "fallbackText": { "type": "string", "maxGraphemes": 1, "default": "◌" }
         }
       }
     },
@@ -150,7 +150,7 @@
       "required": ["did", "handle"],
       "properties": {
         "did": { "type": "string", "format": "did" },
-        "handle": { "type": "string", "format": "handle" }
+        "handle": { "type": "string" }
       }
     }
   }

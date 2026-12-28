@@ -31,7 +31,7 @@ extension BlueMojiCollectionItem: BluemojiValidatable {
         try BluemojiValidation.validateOptionalString(
             fallbackText,
             field: "blue.moji.collection.item.fallbackText",
-            maxLength: 1
+            maxGraphemes: 1
         )
         try formats.validate()
         try stickerFormats?.validate()
@@ -66,6 +66,16 @@ extension BlueMojiCollectionItem.ItemView: BluemojiValidatable {
     public func validate() throws {
         try formats.validate()
         try stickerFormats?.validate()
+        try originalCreator?.validate()
+    }
+}
+
+extension BlueMojiCollectionItem.OriginalCreator: BluemojiValidatable {
+    public func validate() throws {
+        try BluemojiValidation.validateHandle(
+            handle,
+            field: "blue.moji.collection.item#originalCreator.handle"
+        )
     }
 }
 
@@ -273,6 +283,17 @@ extension BlueMojiCollectionTranscodeAnimation.Output: BluemojiValidatable {
             webp512,
             field: "blue.moji.collection.transcodeAnimation.output.webp512",
             maxLength: 682_668
+        )
+    }
+}
+
+// MARK: - blue.moji.richtext.facet
+
+extension BlueMojiRichtextFacet: BluemojiValidatable {
+    public func validate() throws {
+        try BluemojiValidation.validateDID(
+            did,
+            field: "blue.moji.richtext.facet.did"
         )
     }
 }
