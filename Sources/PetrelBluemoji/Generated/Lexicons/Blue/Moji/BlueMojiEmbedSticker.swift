@@ -1612,7 +1612,7 @@ public struct BlueMojiEmbedSticker: ATProtocolCodable, ATProtocolValue, _Lexicon
         public let alt: String?
         public let aspectRatio: AppBskyEmbedDefs.AspectRatio?
         public let record: ComAtprotoRepoStrongRef?
-        /// AppViews producing this view MUST populate labels (and reflect the source item's adultOnly) from the verified blue.moji.collection.item record, not from the embed's own self-attested fields — see the security note on #sticker. Consumers SHOULD warn or blur before rendering fullsize/thumb when present.
+        /// Authoritative AppView-hydrated moderation labels populated from the verified blue.moji.collection.item record (including self-labels and reflected adultOnly), never from the embed's own self-attested fields — see the security note on #sticker. Consumers SHOULD warn or blur before rendering fullsize/thumb when present.
         public let labels: [ComAtprotoLabelDefs.Label]?
         /// Wire fields this Lexicon revision does not declare. They are kept on decode and
         /// written back on encode, so re-serializing data never drops them.

@@ -80,7 +80,7 @@
         "record": { "type": "ref", "ref": "com.atproto.repo.strongRef" },
         "labels": {
           "type": "array",
-          "description": "AppViews producing this view MUST populate labels (and reflect the source item's adultOnly) from the verified blue.moji.collection.item record, not from the embed's own self-attested fields — see the security note on #sticker. Consumers SHOULD warn or blur before rendering fullsize/thumb when present.",
+          "description": "Authoritative AppView-hydrated moderation labels populated from the verified blue.moji.collection.item record (including self-labels and reflected adultOnly), never from the embed's own self-attested fields — see the security note on #sticker. Consumers SHOULD warn or blur before rendering fullsize/thumb when present.",
           "items": { "type": "ref", "ref": "com.atproto.label.defs#label" }
         }
       }

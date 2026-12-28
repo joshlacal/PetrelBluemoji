@@ -119,7 +119,8 @@ private func assertRegisteredRoundTrip<T: ATProtocolValue>(
 ) throws -> T {
   PetrelBluemojiLexicons.register()
   let value = try JSONDecoder().decode(ATProtocolUnknown.self, from: Data(json.utf8))
-  let decoded = try #require(value.decoded(T.self), "Expected ATProtocolUnknown to decode \(T.self)")
+  let decoded = try #require(
+    value.decoded(T.self), "Expected ATProtocolUnknown to decode \(T.self)")
   #expect(decoded[keyPath: extraFields]["futureField"] == .string("keep me"))
 
   let encoded = try JSONEncoder().encode(value)
@@ -147,7 +148,8 @@ private func assertCodableRoundTrip<T: Codable>(
 @Test("Registration decodes Bluemoji records and preserves new fields")
 func registeredFacetRoundTrip() throws {
   PetrelBluemojiLexicons.register()
-  let json = Data("""
+  let json = Data(
+    """
     {
       "$type": "blue.moji.richtext.facet",
       "did": "did:plc:kmzpsik7s5y5fwu7nnkngfx4",
@@ -197,7 +199,9 @@ func registeredRichtextFacetFormatsRoundTrip() throws {
   #expect(v0.apng_128 == false)
 }
 
-@Test("Registered blue.moji.collection.defs and blue.moji.collection.item types round-trip with unknown fields")
+@Test(
+  "Registered blue.moji.collection.defs and blue.moji.collection.item types round-trip with unknown fields"
+)
 func registeredCollectionTypesRoundTrip() throws {
   let collectionView = try assertRegisteredRoundTrip(
     BlueMojiCollectionDefs.CollectionView.self,
@@ -367,7 +371,8 @@ func registeredEmbedStickerTypesRoundTrip() throws {
   #expect(viewSticker.name == ":wave:")
 }
 
-@Test("Registered blue.moji.feed.defs and blue.moji.feed.reaction types round-trip with unknown fields")
+@Test(
+  "Registered blue.moji.feed.defs and blue.moji.feed.reaction types round-trip with unknown fields")
 func registeredFeedTypesRoundTrip() throws {
   let reactionView = try assertRegisteredRoundTrip(
     BlueMojiFeedDefs.ReactionView.self,
