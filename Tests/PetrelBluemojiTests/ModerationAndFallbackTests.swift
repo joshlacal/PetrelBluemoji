@@ -12,7 +12,8 @@ func itemViewLegacyAndUpdatedDecode() throws {
     {"ref":{"$link":"\(cid)"},"size":21278,"$type":"blob","mimeType":"image/png"}
     """
 
-  let legacyJSON = Data("""
+  let legacyJSON = Data(
+    """
     {
       "$type": "blue.moji.collection.item#itemView",
       "uri": "\(uri)",
@@ -29,7 +30,8 @@ func itemViewLegacyAndUpdatedDecode() throws {
   #expect(legacy.fallbackText == nil)
   #expect(legacy.extraFields.isEmpty)
 
-  let updatedJSON = Data("""
+  let updatedJSON = Data(
+    """
     {
       "$type": "blue.moji.collection.item#itemView",
       "uri": "\(uri)",
@@ -64,7 +66,8 @@ func itemViewLegacyAndUpdatedDecode() throws {
   #expect(roundTrippedUpdated == updated)
   #expect(roundTrippedUpdated.fallbackText == "◌")
 
-  let malformedJSON = Data("""
+  let malformedJSON = Data(
+    """
     {
       "$type": "blue.moji.collection.item#itemView",
       "uri": "\(uri)",
@@ -74,7 +77,8 @@ func itemViewLegacyAndUpdatedDecode() throws {
       "labels": [{"val": "warn"}]
     }
     """.utf8)
-  let malformed = try JSONDecoder().decode(BlueMojiCollectionItem.ItemView.self, from: malformedJSON)
+  let malformed = try JSONDecoder().decode(
+    BlueMojiCollectionItem.ItemView.self, from: malformedJSON)
   #expect(malformed.labels == nil)
   #expect(malformed.extraFields["labels"] != nil)
 }
@@ -87,7 +91,8 @@ func collectionItemRecordFallbackAndLabels() throws {
     {"ref":{"$link":"\(cid)"},"size":21278,"$type":"blob","mimeType":"image/png"}
     """
 
-  let legacyRecordJSON = Data("""
+  let legacyRecordJSON = Data(
+    """
     {
       "$type": "blue.moji.collection.item",
       "name": ":wave:",
@@ -101,7 +106,8 @@ func collectionItemRecordFallbackAndLabels() throws {
   #expect(legacyRecord.labels == nil)
   #expect(legacyRecord.extraFields.isEmpty)
 
-  let recordJSON = Data("""
+  let recordJSON = Data(
+    """
     {
       "$type": "blue.moji.collection.item",
       "name": ":spoiler:",
@@ -123,7 +129,7 @@ func collectionItemRecordFallbackAndLabels() throws {
   #expect(record.fallbackText?.count == 1)
   #expect(record.fallbackText?.utf8.count == 3)
   #expect(record.extraFields.isEmpty)
-  if case let .comAtprotoLabelDefsSelfLabels(labels) = record.labels {
+  if case .comAtprotoLabelDefsSelfLabels(let labels) = record.labels {
     #expect(labels.values.map(\.val) == ["spoiler"])
   } else {
     Issue.record("Expected com.atproto.label.defs#selfLabels on decoded BlueMojiCollectionItem")
@@ -159,7 +165,8 @@ func emojiRefLegacyAndUpdatedDecode() throws {
   let uri = "at://\(did)/blue.moji.collection.item/test1"
   let cid = "bafkreid2gz6qqan76e5ixrw2tgrwof5aqhulxj2gqptryn7j7s4og5vepm"
 
-  let legacyJSON = Data("""
+  let legacyJSON = Data(
+    """
     {
       "uri": "\(uri)",
       "name": ":test1:",
@@ -171,7 +178,8 @@ func emojiRefLegacyAndUpdatedDecode() throws {
   #expect(legacy.labels == nil)
   #expect(legacy.adultOnly == false)
 
-  let hydratedJSON = Data("""
+  let hydratedJSON = Data(
+    """
     {
       "uri": "\(uri)",
       "name": ":test1:",
