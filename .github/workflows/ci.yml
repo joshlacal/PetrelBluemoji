@@ -1,9 +1,10 @@
 name: CI
 
 'on':
-  pull_request:
   push:
     branches: [main]
+  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -41,6 +42,110 @@ jobs:
           test "${#files[@]}" -gt 0
           xcrun swift format lint --strict --configuration .swift-format "${files[@]}"
 
+  validate-codegen:
+    name: Validate lexicons and codegen drift
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      # Petrel release and SwiftFormat version that generated Sources/PetrelBluemoji/Generated/.
+      PETREL_CODEGEN_REF: '3.5.0'
+      SWIFTFORMAT_VERSION: '0.61.1'
+      SWIFTFORMAT_LINUX_SHA256: '7bc8706e3fd51963f1f29eb99098ebdf482f3497fa527c68e6cf75cbee29c77a'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          path: PetrelBluemoji
+          persist-credentials: false
+
+      - name: Validate Bluemoji lexicon JSON schemas
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          root = Path("PetrelBluemoji")
+          manifest_path = root / "manifests" / "petrel-bluemoji.json"
+          with manifest_path.open() as f:
+              manifest = json.load(f)
+          assert manifest.get("package", {}).get("name") == "PetrelBluemoji", "Invalid manifest package name"
+
+          lexicon_root = root / "lexicons"
+          moji_dir = lexicon_root / "blue" / "moji"
+          files = sorted(moji_dir.rglob("*.json"))
+          assert len(files) >= 21, f"Expected at least 21 lexicon schemas, found {len(files)}"
+
+          for path in files:
+              with path.open() as f:
+                  doc = json.load(f)
+              expected_id = ".".join(path.relative_to(lexicon_root).with_suffix("").parts)
+              assert doc.get("lexicon") == 1, f"{path}: expected lexicon == 1"
+              assert doc.get("id") == expected_id, f"{path}: expected id {expected_id!r}, got {doc.get('id')!r}"
+              defs = doc.get("defs")
+              assert isinstance(defs, dict) and len(defs) > 0, f"{path}: missing non-empty defs"
+
+          print(f"Validated {len(files)} Bluemoji lexicon schemas and {manifest_path}.")
+          PY
+
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          repository: joshlacal/Petrel
+          ref: ${{ env.PETREL_CODEGEN_REF }}
+          path: Petrel
+          persist-credentials: false
+
+      - name: Install Petrel generator dependencies
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/generator-venv"
+          if [[ -f Petrel/generator/requirements-release.lock ]]; then
+            "$RUNNER_TEMP/generator-venv/bin/pip" install --require-hashes --only-binary :all: \
+              -r Petrel/generator/requirements-release.lock
+          else
+            "$RUNNER_TEMP/generator-venv/bin/pip" install ./Petrel
+          fi
+
+      - name: Install pinned SwiftFormat
+        run: |
+          set -euo pipefail
+          sf_dir="$RUNNER_TEMP/swiftformat-bin"
+          sf_zip="$RUNNER_TEMP/swiftformat_linux.zip"
+          mkdir -p "$sf_dir"
+          curl -fsSL \
+            "https://github.com/swiftformat/SwiftFormat/releases/download/${SWIFTFORMAT_VERSION}/swiftformat_linux.zip" \
+            -o "$sf_zip"
+          printf '%s  %s\n' "$SWIFTFORMAT_LINUX_SHA256" "$sf_zip" | sha256sum -c -
+          python3 -m zipfile -e "$sf_zip" "$sf_dir"
+          chmod +x "$sf_dir/swiftformat_linux"
+          mv "$sf_dir/swiftformat_linux" "$sf_dir/swiftformat"
+          test "$("$sf_dir/swiftformat" --version)" = "$SWIFTFORMAT_VERSION"
+
+      - name: Run Petrel overlay codegen and check for drift
+        run: |
+          set -euo pipefail
+          (
+            cd Petrel
+            "$RUNNER_TEMP/generator-venv/bin/python" run.py \
+              --manifest ../PetrelBluemoji/manifests/petrel-bluemoji.json \
+              --language swift
+          )
+
+          "$RUNNER_TEMP/swiftformat-bin/swiftformat" \
+            --config Petrel/.swiftformat \
+            PetrelBluemoji/Sources/PetrelBluemoji/Generated
+
+          git -C PetrelBluemoji diff --exit-code -- Sources/PetrelBluemoji/Generated
+          untracked=$(git -C PetrelBluemoji status --porcelain -- Sources/PetrelBluemoji/Generated)
+          if [[ -n "$untracked" ]]; then
+            echo "error: uncommitted generated files detected under Sources/PetrelBluemoji/Generated:" >&2
+            echo "$untracked" >&2
+            exit 1
+          fi
+          echo "Generated Swift code matches PetrelBluemoji/manifests/petrel-bluemoji.json."
+
   test:
     name: Build & test
     runs-on: xcode-27
@@ -64,6 +169,6 @@ jobs:
       - name: Run tests with strict concurrency and warnings-as-errors
         run: |
           set -euo pipefail
-          swift test \
+          xcrun swift test \
             -Xswiftc -strict-concurrency=complete \
             -Xswiftc -warnings-as-errors

@@ -6,7 +6,8 @@ import Testing
 @Test("Registration decodes Bluemoji records and preserves new fields")
 func registeredFacetRoundTrip() throws {
   PetrelBluemojiLexicons.register()
-  let json = Data("""
+  let json = Data(
+    """
     {
       "$type": "blue.moji.richtext.facet",
       "did": "did:plc:kmzpsik7s5y5fwu7nnkngfx4",
