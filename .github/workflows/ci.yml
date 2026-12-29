@@ -79,13 +79,14 @@ jobs:
       - name: Install Petrel generator dependencies
         run: |
           set -euo pipefail
-          python3 -m venv "$RUNNER_TEMP/generator-venv"
-          if [[ -f Petrel/generator/requirements-release.lock ]]; then
-            "$RUNNER_TEMP/generator-venv/bin/pip" install --require-hashes --only-binary :all: \
-              -r Petrel/generator/requirements-release.lock
-          else
-            "$RUNNER_TEMP/generator-venv/bin/pip" install ./Petrel
+          lockfile="Petrel/generator/requirements-release.lock"
+          if [[ ! -f "$lockfile" ]]; then
+            echo "error: required hashed lockfile not found: $lockfile" >&2
+            exit 1
           fi
+          python3 -m venv "$RUNNER_TEMP/generator-venv"
+          "$RUNNER_TEMP/generator-venv/bin/pip" install --require-hashes --only-binary :all: \
+            -r "$lockfile"
 
       - name: Install pinned SwiftFormat
         run: |
