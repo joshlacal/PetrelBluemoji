@@ -1,5 +1,3 @@
-import Petrel
-
 // MARK: - blue.moji.packs.defs
 
 extension BlueMojiPacksDefs.PackViewBasic: BluemojiValidatable {

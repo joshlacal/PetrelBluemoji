@@ -1,5 +1,3 @@
-import Petrel
-
 // MARK: - blue.moji.collection.defs
 
 extension BlueMojiCollectionDefs.CollectionView: BluemojiValidatable {
