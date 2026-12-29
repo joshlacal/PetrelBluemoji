@@ -21,6 +21,11 @@ extension BlueMojiPacksDefs.PackViewBasic: BluemojiValidatable {
       field: "blue.moji.packs.defs#packViewBasic.itemCount",
       minimum: 0
     )
+    try BluemojiValidation.validateModerationExtraFields(
+      extraFields,
+      lexiconPrefix: "blue.moji.packs.defs#packViewBasic",
+      keys: ["labels"]
+    )
   }
 }
 
@@ -42,6 +47,11 @@ extension BlueMojiPacksDefs.PackView: BluemojiValidatable {
       packItemCount,
       field: "blue.moji.packs.defs#packView.packItemCount",
       minimum: 0
+    )
+    try BluemojiValidation.validateModerationExtraFields(
+      extraFields,
+      lexiconPrefix: "blue.moji.packs.defs#packView",
+      keys: ["labels"]
     )
   }
 }
@@ -65,6 +75,14 @@ extension BlueMojiPacksGetActorPacks.Parameters: BluemojiValidatable {
   }
 }
 
+extension BlueMojiPacksGetActorPacks.Output: BluemojiValidatable {
+  public func validate() throws {
+    for pack in packs {
+      try pack.validate()
+    }
+  }
+}
+
 // MARK: - blue.moji.packs.getPack
 
 extension BlueMojiPacksGetPack.Parameters: BluemojiValidatable {
@@ -78,6 +96,15 @@ extension BlueMojiPacksGetPack.Parameters: BluemojiValidatable {
   }
 }
 
+extension BlueMojiPacksGetPack.Output: BluemojiValidatable {
+  public func validate() throws {
+    try pack.validate()
+    for item in items {
+      try item.validate()
+    }
+  }
+}
+
 // MARK: - blue.moji.packs.getPacks
 
 extension BlueMojiPacksGetPacks.Parameters: BluemojiValidatable {
@@ -87,6 +114,14 @@ extension BlueMojiPacksGetPacks.Parameters: BluemojiValidatable {
       field: "blue.moji.packs.getPacks.uris",
       maxLength: 25
     )
+  }
+}
+
+extension BlueMojiPacksGetPacks.Output: BluemojiValidatable {
+  public func validate() throws {
+    for pack in packs {
+      try pack.validate()
+    }
   }
 }
 
@@ -114,6 +149,11 @@ extension BlueMojiPacksPack: BluemojiValidatable {
       field: "blue.moji.packs.pack.icon",
       maxSize: Self.iconMaxSize,
       accept: Self.iconAccept
+    )
+    try BluemojiValidation.validateModerationExtraFields(
+      extraFields,
+      lexiconPrefix: "blue.moji.packs.pack",
+      keys: ["adultOnly", "labels"]
     )
   }
 }
