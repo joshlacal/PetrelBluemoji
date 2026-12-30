@@ -1,5 +1,3 @@
-import Petrel
-
 // MARK: - blue.moji.embed.sticker
 
 extension BlueMojiEmbedSticker.ViewSticker: BluemojiValidatable {
