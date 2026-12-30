@@ -20,18 +20,10 @@ find Package.swift Sources Tests -name '*.swift' ! -path 'Sources/PetrelBluemoji
 
 ## Optional pre-commit hook
 
-An optional [`.githooks/pre-commit`](.githooks/pre-commit) script runs `swift format lint --strict` on staged hand-written Swift files before committing (generated files under `Sources/PetrelBluemoji/Generated/` are skipped automatically). Do not overwrite `core.hooksPath`, as that disables other active repository or machine-wide hooks.
-
-Instead, opt in by chaining `.githooks/pre-commit` from your existing `pre-commit` hook (for example `.git/hooks/pre-commit` or the `pre-commit` script in your active `core.hooksPath` directory):
+An optional [`.githooks/pre-commit`](.githooks/pre-commit) script runs `swift format lint --strict` on staged hand-written Swift index content before committing (generated files under `Sources/PetrelBluemoji/Generated/` are skipped automatically). Install the repository-local pre-commit hook with:
 
 ```bash
-"$(git rev-parse --show-toplevel)/.githooks/pre-commit"
+bash Scripts/install-hooks.sh
 ```
 
-If you do not have an existing `pre-commit` hook in this repository and do not use a global `core.hooksPath`, you can create an executable `.git/hooks/pre-commit` containing:
-
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-"$(git rev-parse --show-toplevel)/.githooks/pre-commit"
-```
+The installer only creates `.git/hooks/pre-commit` when `core.hooksPath` is unset and no repository-local `pre-commit` hook exists (repeated runs after automatic installation are idempotent). If `core.hooksPath` is configured or a repository-local `pre-commit` hook already exists, the installer leaves existing hooks, their permissions, and Git configuration untouched and prints manual chaining instructions.
