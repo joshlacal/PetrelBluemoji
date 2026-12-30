@@ -45,5 +45,12 @@ jobs:
         run: |
           set -euo pipefail
           swift package describe
-          swift test
-          swift build -c release
+          swift test \
+            -Xswiftc -strict-concurrency=complete \
+            -Xswiftc -warnings-as-errors
+          swift test -c release \
+            -Xswiftc -strict-concurrency=complete \
+            -Xswiftc -warnings-as-errors
+          swift build -c release \
+            -Xswiftc -strict-concurrency=complete \
+            -Xswiftc -warnings-as-errors
