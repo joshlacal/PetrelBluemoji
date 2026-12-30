@@ -235,6 +235,202 @@ struct MimeAndStringSemanticsTests {
     #expect(BluemojiValidation.isAcceptedMimeType("image/jpeg", patterns: iconPatterns))
     #expect(!BluemojiValidation.isAcceptedMimeType("image/webp", patterns: iconPatterns))
     #expect(!BluemojiValidation.isAcceptedMimeType("image/gif", patterns: iconPatterns))
+
+    // Wildcard-all pattern accepts valid concrete MIME types, including structured suffixes.
+    #expect(BluemojiValidation.isAcceptedMimeType("image/svg+xml", patterns: ["*/*"]))
+    #expect(BluemojiValidation.isAcceptedMimeType("application/vnd.ms-excel", patterns: ["*/*"]))
+
+    // Concrete MIME inputs must never use wildcards, even when patterns allow wildcards.
+    for wildcardMime in ["*/*", "image/*", "*/png", "image/*; charset=utf-8"] {
+      #expect(!BluemojiValidation.isAcceptedMimeType(wildcardMime, patterns: ["*/*"]))
+      #expect(!BluemojiValidation.isAcceptedMimeType(wildcardMime, patterns: originalPatterns))
+      #expect(!BluemojiValidation.isAcceptedMimeType(wildcardMime, patterns: iconPatterns))
+    }
+
+    // Malformed accept patterns are ignored and never match concrete MIME types.
+    for malformedPattern in [
+      "*/png",
+      "image/",
+      "/png",
+      "*/*/*",
+      "image/png/extra",
+      "image/png; charset=utf-8",
+      "image/png\n",
+      "image/p ng",
+      "",
+    ] {
+      #expect(!BluemojiValidation.isAcceptedMimeType("image/png", patterns: [malformedPattern]))
+    }
+
+    // Non-token / non-RFC 6838 concrete types and subtypes are rejected.
+    let overlongSubtype = "image/" + String(repeating: "a", count: 128)
+    for invalidMime in [
+      "image/..",
+      "image/-png",
+      ".image/png",
+      "image/png?foo=1",
+      "image/png<script>",
+      "image/png,text/html",
+      "image/png:foo",
+      "image/png/extra",
+      "image/p ng",
+      "image/πng",
+      overlongSubtype,
+    ] {
+      #expect(!BluemojiValidation.isAcceptedMimeType(invalidMime, patterns: ["*/*"]))
+      #expect(!BluemojiValidation.isAcceptedMimeType(invalidMime, patterns: originalPatterns))
+    }
+
+    // ASCII control characters (0x00...0x1F and 0x7F) are rejected in base MIME and parameters.
+    for controlMime in [
+      "image/png\r\n",
+      "image/png\n",
+      "image/png\0",
+      "image/png\t",
+      "image/png; charset=utf-8\r\nX-Injected: 1",
+      "image/png; charset=utf-8\n",
+      "image/png; foo=\0bar",
+      "image/png; foo=\tbar",
+      "image/png; foo=\u{0001}",
+      "image/png; foo=\u{001F}",
+      "image/png; foo=\u{007F}",
+    ] {
+      #expect(!BluemojiValidation.isAcceptedMimeType(controlMime, patterns: ["*/*"]))
+      #expect(!BluemojiValidation.isAcceptedMimeType(controlMime, patterns: originalPatterns))
+      #expect(!BluemojiValidation.isAcceptedMimeType(controlMime, patterns: iconPatterns))
+    }
+  }
+
+  @Test("Blob validation accepts zero size and rejects negative sizes and malformed MIME types")
+  func blobSizeAndMalformedMimeValidation() throws {
+    // Zero-byte blobs remain valid across all blob-bearing schemas.
+    try BlueMojiCollectionItem.Formats_v0(
+      original: ValidationTestFixtures.blob(mimeType: "image/png", size: 0),
+      png_128: ValidationTestFixtures.blob(size: 0),
+      gif_128: ValidationTestFixtures.blob(mimeType: "image/gif", size: 0),
+      webp_128: ValidationTestFixtures.blob(mimeType: "image/webp", size: 0)
+    ).validate()
+
+    try BlueMojiCollectionItem.Formats_v1(
+      original: ValidationTestFixtures.blob(mimeType: "application/lottie+zip", size: 0),
+      png_128: ValidationTestFixtures.blob(size: 0),
+      apng_128: ValidationTestFixtures.blob(size: 0),
+      gif_128: ValidationTestFixtures.blob(size: 0),
+      webp_128: ValidationTestFixtures.blob(size: 0),
+      lottie: ValidationTestFixtures.blob(size: 0)
+    ).validate()
+
+    try BlueMojiCollectionItem.StickerFormats_v0(
+      png_512: ValidationTestFixtures.blob(size: 0),
+      webp_512: ValidationTestFixtures.blob(size: 0),
+      gif_512: ValidationTestFixtures.blob(size: 0),
+      apng_512: ValidationTestFixtures.blob(size: 0),
+      lottie: ValidationTestFixtures.blob(size: 0)
+    ).validate()
+
+    try ValidationTestFixtures.packRecord(
+      icon: ValidationTestFixtures.blob(mimeType: "image/png", size: 0)
+    ).validate()
+
+    // Negative sizes (-1, Int.min) fail with invalidBlobSize.
+    for negativeSize in [-1, Int.min] {
+      #expect(
+        throws: BluemojiValidationError.invalidBlobSize(
+          field: "blue.moji.collection.item#formats_v0.original",
+          actual: negativeSize
+        )
+      ) {
+        try BlueMojiCollectionItem.Formats_v0(
+          original: ValidationTestFixtures.blob(mimeType: "image/png", size: negativeSize)
+        ).validate()
+      }
+
+      #expect(
+        throws: BluemojiValidationError.invalidBlobSize(
+          field: "blue.moji.collection.item#formats_v1.png_128",
+          actual: negativeSize
+        )
+      ) {
+        try BlueMojiCollectionItem.Formats_v1(
+          png_128: ValidationTestFixtures.blob(size: negativeSize)
+        ).validate()
+      }
+
+      #expect(
+        throws: BluemojiValidationError.invalidBlobSize(
+          field: "blue.moji.collection.item#stickerFormats_v0.png_512",
+          actual: negativeSize
+        )
+      ) {
+        try BlueMojiCollectionItem.StickerFormats_v0(
+          png_512: ValidationTestFixtures.blob(size: negativeSize)
+        ).validate()
+      }
+
+      #expect(
+        throws: BluemojiValidationError.invalidBlobSize(
+          field: "blue.moji.packs.pack.icon",
+          actual: negativeSize
+        )
+      ) {
+        try ValidationTestFixtures.packRecord(
+          icon: ValidationTestFixtures.blob(mimeType: "image/png", size: negativeSize)
+        ).validate()
+      }
+    }
+
+    // Verify invalidBlobSize error description is clear and non-empty.
+    let sizeError = BluemojiValidationError.invalidBlobSize(
+      field: "blue.moji.packs.pack.icon",
+      actual: -1
+    )
+    #expect(sizeError.description == "blue.moji.packs.pack.icon blob size -1 must not be negative")
+    #expect(sizeError.errorDescription == sizeError.description)
+
+    // Malformed MIME types (wildcards, non-token subtypes, control characters) fail blob validation.
+    for malformedMime in [
+      "image/*",
+      "*/*",
+      "image/png?x=1",
+      "image/png; charset=utf-8\r\nX-Injected: 1",
+      "image/png; foo=\0bar",
+    ] {
+      #expect(
+        throws: BluemojiValidationError.blobMimeTypeNotAccepted(
+          field: "blue.moji.collection.item#formats_v0.original",
+          mimeType: malformedMime,
+          accepted: ["image/*", "application/lottie+zip"]
+        )
+      ) {
+        try BlueMojiCollectionItem.Formats_v0(
+          original: ValidationTestFixtures.blob(mimeType: malformedMime, size: 100)
+        ).validate()
+      }
+
+      #expect(
+        throws: BluemojiValidationError.blobMimeTypeNotAccepted(
+          field: "blue.moji.collection.item#formats_v1.original",
+          mimeType: malformedMime,
+          accepted: ["image/*", "application/lottie+zip"]
+        )
+      ) {
+        try BlueMojiCollectionItem.Formats_v1(
+          original: ValidationTestFixtures.blob(mimeType: malformedMime, size: 100)
+        ).validate()
+      }
+
+      #expect(
+        throws: BluemojiValidationError.blobMimeTypeNotAccepted(
+          field: "blue.moji.packs.pack.icon",
+          mimeType: malformedMime,
+          accepted: ["image/png", "image/jpeg"]
+        )
+      ) {
+        try ValidationTestFixtures.packRecord(
+          icon: ValidationTestFixtures.blob(mimeType: malformedMime, size: 100)
+        ).validate()
+      }
+    }
   }
 
   @Test("UTF-8 byte length vs Unicode extended grapheme cluster counting")
