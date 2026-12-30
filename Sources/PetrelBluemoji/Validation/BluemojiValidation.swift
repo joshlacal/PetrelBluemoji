@@ -41,6 +41,8 @@ public enum BluemojiValidationError: Error, Equatable, Sendable, LocalizedError,
   case invalidDID(field: String, value: String)
   /// A string field expected to contain an AT Protocol Handle is malformed.
   case invalidHandle(field: String, value: String)
+  /// A known schema field failed lenient decoding and was captured in `extraFields`.
+  case malformedField(field: String)
 
   public var description: String {
     switch self {
@@ -67,6 +69,8 @@ public enum BluemojiValidationError: Error, Equatable, Sendable, LocalizedError,
       return "\(field) value '\(value)' is not a valid AT Protocol DID"
     case .invalidHandle(let field, let value):
       return "\(field) value '\(value)' is not a valid AT Protocol Handle"
+    case .malformedField(let field):
+      return "\(field) is malformed and could not be decoded according to its schema"
     }
   }
 
@@ -274,6 +278,16 @@ public enum BluemojiValidation {
       _ = try Handle(handleString: value)
     } catch {
       throw BluemojiValidationError.invalidHandle(field: field, value: value)
+    }
+  }
+
+  static func validateModerationExtraFields(
+    _ extraFields: [String: ATProtoData],
+    lexiconPrefix: String,
+    keys: [String]
+  ) throws {
+    for key in keys where extraFields[key] != nil {
+      throw BluemojiValidationError.malformedField(field: "\(lexiconPrefix).\(key)")
     }
   }
 }

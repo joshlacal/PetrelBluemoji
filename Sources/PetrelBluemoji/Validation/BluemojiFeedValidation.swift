@@ -9,6 +9,31 @@ extension BlueMojiFeedDefs.ReactionGroup: BluemojiValidatable {
       field: "blue.moji.feed.defs#reactionGroup.count",
       minimum: 0
     )
+    try emoji.validate()
+  }
+}
+
+extension BlueMojiFeedDefs.ReactionView: BluemojiValidatable {
+  public func validate() throws {
+    try emoji.validate()
+  }
+}
+
+// MARK: - blue.moji.feed.reaction
+
+extension BlueMojiFeedReaction: BluemojiValidatable {
+  public func validate() throws {
+    try emoji.validate()
+  }
+}
+
+extension BlueMojiFeedReaction.EmojiRef: BluemojiValidatable {
+  public func validate() throws {
+    try BluemojiValidation.validateModerationExtraFields(
+      extraFields,
+      lexiconPrefix: "blue.moji.feed.reaction#emojiRef",
+      keys: ["adultOnly", "labels"]
+    )
   }
 }
 
@@ -32,6 +57,14 @@ extension BlueMojiFeedGetReactionCounts.SubjectReactionCounts: BluemojiValidatab
   }
 }
 
+extension BlueMojiFeedGetReactionCounts.Output: BluemojiValidatable {
+  public func validate() throws {
+    for count in counts {
+      try count.validate()
+    }
+  }
+}
+
 // MARK: - blue.moji.feed.getReactions
 
 extension BlueMojiFeedGetReactions.Parameters: BluemojiValidatable {
@@ -45,6 +78,17 @@ extension BlueMojiFeedGetReactions.Parameters: BluemojiValidatable {
   }
 }
 
+extension BlueMojiFeedGetReactions.Output: BluemojiValidatable {
+  public func validate() throws {
+    for group in groups {
+      try group.validate()
+    }
+    for reaction in reactions {
+      try reaction.validate()
+    }
+  }
+}
+
 // MARK: - blue.moji.feed.getTrending
 
 extension BlueMojiFeedGetTrending.Parameters: BluemojiValidatable {
@@ -55,5 +99,13 @@ extension BlueMojiFeedGetTrending.Parameters: BluemojiValidatable {
       minimum: 1,
       maximum: 100
     )
+  }
+}
+
+extension BlueMojiFeedGetTrending.Output: BluemojiValidatable {
+  public func validate() throws {
+    for item in items {
+      try item.validate()
+    }
   }
 }

@@ -21,6 +21,11 @@ extension BlueMojiCollectionDefs.CollectionView: BluemojiValidatable {
       field: "blue.moji.collection.defs#collectionView.collectionItemCount",
       minimum: 0
     )
+    try BluemojiValidation.validateModerationExtraFields(
+      extraFields,
+      lexiconPrefix: "blue.moji.collection.defs#collectionView",
+      keys: ["labels"]
+    )
   }
 }
 
@@ -33,6 +38,11 @@ extension BlueMojiCollectionItem: BluemojiValidatable {
       field: "blue.moji.collection.item.fallbackText",
       maxLength: 64,
       maxGraphemes: 1
+    )
+    try BluemojiValidation.validateModerationExtraFields(
+      extraFields,
+      lexiconPrefix: "blue.moji.collection.item",
+      keys: ["adultOnly", "labels"]
     )
     try formats.validate()
     try stickerFormats?.validate()
@@ -70,6 +80,11 @@ extension BlueMojiCollectionItem.ItemView: BluemojiValidatable {
       field: "blue.moji.collection.item#itemView.fallbackText",
       maxLength: 64,
       maxGraphemes: 1
+    )
+    try BluemojiValidation.validateModerationExtraFields(
+      extraFields,
+      lexiconPrefix: "blue.moji.collection.item#itemView",
+      keys: ["adultOnly", "labels"]
     )
     try formats.validate()
     try stickerFormats?.validate()
@@ -223,6 +238,14 @@ extension BlueMojiCollectionItem.StickerFormats_v0: BluemojiValidatable {
   }
 }
 
+// MARK: - blue.moji.collection.getItem
+
+extension BlueMojiCollectionGetItem.Output: BluemojiValidatable {
+  public func validate() throws {
+    try item.validate()
+  }
+}
+
 // MARK: - blue.moji.collection.listCollection
 
 extension BlueMojiCollectionListCollection.Parameters: BluemojiValidatable {
@@ -236,6 +259,24 @@ extension BlueMojiCollectionListCollection.Parameters: BluemojiValidatable {
   }
 }
 
+extension BlueMojiCollectionListCollection.Output: BluemojiValidatable {
+  public func validate() throws {
+    for item in items {
+      try item.validate()
+    }
+  }
+}
+
+// MARK: - blue.moji.collection.putItem
+
+extension BlueMojiCollectionPutItem.Input: BluemojiValidatable {}
+
+extension BluemojiValidatable where Self == BlueMojiCollectionPutItem.Input {
+  public func validate() throws {
+    try self.item.validate()
+  }
+}
+
 // MARK: - blue.moji.collection.saveToCollection
 
 extension BlueMojiCollectionSaveToCollection.Input: BluemojiValidatable {
@@ -245,6 +286,12 @@ extension BlueMojiCollectionSaveToCollection.Input: BluemojiValidatable {
       field: "blue.moji.collection.saveToCollection.name",
       maxLength: 512
     )
+  }
+}
+
+extension BlueMojiCollectionSaveToCollection.Output: BluemojiValidatable {
+  public func validate() throws {
+    try item.validate()
   }
 }
 
@@ -264,6 +311,14 @@ extension BlueMojiCollectionSearchItems.Parameters: BluemojiValidatable {
       minimum: 1,
       maximum: 100
     )
+  }
+}
+
+extension BlueMojiCollectionSearchItems.Output: BluemojiValidatable {
+  public func validate() throws {
+    for item in items {
+      try item.validate()
+    }
   }
 }
 
