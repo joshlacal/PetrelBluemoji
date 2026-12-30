@@ -1,5 +1,3 @@
-import Petrel
-
 // MARK: - blue.moji.feed.defs
 
 extension BlueMojiFeedDefs.ReactionGroup: BluemojiValidatable {

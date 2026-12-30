@@ -29,7 +29,6 @@ jobs:
     env:
       # Petrel 3 requires Swift 6.4.
       DEVELOPER_DIR: /Applications/Xcode_27.0.app/Contents/Developer
-      PETREL_LOCAL_INTEGRATION: '0'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -46,5 +45,12 @@ jobs:
         run: |
           set -euo pipefail
           swift package describe
-          swift test
-          swift build -c release
+          swift test \
+            -Xswiftc -strict-concurrency=complete \
+            -Xswiftc -warnings-as-errors
+          swift test -c release \
+            -Xswiftc -strict-concurrency=complete \
+            -Xswiftc -warnings-as-errors
+          swift build -c release \
+            -Xswiftc -strict-concurrency=complete \
+            -Xswiftc -warnings-as-errors
