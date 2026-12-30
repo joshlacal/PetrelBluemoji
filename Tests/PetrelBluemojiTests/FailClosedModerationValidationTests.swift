@@ -587,6 +587,7 @@ struct FailClosedModerationValidationTests {
         }
         """
     )
+    #expect(validPutItem.validate == true)
     try validPutItem.validate()
 
     let badPutItem = try ModerationFixtures.decode(
@@ -594,11 +595,12 @@ struct FailClosedModerationValidationTests {
       json: """
         {
           "repo": "\(ModerationFixtures.did)",
-          "validate": true,
+          "validate": false,
           "item": \(ModerationFixtures.itemViewJSON(extra: badLabelsExtra))
         }
         """
     )
+    #expect(badPutItem.validate == false)
     #expect(
       throws: BluemojiValidationError.malformedField(
         field: "blue.moji.collection.item#itemView.labels"
@@ -932,6 +934,65 @@ struct FailClosedModerationValidationTests {
       )
     ) {
       try badGetPacks.validate()
+    }
+  }
+
+  @Test("BlueMojiCollectionPutItem.Input keeps validate Bool and supports direct/generic validate")
+  func putItemInputPreservesValidateBoolAndValidatesDirectlyAndGenerically() throws {
+    func validateGeneric<T: BluemojiValidatable>(_ value: T) throws {
+      try value.validate()
+    }
+
+    let validInput = try ModerationFixtures.decode(
+      BlueMojiCollectionPutItem.Input.self,
+      json: """
+        {
+          "repo": "\(ModerationFixtures.did)",
+          "validate": true,
+          "item": \(ModerationFixtures.itemViewJSON())
+        }
+        """
+    )
+    #expect(validInput.validate == true)
+    try validInput.validate()
+    try validateGeneric(validInput)
+
+    let badAdultExtra = ", \"adultOnly\": \(ModerationFixtures.malformedAdultOnly)"
+    let badInput = try ModerationFixtures.decode(
+      BlueMojiCollectionPutItem.Input.self,
+      json: """
+        {
+          "repo": "\(ModerationFixtures.did)",
+          "validate": false,
+          "item": \(ModerationFixtures.itemViewJSON(extra: badAdultExtra))
+        }
+        """
+    )
+    #expect(badInput.validate == false)
+
+    #expect(
+      throws: BluemojiValidationError.malformedField(
+        field: "blue.moji.collection.item#itemView.adultOnly"
+      )
+    ) {
+      try badInput.validate()
+    }
+
+    #expect(
+      throws: BluemojiValidationError.malformedField(
+        field: "blue.moji.collection.item#itemView.adultOnly"
+      )
+    ) {
+      try validateGeneric(badInput)
+    }
+
+    let existential: any BluemojiValidatable = badInput
+    #expect(
+      throws: BluemojiValidationError.malformedField(
+        field: "blue.moji.collection.item#itemView.adultOnly"
+      )
+    ) {
+      try existential.validate()
     }
   }
 }

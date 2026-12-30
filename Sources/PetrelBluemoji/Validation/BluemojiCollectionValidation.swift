@@ -269,7 +269,9 @@ extension BlueMojiCollectionListCollection.Output: BluemojiValidatable {
 
 // MARK: - blue.moji.collection.putItem
 
-extension BlueMojiCollectionPutItem.Input: BluemojiValidatable {
+extension BlueMojiCollectionPutItem.Input: BluemojiValidatable {}
+
+extension BluemojiValidatable where Self == BlueMojiCollectionPutItem.Input {
   public func validate() throws {
     try item.validate()
   }
