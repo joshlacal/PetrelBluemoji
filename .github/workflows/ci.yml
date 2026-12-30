@@ -17,9 +17,6 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-env:
-  PETREL_LOCAL_INTEGRATION: '0'
-
 jobs:
   validate-codegen:
     name: Validate lexicons and codegen drift
